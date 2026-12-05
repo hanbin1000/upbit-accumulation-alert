@@ -57,6 +57,7 @@ def calculate_metrics(state, equity_now=None):
         if lifecycle.get('market') and lifecycle.get('opened_at') and lifecycle.get('last_closed_at'):
             by_market_chronological[lifecycle['market']].append(lifecycle)
     post_stop_reentries = {'count': 0, 'wins': 0, 'pnl': 0.0, 'average_pnl': 0.0, 'win_rate_pct': 0.0}
+    post_stop_reentries_by_market = defaultdict(lambda: {'count': 0, 'wins': 0, 'pnl': 0.0, 'average_pnl': 0.0, 'win_rate_pct': 0.0})
     for rows in by_market_chronological.values():
         rows.sort(key=lambda row: row['opened_at'])
         for previous, current in zip(rows, rows[1:]):
@@ -64,9 +65,16 @@ def calculate_metrics(state, equity_now=None):
                 post_stop_reentries['count'] += 1
                 post_stop_reentries['wins'] += int(current['pnl'] > 0)
                 post_stop_reentries['pnl'] += current['pnl']
+                market_stat = post_stop_reentries_by_market[previous['market']]
+                market_stat['count'] += 1
+                market_stat['wins'] += int(current['pnl'] > 0)
+                market_stat['pnl'] += current['pnl']
     if post_stop_reentries['count']:
         post_stop_reentries['average_pnl'] = post_stop_reentries['pnl'] / post_stop_reentries['count']
         post_stop_reentries['win_rate_pct'] = post_stop_reentries['wins'] / post_stop_reentries['count'] * 100
+    for market_stat in post_stop_reentries_by_market.values():
+        market_stat['average_pnl'] = market_stat['pnl'] / market_stat['count']
+        market_stat['win_rate_pct'] = market_stat['wins'] / market_stat['count'] * 100
     by_final_exit_reason = defaultdict(lambda: {"count": 0, "wins": 0, "pnl": 0.0})
     for lifecycle in lifecycle_rows:
         reason_row = by_final_exit_reason[lifecycle["final_reason"]]
@@ -148,6 +156,7 @@ def calculate_metrics(state, equity_now=None):
         "by_market_lifecycle": by_market_lifecycle,
         "by_final_exit_reason": dict(by_final_exit_reason),
         "post_stop_reentries": post_stop_reentries,
+        "post_stop_reentries_by_market": dict(post_stop_reentries_by_market),
         "wins": len(wins),
         "losses": len(losses),
         "win_rate_pct": (len(wins) / len(pnls) * 100) if pnls else 0.0,
@@ -217,3 +226,16 @@ def format_metrics(metrics):
     lines.append("※ 전략 검토 권고는 같은 포지션의 부분매도를 합산하고, 종료 표본 20회 이상이면서 평균 손익이 음수일 때만 표시합니다. 자동 전략 중단은 하지 않습니다.")
     lines.append("※ MDD는 최대 2,000개 관측 시점 기준이며 기능 도입 이전의 과거 낙폭은 복원하지 않습니다.")
     return "\n".join(lines)
+
+
+def post_stop_reentry_warning(metrics, market, min_samples=3):
+    """Return a caution for weak re-entry history; it never blocks an entry."""
+    row = metrics.get("post_stop_reentries_by_market", {}).get(market)
+    if not row or row["count"] < min_samples:
+        return None
+    if row["win_rate_pct"] <= 33.333 and row["average_pnl"] < 0:
+        return (
+            f"주의: {market} 손절 후 재진입 {row['count']}회 중 "
+            f"승률 {row['win_rate_pct']:.1f}%, 평균손익 {row['average_pnl']:+,.0f}원. 진입 판단 재검토 권고"
+        )
+    return None
