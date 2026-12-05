@@ -115,18 +115,20 @@ class AdvisorTests(unittest.TestCase):
     def test_btc_multi_timeframe_detects_aligned_uptrend_using_closed_candles(self):
         candles = {
             "5m": [{"trade_price": 999}] + [{"trade_price": 112}] + [{"trade_price": 100}] * 12,
-            "1h": [{"trade_price": 999}] + [{"trade_price": 125}] + [{"trade_price": 100}] * 24,
+            "1h": [{"trade_price": 999}] + [{"trade_price": 106}] + [{"trade_price": 100}] * 6,
             "4h": [{"trade_price": 999}] + [{"trade_price": 108}] + [{"trade_price": 100}] * 6,
         }
         result = analyze_multi_timeframe_trend(candles)
         self.assertEqual(result["alignment"], "상승 정렬")
         self.assertEqual(result["bias"], "상승 우세")
         self.assertAlmostEqual(result["intervals"]["5m"]["change_pct"], 12.0)
+        self.assertAlmostEqual(result["intervals"]["1h"]["change_pct"], 6.0)
+        self.assertAlmostEqual(result["intervals"]["4h"]["change_pct"], 8.0)
 
     def test_btc_multi_timeframe_does_not_use_forming_candle(self):
         candles = {
             "5m": [{"trade_price": 500}] + [{"trade_price": 100}] * 13,
-            "1h": [{"trade_price": 500}] + [{"trade_price": 100}] * 25,
+            "1h": [{"trade_price": 500}] + [{"trade_price": 100}] * 7,
             "4h": [{"trade_price": 500}] + [{"trade_price": 100}] * 7,
         }
         result = analyze_multi_timeframe_trend(candles)
