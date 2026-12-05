@@ -58,7 +58,7 @@ class AdvisorTests(unittest.TestCase):
             *[
                 {"market": f"KRW-COIN{i}", "signed_change_rate": 0.01,
                  "acc_trade_price_24h": 10_000_000_000 - i}
-                for i in range(5)
+                for i in range(6)
             ],
         ]
         regime = classify_market_regime(tickers)
