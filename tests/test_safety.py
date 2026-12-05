@@ -136,11 +136,53 @@ class SafetyTests(unittest.TestCase):
                 "KRW-OLD": {"entry": 100, "quantity": 1000, "cost_remaining": 100000}
             },
         }
-        # A large lifetime drawdown on a carried position is not today's realized loss.
+        # The carried position was already down before today's baseline was recorded.
+        start_mark = main.mark_to_market(
+            state, {"KRW-OLD": {"trade_price": 60}}, main.PAPER_BROKER
+        )
+        state["daily_start_equity"] = start_mark["equity"]
         daily_pnl = main.daily_pnl_including_open_positions(
             state, {"KRW-OLD": {"trade_price": 60}}
         )
         self.assertEqual(daily_pnl, 0.0)
+
+    def test_intraday_open_position_drawdown_counts_toward_daily_loss_limit(self):
+        today = main.datetime.now(main.KST).date().isoformat()
+        state = {
+            "daily_pnl_date": today,
+            "daily_realized_pnl": 0.0,
+            "cash": 800000,
+            "positions": {
+                "KRW-OLD": {"entry": 100, "quantity": 1000, "cost_remaining": 100000}
+            },
+        }
+        start_mark = main.mark_to_market(
+            state, {"KRW-OLD": {"trade_price": 100}}, main.PAPER_BROKER
+        )
+        state["daily_start_equity"] = start_mark["equity"]
+        daily_pnl = main.daily_pnl_including_open_positions(
+            state, {"KRW-OLD": {"trade_price": 60}}
+        )
+        self.assertLess(daily_pnl, -30000)
+        candidate = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        gate = approve_entry(candidate, 500000, {}, daily_pnl, limits=main.RISK_LIMITS)
+        self.assertFalse(gate["approved"])
+        self.assertIn("일일 손실 한도 도달", gate["reasons"])
+
+    def test_daily_equity_baseline_resets_and_preserves_todays_realized_loss(self):
+        state = {
+            "daily_pnl_date": "2000-01-01",
+            "daily_realized_pnl": -50000.0,
+            "daily_start_equity": 900000.0,
+            "cash": 970000.0,
+            "positions": {},
+            "closed_trades": [],
+        }
+        main.ensure_daily_equity_baseline(state, {})
+        today = main.datetime.now(main.KST).date().isoformat()
+        self.assertEqual(state["daily_pnl_date"], today)
+        self.assertEqual(state["daily_realized_pnl"], 0.0)
+        self.assertEqual(state["daily_start_equity"], 970000.0)
 
     def test_today_realized_loss_still_blocks_new_entries(self):
         today = main.datetime.now(main.KST).date().isoformat()
