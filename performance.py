@@ -174,6 +174,49 @@ def calculate_metrics(state, equity_now=None):
     }
 
 
+def compare_dynamic_vs_fixed_budget(state, starting_equity=None):
+    """Approximate same-trade-outcome comparison; not a full alternate-path backtest."""
+    grouped = {}
+    for index, trade in enumerate(state.get("closed_trades", [])[-200:]):
+        if not isinstance(trade, dict):
+            continue
+        try:
+            multiplier = float(trade.get("risk_multiplier"))
+            pnl = float(trade.get("pnl", 0))
+        except (TypeError, ValueError):
+            continue
+        if not 0 < multiplier <= 1:
+            continue
+        key = trade.get("trade_id") or f"legacy-{index}"
+        row = grouped.setdefault(key, {
+            "opened_at": trade.get("opened_at") or "",
+            "dynamic_pnl": 0.0, "fixed_pnl": 0.0, "multipliers": set(),
+        })
+        row["dynamic_pnl"] += pnl
+        row["fixed_pnl"] += pnl / multiplier
+        row["multipliers"].add(multiplier)
+
+    rows = [row for row in grouped.values() if len(row["multipliers"]) == 1]
+    rows.sort(key=lambda row: row["opened_at"])
+    dynamic_curve = fixed_curve = dynamic_peak = fixed_peak = 0.0
+    dynamic_mdd = fixed_mdd = 0.0
+    for row in rows:
+        dynamic_curve += row["dynamic_pnl"]
+        fixed_curve += row["fixed_pnl"]
+        dynamic_peak = max(dynamic_peak, dynamic_curve)
+        fixed_peak = max(fixed_peak, fixed_curve)
+        dynamic_mdd = max(dynamic_mdd, dynamic_peak - dynamic_curve)
+        fixed_mdd = max(fixed_mdd, fixed_peak - fixed_curve)
+    return {
+        "lifecycles": len(rows),
+        "dynamic_pnl": sum(row["dynamic_pnl"] for row in rows),
+        "fixed_budget_estimated_pnl": sum(row["fixed_pnl"] for row in rows),
+        "dynamic_realized_drawdown_krw": dynamic_mdd,
+        "fixed_budget_estimated_drawdown_krw": fixed_mdd,
+        "starting_equity": float(starting_equity if starting_equity is not None else state.get("starting_equity", 1_000_000)),
+    }
+
+
 def record_equity_snapshot(state, mark, timestamp, max_points=2000):
     snapshots = state.setdefault("equity_snapshots", [])
     snapshots.append({
