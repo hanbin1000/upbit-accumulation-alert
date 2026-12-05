@@ -109,6 +109,32 @@ class ShadowPortfolioTests(unittest.TestCase):
         self.assertEqual(len(self.state["shadow_accounts"]["dynamic"]["equity_snapshots"]), 2)
         self.assertGreater(summary["fixed"]["equity"], summary["dynamic"]["equity"])
 
+    def test_comparison_is_held_until_both_accounts_reach_minimum_sample(self):
+        from shadow_portfolio import MIN_COMPARISON_LIFECYCLES, format_shadow_comparison
+
+        summary = shadow_account_summary(self.state, {}, self.broker)
+        for name in ("dynamic", "fixed"):
+            self.assertEqual(summary[name]["sample_status"], "표본 부족")
+            self.assertEqual(summary[name]["sample_remaining"], MIN_COMPARISON_LIFECYCLES)
+
+        report = format_shadow_comparison(self.state, {}, self.broker)
+        self.assertTrue(any("비교 판정: 보류" in line for line in report))
+
+    def test_comparison_requires_minimum_sample_in_both_accounts(self):
+        from shadow_portfolio import MIN_COMPARISON_LIFECYCLES, format_shadow_comparison
+
+        for name in ("dynamic", "fixed"):
+            account = self.state["shadow_accounts"][name]
+            account["closed_trades"] = [
+                {"trade_id": f"{name}-{index}", "pnl": 100.0}
+                for index in range(MIN_COMPARISON_LIFECYCLES)
+            ]
+
+        report = format_shadow_comparison(self.state, {}, self.broker)
+        self.assertTrue(any("최소 표본 충족" in line for line in report))
+        # Meeting the sample threshold is not itself a strategy recommendation.
+        self.assertFalse(any("승자" in line for line in report))
+
     def test_shadow_drawdown_persists_after_old_snapshots_are_trimmed(self):
         account = self.state["shadow_accounts"]["dynamic"]
         account["peak_equity"] = 1_000_000
