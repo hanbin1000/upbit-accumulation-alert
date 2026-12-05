@@ -9,7 +9,7 @@ from risk_gate import approve_entry, RiskLimits
 from execution import PaperBroker
 from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning
 from periodic_reports import collect_periodic_reports
-from shadow_portfolio import create_shadow_accounts, manage_shadow_accounts, mirror_shadow_entries, record_shadow_snapshots, format_shadow_comparison
+from shadow_portfolio import create_shadow_accounts, manage_shadow_accounts, mirror_shadow_entries, record_shadow_snapshots, format_shadow_comparison, seed_shadow_accounts_from_primary
 
 # Upbit accumulation scanner v2
 # Paper trading only: this program NEVER places real orders.
@@ -695,6 +695,9 @@ def main():
         f"negative={market_regime['negative_ratio_pct']:.1f}% "
         f"reason={market_regime['reason']}"
     )
+    seeded_shadow = seed_shadow_accounts_from_primary(state, MAX_POSITIONS)
+    if seeded_shadow:
+        print(f"SHADOW_BASELINE_SEEDED: {seeded_shadow}")
     shadow_alerts = manage_shadow_accounts(state, ticker_by_market, PAPER_BROKER)
     if shadow_alerts:
         print(f"SHADOW_EXIT_EVENTS: {shadow_alerts}")
