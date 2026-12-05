@@ -141,6 +141,8 @@ def empty_state():
         "daily_realized_pnl": 0.0,
         "daily_start_equity": STARTING_CASH,
         "starting_equity": STARTING_CASH,
+        "peak_equity": STARTING_CASH,
+        "max_drawdown_pct": 0.0,
         "equity_snapshots": [{
             "timestamp": now_utc().isoformat(),
             "equity": STARTING_CASH,
@@ -207,6 +209,21 @@ def load_state():
                 "equity": round(book_value, 2),
                 "unrealized_pnl": 0.0,
             })
+        snapshot_values = [
+            float(row["equity"])
+            for row in state["equity_snapshots"]
+            if isinstance(row, dict) and "equity" in row
+        ]
+        observed_peak = max(snapshot_values, default=float(state.get("cash", 0.0)))
+        state.setdefault("peak_equity", observed_peak)
+        if "max_drawdown_pct" not in state:
+            running_peak = 0.0
+            observed_mdd = 0.0
+            for value in snapshot_values:
+                running_peak = max(running_peak, value)
+                if running_peak > 0:
+                    observed_mdd = max(observed_mdd, (running_peak - value) / running_peak * 100)
+            state["max_drawdown_pct"] = round(observed_mdd, 6)
         if not isinstance(state["pending_notifications"], list):
             raise ValueError("pending_notifications 형식 오류")
         print(
