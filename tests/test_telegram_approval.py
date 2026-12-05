@@ -1,7 +1,11 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from telegram_approval import approval_keyboard, apply_approval_callback
+from telegram_approval import (
+    approval_keyboard,
+    apply_approval_callback,
+    process_telegram_updates,
+)
 
 
 class TelegramApprovalPrimitiveTests(unittest.TestCase):
@@ -70,6 +74,45 @@ class TelegramApprovalPrimitiveTests(unittest.TestCase):
             approval_keyboard("KRW/BTC", "abcdef123456")
         with self.assertRaises(ValueError):
             approval_keyboard("KRW-BTC", "not-a-nonce")
+
+    def test_updates_are_ordered_and_offset_is_persisted(self):
+        updates = [
+            {"update_id": 12, "callback_query": dict(self.callback)},
+            {"update_id": 10, "message": {"text": "ignored"}},
+            {"update_id": 11, "callback_query": {
+                **self.callback, "id": "callback-reject",
+                "data": "paper:reject:KRW-BTC:abcdef123456",
+            }},
+        ]
+        result = process_telegram_updates(self.state, updates, "12345", self.now)
+        self.assertEqual(result["offset"], 13)
+        self.assertEqual(self.state["telegram_update_offset"], 13)
+        self.assertEqual(len(result["acknowledgements"]), 2)
+        # Update 11 rejects first; update 12 is then correctly treated as replay.
+        self.assertEqual(self.state["pending_approvals"]["KRW-BTC"]["status"], "rejected")
+        self.assertEqual(result["approved_markets"], [])
+
+    def test_duplicate_update_below_saved_offset_is_ignored(self):
+        self.state["telegram_update_offset"] = 21
+        result = process_telegram_updates(
+            self.state,
+            [{"update_id": 20, "callback_query": self.callback}],
+            "12345",
+            self.now,
+        )
+        self.assertEqual(result["offset"], 21)
+        self.assertEqual(result["acknowledgements"], [])
+        self.assertEqual(self.state["pending_approvals"]["KRW-BTC"]["status"], "pending")
+
+    def test_approved_market_is_reported_but_never_executed(self):
+        result = process_telegram_updates(
+            self.state,
+            [{"update_id": 20, "callback_query": self.callback}],
+            "12345",
+            self.now,
+        )
+        self.assertEqual(result["approved_markets"], ["KRW-BTC"])
+        self.assertEqual(self.state["pending_approvals"]["KRW-BTC"]["status"], "approved")
 
 
 if __name__ == "__main__":
