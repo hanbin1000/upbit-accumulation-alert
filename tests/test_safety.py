@@ -415,5 +415,19 @@ class SafetyTests(unittest.TestCase):
 
 
 
+    def test_telegram_report_discloses_stablecoin_exclusion(self):
+        groups = {
+            "강한 매집 후보": [],
+            "초기 매집 의심 후보": [],
+            "거래량 급증 후보": [],
+        }
+        message = main.build_message(groups, [], [], main.empty_state(), {})
+        self.assertIn(
+            f"검색 제외: 스테이블코인 {len(main.EXCLUDED_MARKETS)}종",
+            message,
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()
