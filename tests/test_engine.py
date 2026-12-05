@@ -134,6 +134,36 @@ class RiskGateTests(unittest.TestCase):
         result = approve_entry(candidate, 1_000_000, positions, 0)
         self.assertFalse(result["approved"])
 
+    def test_invalid_cash_fails_closed(self):
+        candidate = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        result = approve_entry(candidate, float("nan"), {}, 0)
+        self.assertFalse(result["approved"])
+        self.assertEqual(result["budget"], 0)
+
+    def test_invalid_daily_pnl_fails_closed(self):
+        candidate = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        result = approve_entry(candidate, 1_000_000, {}, float("inf"))
+        self.assertFalse(result["approved"])
+        self.assertIn("일일 손익 데이터 오류", result["reasons"])
+
+    def test_malformed_scores_fail_closed(self):
+        candidate = {"market": "KRW-BTC", "entry_score": "unknown", "pattern": 90}
+        result = approve_entry(candidate, 1_000_000, {}, 0)
+        self.assertFalse(result["approved"])
+        self.assertIn("진입 점수 미달 또는 데이터 오류", result["reasons"])
+
+    def test_non_krw_market_fails_closed(self):
+        candidate = {"market": "BTC-USDT", "entry_score": 95, "pattern": 90}
+        result = approve_entry(candidate, 1_000_000, {}, 0)
+        self.assertFalse(result["approved"])
+        self.assertIn("시장 코드 데이터 오류", result["reasons"])
+
+    def test_malformed_positions_fail_closed(self):
+        candidate = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        result = approve_entry(candidate, 1_000_000, [], 0)
+        self.assertFalse(result["approved"])
+        self.assertIn("보유 포지션 데이터 형식 오류", result["reasons"])
+
 
 class PaperBrokerTests(unittest.TestCase):
     def test_buy_and_sell_include_costs(self):
