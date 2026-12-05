@@ -128,7 +128,7 @@ def format_opinion(opinion):
 
 
 def analyze_multi_timeframe_trend(candles_by_interval):
-    """Analyze BTC closed-candle momentum on 5m, 1h and 4h intervals.
+    """Analyze BTC closed-candle momentum over roughly 1h, 6h and 24h.
 
     Input arrays use Upbit's newest-first order. Index 0 is the forming candle,
     so only closed candles are used. The result feeds the mandatory entry gate.
