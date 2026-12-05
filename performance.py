@@ -1,5 +1,6 @@
 """Paper-account performance metrics; all values are estimates after simulated costs."""
 from collections import defaultdict
+import math
 
 
 def mark_to_market(state, ticker_by_market, broker):
