@@ -39,7 +39,8 @@ class ScannerNotificationIntegrationTests(unittest.TestCase):
             self.assertIsNone(error)
             sender.assert_called_once()
             self.assertEqual(state["pending_notifications"], [])
-            self.assertEqual(len(state["equity_snapshots"]), 1)
+            self.assertEqual(len(state["equity_snapshots"]), 2)
+            self.assertEqual(state["equity_snapshots"][0]["equity"], main.STARTING_CASH)
 
     def test_scan_keeps_notification_when_telegram_delivery_fails(self):
         with tempfile.TemporaryDirectory() as directory:
