@@ -6,13 +6,13 @@
 - The V3 scanner has successfully run from push-triggered Actions, persisted `paper_state_v3.json`, and delivered Telegram alerts.
 - V3 owns a separate virtual account starting with 1,000,000 KRW. It does not reuse the legacy scanner's `paper_state.json`.
 - The current scan checks up to 30 high-turnover KRW markets and uses the latest fully closed 5-minute candle.
-- Fiat-pegged stablecoin markets are excluded from new accumulation entries (USDT, USDC, RLUSD, PYUSD, USDG, EURC, JPYC, DAI, TUSD, FDUSD, USDE). Existing paper positions continue to be managed by their configured exit rules.
+- Fiat-pegged stablecoin markets are excluded from new accumulation entries and from the broad-market breadth proxy (USDT, USDC, RLUSD, PYUSD, USDG, EURC, JPYC, DAI, TUSD, FDUSD, USDE). Existing paper positions continue to be managed by their configured exit rules.
 - A free local rules-based advisor evaluates candidates using pattern score, entry score, volume ratio, 24-hour move, broad-market proxy, and order-book spread. This is a transparent heuristic, not ChatGPT or a hosted LLM.
 - Missing or malformed market context fails closed: a candidate cannot receive a BUY decision without valid spread and market context.
 - The risk gate limits the account to 5 positions, 200,000 KRW per position, at most 2 new entries per scan, and a 30,000 KRW daily loss cap. A durable daily realized-PnL ledger is persisted separately from the rolling exit-history list.
 - Paper fills assume a 0.05% fee and 0.10% slippage per fill. These are simulation assumptions, not a statement of the user's exact Upbit fee tier.
 - Equity and unrealized PnL use estimated net liquidation proceeds. Partial exits are grouped into position lifecycles for strategy review.
-- The latest safety test run passed all 37 tests: [GitHub Actions run](https://github.com/hanbin1000/upbit-accumulation-alert/actions/runs/47512322532).
+- The latest safety test run passed all 38 tests: [GitHub Actions run](https://github.com/hanbin1000/upbit-accumulation-alert/actions/runs/47512386981).
 - `execution.py` keeps live trading hard-locked. `UpbitLiveBroker` always raises; environment variables cannot unlock it.
 
 ## Run tests
