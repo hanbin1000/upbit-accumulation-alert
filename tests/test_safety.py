@@ -19,6 +19,18 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(result["approved"])
         self.assertEqual(result["budget"], 0)
 
+    def test_v3_entry_thresholds_are_explicitly_enforced(self):
+        passing = {"market": "KRW-BTC", "entry_score": 80, "pattern": 60}
+        failing = {"market": "KRW-ETH", "entry_score": 79, "pattern": 60}
+        self.assertEqual(main.RISK_LIMITS.min_entry_score, 80)
+        self.assertEqual(main.RISK_LIMITS.min_pattern_score, 60)
+        self.assertTrue(
+            approve_entry(passing, 500000, {}, 0, limits=main.RISK_LIMITS)["approved"]
+        )
+        self.assertFalse(
+            approve_entry(failing, 500000, {}, 0, limits=main.RISK_LIMITS)["approved"]
+        )
+
     def test_daily_loss_stops_new_entries(self):
         c = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
         self.assertFalse(approve_entry(c, 500000, {}, -30000)["approved"])
