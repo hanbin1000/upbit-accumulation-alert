@@ -2,6 +2,9 @@ name: Upbit V3 Paper Scanner
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
   schedule:
     # Run separately from the legacy scanner while V3 is being validated.
     - cron: "3-59/5 * * * *"
