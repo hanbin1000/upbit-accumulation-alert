@@ -101,6 +101,6 @@ def format_metrics(metrics):
     if metrics["by_market"]:
         leaders = sorted(metrics["by_market"].items(), key=lambda item: item[1]["pnl"], reverse=True)[:3]
         lines.append("종목별 실현 손익 상위: " + ", ".join(f"{m} {v['pnl']:+,.0f}원" for m, v in leaders))
-    lines.append("※ 승률·수익 팩터는 부분매도도 별도 청산 기록으로 계산합니다.")
-    lines.append("※ MDD는 기록이 쌓인 시점부터의 관측값이며 과거 구간은 복원하지 않습니다.")
+    lines.append("※ 승률·수익 팩터는 최근 최대 200건의 청산 기록을 기준으로 하며 부분매도도 별도 건으로 계산합니다.")
+    lines.append("※ MDD는 최대 2,000개 관측 시점 기준이며 기능 도입 이전의 과거 낙폭은 복원하지 않습니다.")
     return "\n".join(lines)
