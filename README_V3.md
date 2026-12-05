@@ -1,15 +1,19 @@
-# Upbit Bot v3 — Free-first safe build
+# Upbit Bot V3 — Free-first paper-trading build
 
 ## Current status
-- V3 application code remains isolated on `design/always-on-ai-paper-live`. The existing `main.py` and `.github/workflows/scan.yml` on the default branch were not modified.
-- A separate launcher workflow, `.github/workflows/scan-v3.yml`, has been added to the default branch. It checks out this V3 development branch and schedules the V3 paper scanner every five minutes.
-- The existing legacy scanner and V3 scanner are currently both scheduled. They may send separate Telegram messages to the same chat; compare the message heading to distinguish them.
-- The V3 scanner persists its dedicated `paper_state_v3.json` to this development branch. It starts with its own 1,000,000 KRW virtual cash balance and does not reuse the legacy scanner's existing `paper_state.json` positions or balance.
-- `main.py` uses a free local rules-based opinion layer and a deterministic risk gate before opening paper positions.
-- Paper buy/sell fills include configurable assumed costs: 0.05% fee and 0.10% slippage per fill. These are simulation assumptions, not a claim about the user's exact Upbit fee tier.
-- Unrealized PnL and estimated account equity use estimated net liquidation proceeds.
-- `execution.py` keeps live trading hard-locked. `UpbitLiveBroker` always raises an error; environment variables cannot unlock it.
-- `tests/test_safety.py` currently contains 12 safety and accounting tests; the latest GitHub Actions test run passed all 12.
+- V3 code is isolated on `design/always-on-ai-paper-live`; the legacy scanner remains separate.
+- The default-branch launcher `.github/workflows/scan-v3.yml` checks out this branch and requests a scan every five minutes (`*/5 * * * *`). GitHub may delay scheduled events; a real `schedule`-event run has not yet been confirmed.
+- The V3 scanner has successfully run from push-triggered Actions, persisted `paper_state_v3.json`, and delivered Telegram alerts.
+- V3 owns a separate virtual account starting with 1,000,000 KRW. It does not reuse the legacy scanner's `paper_state.json`.
+- The current scan checks up to 30 high-turnover KRW markets and uses the latest fully closed 5-minute candle.
+- Fiat-pegged stablecoin markets are excluded from new accumulation entries (USDT, USDC, RLUSD, PYUSD, USDG, EURC, JPYC, DAI, TUSD, FDUSD, USDE). Existing paper positions continue to be managed by their configured exit rules.
+- A free local rules-based advisor evaluates candidates using pattern score, entry score, volume ratio, 24-hour move, broad-market proxy, and order-book spread. This is a transparent heuristic, not ChatGPT or a hosted LLM.
+- Missing or malformed market context fails closed: a candidate cannot receive a BUY decision without valid spread and market context.
+- The risk gate limits the account to 5 positions, 200,000 KRW per position, at most 2 new entries per scan, and a 30,000 KRW daily loss cap. A durable daily realized-PnL ledger is persisted separately from the rolling exit-history list.
+- Paper fills assume a 0.05% fee and 0.10% slippage per fill. These are simulation assumptions, not a statement of the user's exact Upbit fee tier.
+- Equity and unrealized PnL use estimated net liquidation proceeds. Partial exits are grouped into position lifecycles for strategy review.
+- The latest safety test run passed all 36 tests: [GitHub Actions run](https://github.com/hanbin1000/upbit-accumulation-alert/actions/runs/47512156085).
+- `execution.py` keeps live trading hard-locked. `UpbitLiveBroker` always raises; environment variables cannot unlock it.
 
 ## Run tests
 ```bash
@@ -17,11 +21,10 @@ python -m unittest discover -s tests -v
 ```
 
 ## Free operation and limitations
-- No paid hosting, paid AI API, or other paid service is required for the current code.
-- The advisor is a transparent local heuristic, not ChatGPT or a hosted LLM. It can be wrong and does not guarantee profit.
-- The advisor currently evaluates candidate features; broad market trend and live order-book spread are not yet supplied as context.
-- GitHub Actions is a scheduled short-running job, not a guaranteed 24/7 server. Free hosting availability and scheduled-run timing are subject to provider limits; scheduled runs may be delayed.
-- The default-branch V3 launcher is active and schedules the development-branch code every five minutes. The first scheduled V3 run and Telegram delivery still need to be verified in Actions.
-- The existing `.github/workflows/scan.yml` remains unchanged and continues to run the legacy main-branch scanner. This means two scanners may run and send separate alerts until we decide, after verification, whether to keep both.
-- Real order execution is not active or implemented as an operational path. It remains locked pending separate review and explicit user authorization.
-- Keep exchange API keys out of source code and repository files. Never grant withdrawal permission to a trading key.
+- No paid hosting or paid AI API is required by the current build.
+- GitHub Actions is a short-running scheduled job, not a guaranteed 24/7 server. Free-tier availability, queueing, and schedule timing are controlled by GitHub.
+- The legacy `.github/workflows/scan.yml` remains active on the default branch. Until separately disabled, the legacy and V3 scanners may send separate Telegram messages to the same chat; compare their message headings.
+- A push-triggered successful scan proves the code can run, but does not prove the five-minute schedule. Wait for a workflow run whose event is `schedule` before treating automatic scheduling as verified.
+- The current RLUSD paper position was opened before the stablecoin exclusion was added. It remains a simulation position and is managed by the existing stop/target rules; no real funds or live order were used.
+- No real order execution is enabled. Any future live-trading discussion requires a separate safety review and the user's explicit authorization.
+- Keep exchange API keys and Telegram secrets out of source files, commits, and chat messages.
