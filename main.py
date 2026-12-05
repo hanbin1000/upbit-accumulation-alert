@@ -540,9 +540,9 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
         *[
             f"{label}: {data.get('trend', '데이터부족')} "
             + (f"({data['change_pct']:+.2f}%)" if data.get("change_pct") is not None else "(자료 없음)")
-            for label, data in (("5분", mtf_intervals.get("5m", {})),
-                                ("1시간", mtf_intervals.get("1h", {})),
-                                ("4시간", mtf_intervals.get("4h", {})))
+            for label, data in (("5분봉·약 1시간", mtf_intervals.get("5m", {})),
+                                ("1시간봉·약 6시간", mtf_intervals.get("1h", {})),
+                                ("4시간봉·약 24시간", mtf_intervals.get("4h", {})))
         ],
         "※ 완성된 캔들만 사용하며, 추세 정보는 참고 경고입니다.",
         "",
@@ -619,10 +619,10 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
 
 
 def fetch_btc_multi_timeframe_trend():
-    """Fetch BTC candles for three horizons; missing data remains advisory-only."""
+    """Fetch BTC candles for roughly 1h, 6h and 24h trend horizons."""
     candles_by_interval = {}
     requests_by_interval = {"5m": ("/candles/minutes/5", 14),
-                            "1h": ("/candles/minutes/60", 26),
+                            "1h": ("/candles/minutes/60", 8),
                             "4h": ("/candles/minutes/240", 8)}
     for interval, (path, count) in requests_by_interval.items():
         try:
