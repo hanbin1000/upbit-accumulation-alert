@@ -12,7 +12,7 @@
 - The risk gate limits the account to 5 positions, 200,000 KRW per position, at most 2 new entries per scan, and a 30,000 KRW daily loss cap. A durable daily realized-PnL ledger is persisted separately from the rolling exit-history list.
 - Paper fills assume a 0.05% fee and 0.10% slippage per fill. These are simulation assumptions, not a statement of the user's exact Upbit fee tier.
 - Equity and unrealized PnL use estimated net liquidation proceeds. Partial exits are grouped into position lifecycles for strategy review.
-- The latest completed baseline CI run passed 54 tests: [GitHub Actions run](https://github.com/hanbin1000/upbit-accumulation-alert/actions/runs/47513923331). Two additional notification-outbox retry tests have now been added; their CI result is pending.
+- The latest completed CI run passed all 56 tests, including the notification-outbox retry tests: [GitHub Actions run](https://github.com/hanbin1000/upbit-accumulation-alert/actions/runs/47514455612).
 - Telegram notifications are placed in a durable outbox before delivery. Successfully delivered items are removed and persisted; failed items remain queued for the next run. Delivery is at-least-once, so a network timeout after Telegram accepts a message can cause a duplicate. The queue is capped at 50 messages.
 - `execution.py` keeps live trading hard-locked. `UpbitLiveBroker` always raises; environment variables cannot unlock it.
 
