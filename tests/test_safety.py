@@ -256,3 +256,32 @@ class SafetyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_partial_exits_are_grouped_into_one_position_lifecycle(self):
+        from performance import calculate_metrics
+        state = {
+            "starting_equity": 1000,
+            "closed_trades": [
+                {"market": "KRW-BTC", "strategy": "강한 매집 후보", "trade_id": "btc-1", "pnl": 10},
+                {"market": "KRW-BTC", "strategy": "강한 매집 후보", "trade_id": "btc-1", "pnl": -3},
+                {"market": "KRW-ETH", "strategy": "초기 매집 의심 후보", "trade_id": "eth-1", "pnl": -5},
+            ],
+            "equity_snapshots": [],
+        }
+        metrics = calculate_metrics(state, 1002)
+        self.assertEqual(metrics["closed_exit_legs"], 3)
+        self.assertEqual(metrics["closed_lifecycles"], 2)
+        self.assertEqual(metrics["by_strategy_lifecycle"]["강한 매집 후보"]["count"], 1)
+        self.assertEqual(metrics["by_strategy_lifecycle"]["강한 매집 후보"]["pnl"], 7)
+        self.assertEqual(metrics["by_strategy_lifecycle"]["강한 매집 후보"]["review"], "표본 부족")
+
+    def test_strategy_review_requires_twenty_completed_positions(self):
+        from performance import calculate_metrics
+        records = [
+            {"market": "KRW-BTC", "strategy": "강한 매집 후보", "trade_id": f"btc-{i}", "pnl": -1}
+            for i in range(20)
+        ]
+        metrics = calculate_metrics({"starting_equity": 1000, "closed_trades": records, "equity_snapshots": []}, 980)
+        row = metrics["by_strategy_lifecycle"]["강한 매집 후보"]
+        self.assertEqual(row["count"], 20)
+        self.assertEqual(row["review"], "검토 권고")
