@@ -42,6 +42,55 @@ def ensure_shadow_accounts(state, starting_cash=1_000_000):
     return accounts
 
 
+
+def seed_shadow_accounts_from_primary(state, max_positions=5):
+    """Start forward-only shadow comparisons from already-open primary positions.
+
+    Existing primary holdings predate the shadow portfolios. Copy their current
+    book state into both shadow accounts once, using the same remaining cost basis.
+    This creates a fair forward-looking baseline; it does not fabricate past
+    shadow fills or claim different historical sizing.
+    """
+    accounts = ensure_shadow_accounts(state)
+    primary_positions = state.get("positions", {})
+    if not isinstance(primary_positions, dict):
+        raise ValueError("primary positions 형식 오류")
+
+    seeded = []
+    for market, source in primary_positions.items():
+        for name in ("dynamic", "fixed"):
+            account = accounts[name]
+            if market in account["positions"]:
+                continue
+            if len(account["positions"]) >= max_positions:
+                account["entries_skipped"] += 1
+                continue
+            quantity = float(source.get("quantity", 0))
+            cost = float(source.get("cost_remaining", source.get("initial_budget", 0)))
+            if quantity <= 0 or cost <= 0 or cost > account["cash"]:
+                account["entries_skipped"] += 1
+                continue
+            copied = {
+                key: source[key]
+                for key in (
+                    "entry", "quantity", "stop", "target1", "target2",
+                    "target1_done", "opened_at", "trade_id", "risk_multiplier",
+                )
+                if key in source
+            }
+            copied["quantity"] = quantity
+            copied["cost_remaining"] = cost
+            copied.setdefault("entry", float(source.get("entry", 0)))
+            copied.setdefault("stop", copied["entry"] * 0.98)
+            copied.setdefault("target1", copied["entry"] * 1.03)
+            copied.setdefault("target2", copied["entry"] * 1.06)
+            copied.setdefault("target1_done", False)
+            copied["legacy_seeded"] = True
+            account["positions"][market] = copied
+            account["cash"] -= cost
+            seeded.append((name, market, cost))
+    return seeded
+
 def mirror_shadow_entries(state, opened, broker, max_positions=5):
     """Mirror only entries accepted by the primary signal/risk pipeline.
 
