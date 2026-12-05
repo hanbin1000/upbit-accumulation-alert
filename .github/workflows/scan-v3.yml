@@ -6,7 +6,7 @@ on:
     branches:
       - main
   schedule:
-    # Default-branch schedule: every 5 minutes; scanner persists paper state, daily loss ledger, and stablecoin entry exclusions.
+    # Default-branch schedule: every 5 minutes; scanner persists paper state and excludes stablecoins from entries and market breadth.
     - cron: "*/5 * * * *"
 
 concurrency:
