@@ -304,7 +304,29 @@ def scan_market(coin):
     }
 
 
-def open_paper_positions(state, groups):
+def daily_pnl_including_open_positions(state, ticker_by_market=None):
+    """Today's realized P&L plus estimated liquidation P&L on open positions."""
+    today = datetime.now(KST).date()
+    daily_pnl = 0.0
+    for trade in state.get("closed_trades", []):
+        try:
+            closed_at = datetime.fromisoformat(trade["closed_at"]).astimezone(KST)
+            if closed_at.date() == today:
+                daily_pnl += float(trade.get("pnl", 0))
+        except (KeyError, TypeError, ValueError):
+            continue
+    ticker_by_market = ticker_by_market or {}
+    for market, position in state.get("positions", {}).items():
+        ticker = ticker_by_market.get(market, {})
+        current_price = ticker.get("trade_price", position.get("entry", 0))
+        if current_price <= 0:
+            continue
+        estimated_exit = PAPER_BROKER.sell(market, current_price, position["quantity"])["received"]
+        daily_pnl += estimated_exit - float(position["cost_remaining"])
+    return daily_pnl
+
+
+def open_paper_positions(state, groups, ticker_by_market=None):
     opened = []
     candidates = groups["강한 매집 후보"] + groups["초기 매집 의심 후보"]
     candidates.sort(key=lambda x: (x["entry_score"], x["pattern"]), reverse=True)
@@ -329,15 +351,7 @@ def open_paper_positions(state, groups):
         if item["opinion"].action != "BUY":
             continue
 
-        daily_pnl = 0.0
-        today = datetime.now(KST).date()
-        for trade in state.get("closed_trades", []):
-            try:
-                closed_at = datetime.fromisoformat(trade["closed_at"]).astimezone(KST)
-                if closed_at.date() == today:
-                    daily_pnl += float(trade.get("pnl", 0))
-            except (KeyError, TypeError, ValueError):
-                continue
+        daily_pnl = daily_pnl_including_open_positions(state, ticker_by_market)
 
         gate = approve_entry(
             item, state["cash"], state["positions"], daily_pnl, limits=RISK_LIMITS
@@ -492,7 +506,7 @@ def main():
     for items in groups.values():
         items.sort(key=lambda x: (x["pattern"], x["entry_score"]), reverse=True)
 
-    opened = open_paper_positions(state, groups)
+    opened = open_paper_positions(state, groups, ticker_by_market)
     save_state(state)
 
     message = build_message(groups, opened, trade_alerts, state, ticker_by_market)
