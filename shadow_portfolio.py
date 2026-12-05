@@ -8,7 +8,7 @@ def _new_account(starting_cash):
         "starting_cash": float(starting_cash),
         "positions": {},
         "closed_trades": [],
-        "equity_snapshots": [],
+        "equity_snapshots": [{"timestamp": "initial", "equity": float(starting_cash)}],
         "entries_opened": 0,
         "entries_skipped": 0,
     }
@@ -34,6 +34,11 @@ def ensure_shadow_accounts(state, starting_cash=1_000_000):
             account.setdefault(key, value)
         if not isinstance(account["positions"], dict) or not isinstance(account["closed_trades"], list):
             raise ValueError(f"shadow_accounts.{name} 형식 오류")
+        if not account["equity_snapshots"]:
+            account["equity_snapshots"].append({
+                "timestamp": "comparison-start",
+                "equity": float(account["starting_cash"]),
+            })
     return accounts
 
 
