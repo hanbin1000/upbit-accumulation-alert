@@ -52,6 +52,40 @@ class PaperStateTests(unittest.TestCase):
             self.assertEqual(loaded["equity_snapshots"][0]["equity"], 900_000)
             self.assertEqual(loaded["equity_snapshots"][0]["timestamp"], "migration-baseline")
 
+    def test_legacy_snapshot_history_migrates_peak_and_max_drawdown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "paper_state_v3.json")
+            legacy = main.empty_state()
+            legacy.pop("peak_equity", None)
+            legacy.pop("max_drawdown_pct", None)
+            legacy["equity_snapshots"] = [
+                {"timestamp": "old-peak", "equity": 1_000_000},
+                {"timestamp": "old-trough", "equity": 900_000},
+                {"timestamp": "recent", "equity": 950_000},
+            ]
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(legacy, handle)
+            with patch.object(main, "STATE_FILE", path):
+                loaded = main.load_state()
+            self.assertEqual(loaded["peak_equity"], 1_000_000)
+            self.assertAlmostEqual(loaded["max_drawdown_pct"], 10.0)
+
+    def test_existing_persisted_drawdown_survives_trimmed_legacy_snapshots(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "paper_state_v3.json")
+            legacy = main.empty_state()
+            legacy["equity_snapshots"] = [
+                {"timestamp": "recent", "equity": 950_000},
+            ]
+            legacy["peak_equity"] = 1_000_000
+            legacy["max_drawdown_pct"] = 10.0
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(legacy, handle)
+            with patch.object(main, "STATE_FILE", path):
+                loaded = main.load_state()
+            self.assertEqual(loaded["peak_equity"], 1_000_000)
+            self.assertAlmostEqual(loaded["max_drawdown_pct"], 10.0)
+
     def test_corrupt_state_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "paper_state_v3.json")
