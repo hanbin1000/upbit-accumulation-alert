@@ -139,6 +139,7 @@ def empty_state():
         "realized_pnl": 0.0,
         "daily_pnl_date": datetime.now(KST).date().isoformat(),
         "daily_realized_pnl": 0.0,
+        "daily_start_equity": STARTING_CASH,
         "starting_equity": STARTING_CASH,
         "equity_snapshots": [],
         "shadow_accounts": create_shadow_accounts(STARTING_CASH),
@@ -382,26 +383,55 @@ def scan_market(coin):
     }
 
 
-def daily_pnl_including_open_positions(state, ticker_by_market=None):
-    """Return today's realized P&L only; open-position risk is handled by stop rules.
+def _today_realized_from_history(state, today):
+    migrated = 0.0
+    for trade in state.get("closed_trades", []):
+        try:
+            closed_at = datetime.fromisoformat(trade["closed_at"]).astimezone(KST)
+            if closed_at.date().isoformat() == today:
+                migrated += float(trade.get("pnl", 0))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return round(migrated, 2)
 
-    Open positions may have been carried over from prior Korean calendar days.
-    Their lifetime unrealized P&L must not be misclassified as today's loss.
-    The optional ticker argument remains for backward compatibility.
+
+def ensure_daily_equity_baseline(state, ticker_by_market):
+    """Set a KST day-start equity baseline before managing or opening positions.
+
+    On migration, prior intraday unrealized movement cannot be reconstructed;
+    seed from current equity minus today's already-recorded realized P&L.
+    From the next scan onward, open-position mark-to-market changes count.
+    """
+    today = datetime.now(KST).date().isoformat()
+    new_day = state.get("daily_pnl_date") != today
+    if new_day:
+        state["daily_pnl_date"] = today
+        state["daily_realized_pnl"] = _today_realized_from_history(state, today)
+
+    if new_day or "daily_start_equity" not in state:
+        mark = mark_to_market(state, ticker_by_market, PAPER_BROKER)
+        state["daily_start_equity"] = round(
+            mark["equity"] - float(state.get("daily_realized_pnl", 0.0)), 2
+        )
+    return float(state["daily_start_equity"])
+
+
+def daily_pnl_including_open_positions(state, ticker_by_market=None):
+    """Return today's realized plus unrealized P&L from the KST day-start baseline.
+
+    The baseline prevents a carried position's pre-existing lifetime loss from
+    being counted again, while today's mark-to-market movement remains subject
+    to the daily loss guard. Legacy callers without a baseline retain the
+    realized-ledger fallback.
     """
     today = datetime.now(KST).date().isoformat()
     if state.get("daily_pnl_date") != today:
-        # Reconstruct today's realized exits for legacy state files.
-        migrated = 0.0
-        for trade in state.get("closed_trades", []):
-            try:
-                closed_at = datetime.fromisoformat(trade["closed_at"]).astimezone(KST)
-                if closed_at.date().isoformat() == today:
-                    migrated += float(trade.get("pnl", 0))
-            except (KeyError, TypeError, ValueError):
-                continue
         state["daily_pnl_date"] = today
-        state["daily_realized_pnl"] = round(migrated, 2)
+        state["daily_realized_pnl"] = _today_realized_from_history(state, today)
+
+    if "daily_start_equity" in state and ticker_by_market is not None:
+        mark = mark_to_market(state, ticker_by_market, PAPER_BROKER)
+        return round(mark["equity"] - float(state["daily_start_equity"]), 2)
     return float(state.get("daily_realized_pnl", 0.0))
 
 
@@ -691,6 +721,7 @@ def main():
         f"negative={market_regime['negative_ratio_pct']:.1f}% "
         f"reason={market_regime['reason']}"
     )
+    ensure_daily_equity_baseline(state, ticker_by_market)
     seeded_shadow = seed_shadow_accounts_from_primary(state, MAX_POSITIONS)
     if seeded_shadow:
         print(f"SHADOW_BASELINE_SEEDED: {seeded_shadow}")
