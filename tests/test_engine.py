@@ -282,6 +282,43 @@ class PerformanceTests(unittest.TestCase):
         self.assertLess(mark["position_value"], 210_000)
         self.assertGreater(mark["equity"], 800_000)
 
+    def test_missing_quote_uses_book_cost_and_is_explicitly_flagged(self):
+        state = {
+            "cash": 800_000,
+            "positions": {
+                "KRW-RLUSD": {
+                    "quantity": 145.0,
+                    "entry": 1_378.0,
+                    "cost_remaining": 200_000.0,
+                }
+            },
+        }
+        mark = mark_to_market(state, {}, PaperBroker())
+        self.assertEqual(mark["position_value"], 200_000.0)
+        self.assertEqual(mark["equity"], 1_000_000.0)
+        self.assertEqual(mark["unrealized_pnl"], 0.0)
+        self.assertEqual(mark["unpriced_markets"], ["KRW-RLUSD"])
+
+    def test_invalid_quotes_never_create_fresh_market_valuation(self):
+        for invalid_price in (0, -1, float("nan"), float("inf")):
+            with self.subTest(price=invalid_price):
+                state = {
+                    "cash": 800_000,
+                    "positions": {
+                        "KRW-BTC": {
+                            "quantity": 1.0,
+                            "entry": 200_000.0,
+                            "cost_remaining": 200_000.0,
+                        }
+                    },
+                }
+                mark = mark_to_market(
+                    state, {"KRW-BTC": {"trade_price": invalid_price}}, PaperBroker()
+                )
+                self.assertEqual(mark["position_value"], 200_000.0)
+                self.assertEqual(mark["unrealized_pnl"], 0.0)
+                self.assertEqual(mark["unpriced_markets"], ["KRW-BTC"])
+
 
 class ShadowPortfolioTests(unittest.TestCase):
     def test_primary_position_is_seeded_once_into_both_shadow_accounts(self):
