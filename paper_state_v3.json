@@ -1,5 +1,5 @@
 {
-  "cash": 800000,
+  "cash": 700000,
   "positions": {
     "KRW-RLUSD": {
       "entry": 1378.377,
@@ -16,6 +16,26 @@
       "pattern": 82,
       "entry_score": 80,
       "strategy": "강한 매집 후보"
+    },
+    "KRW-PIEVERSE": {
+      "entry": 3936.9329999999995,
+      "requested_entry": 3933.0,
+      "quantity": 25.387782824853765,
+      "cost_remaining": 100000,
+      "entry_fee": 50.0,
+      "stop": 3858.1943399999996,
+      "target1": 4055.0409899999995,
+      "target2": 4173.14898,
+      "target1_done": false,
+      "opened_at": "2026-12-05T12:30:54.699330+00:00",
+      "trade_id": "KRW-PIEVERSE|2026-12-05T12:30:54.699330+00:00",
+      "pattern": 78,
+      "entry_score": 100,
+      "strategy": "강한 매집 후보",
+      "risk_profile": "방어",
+      "risk_multiplier": 0.5,
+      "base_budget": 200000,
+      "initial_budget": 100000
     }
   },
   "closed_trades": [],
@@ -87,6 +107,11 @@
       "timestamp": "2026-12-05T21:27:01.649601+09:00",
       "equity": 1000124.89,
       "unrealized_pnl": 124.89
+    },
+    {
+      "timestamp": "2026-12-05T21:30:54.699516+09:00",
+      "equity": 999535.7,
+      "unrealized_pnl": -464.3
     }
   ],
   "daily_pnl_date": "2026-12-05",
@@ -98,9 +123,34 @@
   },
   "shadow_accounts": {
     "dynamic": {
-      "cash": 1000000.0,
+      "cash": 700000.0,
       "starting_cash": 1000000.0,
-      "positions": {},
+      "positions": {
+        "KRW-RLUSD": {
+          "entry": 1378.377,
+          "quantity": 145.02563522171366,
+          "stop": 1350.80946,
+          "target1": 1419.72831,
+          "target2": 1461.07962,
+          "target1_done": false,
+          "opened_at": "2026-12-05T10:58:58.142452+00:00",
+          "trade_id": "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00",
+          "cost_remaining": 200000.0,
+          "legacy_seeded": true
+        },
+        "KRW-PIEVERSE": {
+          "entry": 3936.9329999999995,
+          "quantity": 25.387782824853765,
+          "cost_remaining": 100000,
+          "stop": 3858.1943399999996,
+          "target1": 4055.0409899999995,
+          "target2": 4173.14898,
+          "target1_done": false,
+          "opened_at": "2026-12-05T12:30:54.699330+00:00",
+          "trade_id": "KRW-PIEVERSE|2026-12-05T12:30:54.699330+00:00",
+          "risk_multiplier": 0.5
+        }
+      },
       "closed_trades": [],
       "equity_snapshots": [
         {
@@ -110,15 +160,44 @@
         {
           "timestamp": "2026-12-05T12:27:01.649624+00:00",
           "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-05T12:30:54.699529+00:00",
+          "equity": 999535.7
         }
       ],
-      "entries_opened": 0,
+      "entries_opened": 1,
       "entries_skipped": 0
     },
     "fixed": {
-      "cash": 1000000.0,
+      "cash": 600000.0,
       "starting_cash": 1000000.0,
-      "positions": {},
+      "positions": {
+        "KRW-RLUSD": {
+          "entry": 1378.377,
+          "quantity": 145.02563522171366,
+          "stop": 1350.80946,
+          "target1": 1419.72831,
+          "target2": 1461.07962,
+          "target1_done": false,
+          "opened_at": "2026-12-05T10:58:58.142452+00:00",
+          "trade_id": "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00",
+          "cost_remaining": 200000.0,
+          "legacy_seeded": true
+        },
+        "KRW-PIEVERSE": {
+          "entry": 3936.9329999999995,
+          "quantity": 50.77556564970753,
+          "cost_remaining": 200000,
+          "stop": 3858.1943399999996,
+          "target1": 4055.0409899999995,
+          "target2": 4173.14898,
+          "target1_done": false,
+          "opened_at": "2026-12-05T12:30:54.699330+00:00",
+          "trade_id": "KRW-PIEVERSE|2026-12-05T12:30:54.699330+00:00",
+          "risk_multiplier": 0.5
+        }
+      },
       "closed_trades": [],
       "equity_snapshots": [
         {
@@ -128,9 +207,13 @@
         {
           "timestamp": "2026-12-05T12:27:01.649624+00:00",
           "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-05T12:30:54.699529+00:00",
+          "equity": 999236.12
         }
       ],
-      "entries_opened": 0,
+      "entries_opened": 1,
       "entries_skipped": 0
     }
   }
