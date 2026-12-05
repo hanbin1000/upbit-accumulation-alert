@@ -1,6 +1,6 @@
 import unittest
 
-from performance import calculate_metrics, format_metrics
+from performance import calculate_metrics, format_metrics, compare_dynamic_vs_fixed_budget
 
 
 class PerformanceAnalysisTests(unittest.TestCase):
@@ -133,6 +133,32 @@ class PerformanceAnalysisTests(unittest.TestCase):
         self.assertIsNone(post_stop_reentry_warning(metrics, "KRW-ETH"))
         small_sample = {"post_stop_reentries_by_market": {"KRW-BTC": {"count": 2, "wins": 0, "pnl": -200, "average_pnl": -100, "win_rate_pct": 0}}}
         self.assertIsNone(post_stop_reentry_warning(small_sample, "KRW-BTC"))
+
+    def test_dynamic_vs_fixed_budget_comparison_normalizes_same_trade_results(self):
+        state = {
+            "starting_equity": 1_000_000,
+            "closed_trades": [
+                {"trade_id": "btc-1", "opened_at": "2026-12-01T09:00:00+00:00", "pnl": -5_000, "risk_multiplier": 0.5},
+                {"trade_id": "eth-2", "opened_at": "2026-12-01T10:00:00+00:00", "pnl": 3_000, "risk_multiplier": 0.75},
+            ],
+        }
+        result = compare_dynamic_vs_fixed_budget(state)
+        self.assertEqual(result["lifecycles"], 2)
+        self.assertAlmostEqual(result["dynamic_pnl"], -2_000)
+        self.assertAlmostEqual(result["fixed_budget_estimated_pnl"], -6_000)
+        self.assertEqual(result["starting_equity"], 1_000_000)
+
+    def test_dynamic_vs_fixed_budget_excludes_legacy_and_mixed_multiplier_lifecycles(self):
+        state = {"closed_trades": [
+            {"trade_id": "legacy", "pnl": -100},
+            {"trade_id": "mixed", "pnl": -100, "risk_multiplier": 0.5},
+            {"trade_id": "mixed", "pnl": -100, "risk_multiplier": 0.75},
+            {"trade_id": "valid", "pnl": 100, "risk_multiplier": 1.0},
+        ]}
+        result = compare_dynamic_vs_fixed_budget(state)
+        self.assertEqual(result["lifecycles"], 1)
+        self.assertEqual(result["dynamic_pnl"], 100)
+        self.assertEqual(result["fixed_budget_estimated_pnl"], 100)
 
     def test_market_lifecycle_stats_group_partial_exits(self):
         state = {
