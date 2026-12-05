@@ -6,7 +6,7 @@ on:
     branches:
       - main
   schedule:
-    # Run separately from the legacy scanner while V3 is being validated.
+    # Default-branch schedule: every 5 minutes, offset from the legacy scanner.
     - cron: "3-59/5 * * * *"
 
 concurrency:
