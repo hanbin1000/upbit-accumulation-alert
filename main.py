@@ -4,6 +4,9 @@ import time
 import requests
 from datetime import datetime, timezone, timedelta
 
+from ai_advisor import advise, format_opinion
+from risk_gate import approve_entry
+
 # Upbit accumulation scanner v2
 # Paper trading only: this program NEVER places real orders.
 
@@ -296,7 +299,26 @@ def open_paper_positions(state, groups):
         market = item["market"]
         if market in state["positions"]:
             continue
-        if item["entry_score"] < ENTRY_SCORE_MIN or item["pattern"] < PATTERN_SCORE_MIN:
+
+        # Free local advisor is an additional opinion layer, not a paid API.
+        opinion = advise(item)
+        item["opinion"] = opinion
+        if opinion.action != "BUY":
+            continue
+
+        daily_pnl = 0.0
+        today = datetime.now(KST).date()
+        for trade in state.get("closed_trades", []):
+            try:
+                closed_at = datetime.fromisoformat(trade["closed_at"]).astimezone(KST)
+                if closed_at.date() == today:
+                    daily_pnl += float(trade.get("pnl", 0))
+            except (KeyError, TypeError, ValueError):
+                continue
+
+        gate = approve_entry(item, state["cash"], state["positions"], daily_pnl)
+        if not gate["approved"]:
+            print(f"RISK_REJECT {market}: {', '.join(gate['reasons'])}")
             continue
 
         last_exit = state["cooldowns"].get(market)
@@ -356,6 +378,7 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market):
                 f"1차/2차 목표: {fmt(item['target1'])}/{fmt(item['target2'])}원",
                 f"거래량: 평균 대비 {item['ratio']:.1f}배",
                 f"24시간 등락률: {item['change']:.2f}%",
+                format_opinion(item["opinion"]) if item.get("opinion") else "무료 로컬 분석 의견: WAIT (아직 평가 전)",
                 "",
             ])
 
