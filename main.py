@@ -310,6 +310,11 @@ def open_paper_positions(state, groups):
     candidates.sort(key=lambda x: (x["entry_score"], x["pattern"]), reverse=True)
     now = now_utc()
 
+    # Evaluate every candidate first, even when the account is full or the
+    # per-scan buy limit is reached. Reports must not imply unevaluated WAITs.
+    for item in candidates:
+        item["opinion"] = advise(item)
+
     for item in candidates:
         if len(opened) >= MAX_NEW_TRADES_PER_SCAN:
             break
@@ -320,10 +325,8 @@ def open_paper_positions(state, groups):
         if market in state["positions"]:
             continue
 
-        # Free local advisor is an additional opinion layer, not a paid API.
-        opinion = advise(item)
-        item["opinion"] = opinion
-        if opinion.action != "BUY":
+        # The local advisor's BUY/WAIT/REJECT decision is mandatory here.
+        if item["opinion"].action != "BUY":
             continue
 
         daily_pnl = 0.0
