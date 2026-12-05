@@ -11,6 +11,7 @@ def _new_account(starting_cash):
         "equity_snapshots": [{"timestamp": "initial", "equity": float(starting_cash)}],
         "entries_opened": 0,
         "entries_skipped": 0,
+        "seeded_primary_trade_ids": [],
     }
 
 
@@ -34,6 +35,8 @@ def ensure_shadow_accounts(state, starting_cash=1_000_000):
             account.setdefault(key, value)
         if not isinstance(account["positions"], dict) or not isinstance(account["closed_trades"], list):
             raise ValueError(f"shadow_accounts.{name} 형식 오류")
+        if not isinstance(account["seeded_primary_trade_ids"], list):
+            raise ValueError(f"shadow_accounts.{name}.seeded_primary_trade_ids 형식 오류")
         if not account["equity_snapshots"]:
             account["equity_snapshots"].append({
                 "timestamp": "comparison-start",
@@ -58,9 +61,20 @@ def seed_shadow_accounts_from_primary(state, max_positions=5):
 
     seeded = []
     for market, source in primary_positions.items():
+        trade_id = source.get("trade_id")
+        seed_id = str(trade_id) if trade_id else "{}|{}".format(
+            market, source.get("opened_at") or source.get("entry", "")
+        )
         for name in ("dynamic", "fixed"):
             account = accounts[name]
-            if market in account["positions"]:
+            seeded_ids = account["seeded_primary_trade_ids"]
+            if seed_id in seeded_ids:
+                continue
+            existing = account["positions"].get(market)
+            if existing is not None:
+                # Migrate positions seeded before seed IDs were persisted.
+                if existing.get("trade_id") == trade_id:
+                    seeded_ids.append(seed_id)
                 continue
             if len(account["positions"]) >= max_positions:
                 account["entries_skipped"] += 1
@@ -92,6 +106,7 @@ def seed_shadow_accounts_from_primary(state, max_positions=5):
             # PaperBroker.buy already deducted the entry fee from that budget.
             # Subtracting entry_fee again would double-count it.
             account["cash"] -= cost
+            seeded_ids.append(seed_id)
             seeded.append((name, market, cost, entry_fee))
     return seeded
 
