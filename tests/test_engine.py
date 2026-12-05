@@ -72,12 +72,12 @@ class AdvisorTests(unittest.TestCase):
         ]
         self.assertEqual(classify_market_regime(tickers)["level"], "데이터부족")
 
-    def test_market_risk_warning_does_not_itself_change_buy_action(self):
+    def test_high_risk_market_blocks_new_entry(self):
         opinion = advise(
             {"pattern": 82, "entry_score": 91, "ratio": 2.4, "change": 2.0},
             {"spread_pct": 0.12, "market_change_pct": 0.5, "market_regime": "고위험"},
         )
-        self.assertEqual(opinion.action, "BUY")
+        self.assertEqual(opinion.action, "WAIT")
         self.assertTrue(any("고위험" in warning for warning in opinion.warnings))
 
 
@@ -107,14 +107,14 @@ class AdvisorTests(unittest.TestCase):
         self.assertEqual(result["bias"], "데이터 부족")
         self.assertEqual(result["alignment"], "판단 보류")
 
-    def test_btc_downtrend_adds_advisory_warning_without_direct_order(self):
+    def test_btc_downtrend_blocks_new_entry(self):
         opinion = advise(
             {"pattern": 82, "entry_score": 91, "ratio": 2.4, "change": 2.0},
             {"spread_pct": 0.12, "market_change_pct": 0.5,
              "multi_timeframe": {"bias": "하락 우세"}},
         )
         self.assertTrue(any("모두 하락" in warning for warning in opinion.warnings))
-        self.assertEqual(opinion.action, "BUY")
+        self.assertEqual(opinion.action, "WAIT")
 
 
 class RiskGateTests(unittest.TestCase):
