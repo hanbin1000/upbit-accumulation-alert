@@ -52,6 +52,20 @@ class AdvisorTests(unittest.TestCase):
         self.assertEqual(regime["level"], "고위험")
         self.assertGreaterEqual(regime["negative_ratio_pct"], 80)
 
+    def test_market_regime_explains_btc_crash_even_when_alt_breadth_is_positive(self):
+        tickers = [
+            {"market": "KRW-BTC", "signed_change_rate": -0.05, "acc_trade_price_24h": 30_000_000_000},
+            *[
+                {"market": f"KRW-COIN{i}", "signed_change_rate": 0.01,
+                 "acc_trade_price_24h": 10_000_000_000 - i}
+                for i in range(5)
+            ],
+        ]
+        regime = classify_market_regime(tickers)
+        self.assertEqual(regime["level"], "고위험")
+        self.assertIn("비트코인 24시간 급락", regime["reason"])
+        self.assertGreater(regime["average_change_pct"], 0)
+
     def test_market_regime_marks_mixed_market_as_caution(self):
         changes = [-0.015, -0.012, -0.005, -0.001, 0.015]
         tickers = [
