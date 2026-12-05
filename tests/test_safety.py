@@ -254,9 +254,6 @@ class SafetyTests(unittest.TestCase):
         self.assertIn(advise(c).action, ("BUY", "WAIT", "REJECT"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_partial_exits_are_grouped_into_one_position_lifecycle(self):
         from performance import calculate_metrics
         state = {
@@ -285,3 +282,26 @@ if __name__ == "__main__":
         row = metrics["by_strategy_lifecycle"]["강한 매집 후보"]
         self.assertEqual(row["count"], 20)
         self.assertEqual(row["review"], "검토 권고")
+
+    def test_market_context_skips_breadth_calculation_when_no_candidates(self):
+        groups = {
+            "강한 매집 후보": [],
+            "초기 매집 의심 후보": [],
+            "거래량 급증 후보": [],
+        }
+        self.assertEqual(main.fetch_market_context(groups, []), {})
+
+    def test_invalid_market_breadth_fails_closed_for_candidates(self):
+        groups = {
+            "강한 매집 후보": [{"market": "KRW-BTC"}],
+            "초기 매집 의심 후보": [],
+            "거래량 급증 후보": [],
+        }
+        with patch.object(main, "api", return_value=[]):
+            context = main.fetch_market_context(groups, [])
+        self.assertEqual(context["KRW-BTC"]["market_change_pct"], -99.0)
+        self.assertEqual(context["KRW-BTC"]["spread_pct"], 99.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
