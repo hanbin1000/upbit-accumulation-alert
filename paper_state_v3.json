@@ -1,5 +1,5 @@
 {
-  "cash": 600000,
+  "cash": 696654.5867332261,
   "positions": {
     "KRW-RLUSD": {
       "entry": 1378.377,
@@ -36,31 +36,27 @@
       "risk_multiplier": 0.5,
       "base_budget": 200000,
       "initial_budget": 100000
-    },
-    "KRW-TRUMP": {
-      "entry": 982.9819999999999,
-      "requested_entry": 982.0,
-      "quantity": 101.6803969960793,
-      "cost_remaining": 100000,
-      "entry_fee": 50.0,
-      "stop": 963.3223599999999,
-      "target1": 1012.4714599999999,
-      "target2": 1041.96092,
-      "target1_done": false,
-      "opened_at": "2026-12-05T12:36:40.513324+00:00",
-      "trade_id": "KRW-TRUMP|2026-12-05T12:36:40.513324+00:00",
-      "pattern": 82,
-      "entry_score": 100,
-      "strategy": "강한 매집 후보",
-      "risk_profile": "방어",
-      "risk_multiplier": 0.5,
-      "base_budget": 200000,
-      "initial_budget": 100000
     }
   },
-  "closed_trades": [],
-  "cooldowns": {},
-  "realized_pnl": 0.0,
+  "closed_trades": [
+    {
+      "market": "KRW-TRUMP",
+      "entry": 982.9819999999999,
+      "exit": 952.0,
+      "pnl": -3345.41,
+      "reason": "손절",
+      "strategy": "강한 매집 후보",
+      "trade_id": "KRW-TRUMP|2026-12-05T12:36:40.513324+00:00",
+      "opened_at": "2026-12-05T12:36:40.513324+00:00",
+      "closed_at": "2026-12-05T12:58:49.932363+00:00",
+      "risk_multiplier": 0.5,
+      "risk_profile": "방어"
+    }
+  ],
+  "cooldowns": {
+    "KRW-TRUMP": "2026-12-05T12:58:49.932367+00:00"
+  },
+  "realized_pnl": -3345.413266773947,
   "starting_equity": 1000000,
   "equity_snapshots": [
     {
@@ -162,10 +158,15 @@
       "timestamp": "2026-12-05T21:48:16.546021+09:00",
       "equity": 998307.92,
       "unrealized_pnl": -1692.08
+    },
+    {
+      "timestamp": "2026-12-05T21:59:07.294988+09:00",
+      "equity": 996222.59,
+      "unrealized_pnl": -431.99
     }
   ],
   "daily_pnl_date": "2026-12-05",
-  "daily_realized_pnl": 0.0,
+  "daily_realized_pnl": -3345.41,
   "pending_notifications": [],
   "report_periods": {
     "week_start": "2026-11-30",
@@ -173,7 +174,7 @@
   },
   "shadow_accounts": {
     "dynamic": {
-      "cash": 600000.0,
+      "cash": 696654.5867332261,
       "starting_cash": 1000000.0,
       "positions": {
         "KRW-RLUSD": {
@@ -199,21 +200,18 @@
           "opened_at": "2026-12-05T12:30:54.699330+00:00",
           "trade_id": "KRW-PIEVERSE|2026-12-05T12:30:54.699330+00:00",
           "risk_multiplier": 0.5
-        },
-        "KRW-TRUMP": {
-          "entry": 982.9819999999999,
-          "quantity": 101.6803969960793,
-          "cost_remaining": 100000,
-          "stop": 963.3223599999999,
-          "target1": 1012.4714599999999,
-          "target2": 1041.96092,
-          "target1_done": false,
-          "opened_at": "2026-12-05T12:36:40.513324+00:00",
-          "trade_id": "KRW-TRUMP|2026-12-05T12:36:40.513324+00:00",
-          "risk_multiplier": 0.5
         }
       },
-      "closed_trades": [],
+      "closed_trades": [
+        {
+          "market": "KRW-TRUMP",
+          "trade_id": "KRW-TRUMP|2026-12-05T12:36:40.513324+00:00",
+          "opened_at": "2026-12-05T12:36:40.513324+00:00",
+          "closed_at": "2026-12-05T12:58:49.932313+00:00",
+          "pnl": -3345.41,
+          "reason": "손절"
+        }
+      ],
       "equity_snapshots": [
         {
           "timestamp": "2026-12-05T12:25:49.655362+00:00",
@@ -250,13 +248,17 @@
         {
           "timestamp": "2026-12-05T12:48:16.546046+00:00",
           "equity": 998307.92
+        },
+        {
+          "timestamp": "2026-12-05T12:59:07.295015+00:00",
+          "equity": 996222.59
         }
       ],
       "entries_opened": 2,
       "entries_skipped": 0
     },
     "fixed": {
-      "cash": 400000.0,
+      "cash": 593309.1734664522,
       "starting_cash": 1000000.0,
       "positions": {
         "KRW-RLUSD": {
@@ -282,21 +284,18 @@
           "opened_at": "2026-12-05T12:30:54.699330+00:00",
           "trade_id": "KRW-PIEVERSE|2026-12-05T12:30:54.699330+00:00",
           "risk_multiplier": 0.5
-        },
-        "KRW-TRUMP": {
-          "entry": 982.9819999999999,
-          "quantity": 203.3607939921586,
-          "cost_remaining": 200000,
-          "stop": 963.3223599999999,
-          "target1": 1012.4714599999999,
-          "target2": 1041.96092,
-          "target1_done": false,
-          "opened_at": "2026-12-05T12:36:40.513324+00:00",
-          "trade_id": "KRW-TRUMP|2026-12-05T12:36:40.513324+00:00",
-          "risk_multiplier": 0.5
         }
       },
-      "closed_trades": [],
+      "closed_trades": [
+        {
+          "market": "KRW-TRUMP",
+          "trade_id": "KRW-TRUMP|2026-12-05T12:36:40.513324+00:00",
+          "opened_at": "2026-12-05T12:36:40.513324+00:00",
+          "closed_at": "2026-12-05T12:58:49.932337+00:00",
+          "pnl": -6690.83,
+          "reason": "손절"
+        }
+      ],
       "equity_snapshots": [
         {
           "timestamp": "2026-12-05T12:25:49.655362+00:00",
@@ -333,6 +332,10 @@
         {
           "timestamp": "2026-12-05T12:48:16.546046+00:00",
           "equity": 996490.95
+        },
+        {
+          "timestamp": "2026-12-05T12:59:07.295015+00:00",
+          "equity": 991741.06
         }
       ],
       "entries_opened": 2,
