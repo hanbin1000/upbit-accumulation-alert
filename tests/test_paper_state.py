@@ -28,6 +28,30 @@ class PaperStateTests(unittest.TestCase):
             self.assertEqual(loaded["cash"], 812_345)
             self.assertIn("KRW-BTC", loaded["positions"])
 
+    def test_new_account_starts_drawdown_history_at_initial_equity(self):
+        state = main.empty_state()
+        self.assertEqual(state["equity_snapshots"][0]["equity"], main.STARTING_CASH)
+        self.assertEqual(state["equity_snapshots"][0]["unrealized_pnl"], 0.0)
+
+    def test_legacy_account_without_snapshots_gets_migration_baseline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "paper_state_v3.json")
+            legacy = main.empty_state()
+            legacy["equity_snapshots"] = []
+            legacy["cash"] = 700_000
+            legacy["positions"]["KRW-BTC"] = {
+                "entry": 100_000,
+                "quantity": 2.0,
+                "cost_remaining": 200_000,
+            }
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(legacy, handle)
+            with patch.object(main, "STATE_FILE", path):
+                loaded = main.load_state()
+            self.assertEqual(len(loaded["equity_snapshots"]), 1)
+            self.assertEqual(loaded["equity_snapshots"][0]["equity"], 900_000)
+            self.assertEqual(loaded["equity_snapshots"][0]["timestamp"], "migration-baseline")
+
     def test_corrupt_state_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "paper_state_v3.json")
