@@ -3,6 +3,14 @@ from dataclasses import dataclass
 import math
 
 
+# Strategy excludes fiat-pegged tokens: their price action is not accumulation alpha.
+EXCLUDED_ENTRY_MARKETS = frozenset({
+    "KRW-USDT", "KRW-USDC", "KRW-RLUSD", "KRW-PYUSD",
+    "KRW-USDG", "KRW-EURC", "KRW-JPYC", "KRW-DAI",
+    "KRW-TUSD", "KRW-FDUSD", "KRW-USDE",
+})
+
+
 @dataclass
 class RiskLimits:
     max_positions: int = 5
@@ -53,6 +61,8 @@ def approve_entry(candidate, cash, open_positions, daily_realized_pnl, limits=No
     market = candidate.get("market")
     if not isinstance(market, str) or not market.startswith("KRW-"):
         reasons.append("시장 코드 데이터 오류")
+    elif market in EXCLUDED_ENTRY_MARKETS:
+        reasons.append("전략 제외 시장: 스테이블코인")
     elif market in open_positions:
         reasons.append("이미 보유 중인 종목")
 
