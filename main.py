@@ -343,21 +343,24 @@ def open_paper_positions(state, groups):
             except (ValueError, TypeError):
                 pass
 
-        budget = min(POSITION_BUDGET, state["cash"])
+        budget = min(POSITION_BUDGET, gate["budget"])
         if budget < 5000:
             break
 
         entry = item["price"]
         fill = PAPER_BROKER.buy(market, entry, budget)
+        effective_entry = fill["fill_price"]
         position = {
-            "entry": fill["fill_price"],
+            "entry": effective_entry,
             "requested_entry": entry,
             "quantity": fill["quantity"],
             "cost_remaining": budget,
             "entry_fee": fill["fee"],
-            "stop": entry * 0.98,
-            "target1": entry * 1.03,
-            "target2": entry * 1.06,
+            # Risk and profit levels are anchored to the simulated fill,
+            # not the pre-slippage quote.
+            "stop": effective_entry * 0.98,
+            "target1": effective_entry * 1.03,
+            "target2": effective_entry * 1.06,
             "target1_done": False,
             "opened_at": now.isoformat(),
             "pattern": item["pattern"],
