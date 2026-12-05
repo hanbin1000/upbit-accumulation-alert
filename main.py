@@ -4,7 +4,7 @@ import time
 import requests
 from datetime import datetime, timezone, timedelta
 
-from ai_advisor import advise, format_opinion, classify_market_regime
+from ai_advisor import advise, format_opinion, classify_market_regime, analyze_multi_timeframe_trend
 from risk_gate import approve_entry, RiskLimits
 from execution import PaperBroker
 from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning
@@ -494,6 +494,20 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
         "",
     ]
     regime = market_regime or {"level": "데이터부족", "reason": "시장 위험도 자료 없음"}
+    mtf = regime.get("multi_timeframe", {})
+    mtf_intervals = mtf.get("intervals", {})
+    lines.extend([
+        f"【비트코인 다중 시간대: {mtf.get('bias', '데이터 부족')} · {mtf.get('alignment', '판단 보류')}】",
+        *[
+            f"{label}: {data.get('trend', '데이터부족')} "
+            + (f"({data['change_pct']:+.2f}%)" if data.get("change_pct") is not None else "(자료 없음)")
+            for label, data in (("5분", mtf_intervals.get("5m", {})),
+                                ("1시간", mtf_intervals.get("1h", {})),
+                                ("4시간", mtf_intervals.get("4h", {})))
+        ],
+        "※ 완성된 캔들만 사용하며, 추세 정보는 참고 경고입니다.",
+        "",
+    ])
     btc_text = "확인 불가" if regime.get("btc_change_pct") is None else f"{regime['btc_change_pct']:+.2f}%"
     lines.extend([
         f"【시장 전체 위험도: {regime.get('level', '데이터부족')}】",
@@ -559,6 +573,20 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
     ])
     return "\n".join(lines)
 
+
+def fetch_btc_multi_timeframe_trend():
+    """Fetch BTC candles for three horizons; missing data remains advisory-only."""
+    candles_by_interval = {}
+    requests_by_interval = {"5m": ("/candles/minutes/5", 14),
+                            "1h": ("/candles/minutes/60", 26),
+                            "4h": ("/candles/minutes/240", 8)}
+    for interval, (path, count) in requests_by_interval.items():
+        try:
+            candles_by_interval[interval] = api(path, {"market": "KRW-BTC", "count": count})
+        except Exception as exc:
+            candles_by_interval[interval] = []
+            print(f"BTC_TREND_UNAVAILABLE {interval}: {type(exc).__name__}: {exc}")
+    return analyze_multi_timeframe_trend(candles_by_interval)
 
 def calculate_market_change(tickers, limit=10):
     """Average 24h change of the most liquid KRW markets as a breadth proxy."""
@@ -635,6 +663,12 @@ def main():
 
     ticker_by_market = {item["market"]: item for item in tickers}
     market_regime = classify_market_regime(tickers)
+    market_regime["multi_timeframe"] = fetch_btc_multi_timeframe_trend()
+    print(
+        f"BTC_MTF: {market_regime['multi_timeframe']['bias']} "
+        f"alignment={market_regime['multi_timeframe']['alignment']} "
+        f"details={market_regime['multi_timeframe']['intervals']}"
+    )
     print(
         f"MARKET_REGIME: {market_regime['level']} "
         f"avg={market_regime['average_change_pct']:+.2f}% "
@@ -676,6 +710,8 @@ def main():
         items.sort(key=lambda x: (x["pattern"], x["entry_score"]), reverse=True)
 
     market_context_by_market = fetch_market_context(groups, tickers, market_regime)
+    for context in market_context_by_market.values():
+        context["multi_timeframe"] = market_regime["multi_timeframe"]
     opened = open_paper_positions(state, groups, ticker_by_market, market_context_by_market)
     for item in groups["거래량 급증 후보"]:
         item["market_context"] = market_context_by_market.get(
