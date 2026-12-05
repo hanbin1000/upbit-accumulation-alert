@@ -332,5 +332,31 @@ class SafetyTests(unittest.TestCase):
 
 
 
+    def test_partial_exit_updates_daily_realized_pnl_ledger(self):
+        state = main.empty_state()
+        state["positions"]["KRW-BTC"] = {
+            "entry": 100.0,
+            "quantity": 10.0,
+            "cost_remaining": 1000.0,
+            "stop": 98.0,
+            "target1": 103.0,
+            "target2": 106.0,
+            "target1_done": False,
+            "strategy": "강한 매집 후보",
+            "trade_id": "btc-partial-test",
+            "opened_at": main.now_utc().isoformat(),
+        }
+        main.manage_positions(state, {"KRW-BTC": {"trade_price": 104.0}})
+        self.assertTrue(state["positions"]["KRW-BTC"]["target1_done"])
+        self.assertEqual(len(state["closed_trades"]), 1)
+        self.assertAlmostEqual(
+            state["daily_realized_pnl"],
+            state["closed_trades"][0]["pnl"],
+        )
+        self.assertEqual(state["positions"]["KRW-BTC"]["quantity"], 5.0)
+        self.assertEqual(state["positions"]["KRW-BTC"]["cost_remaining"], 500.0)
+
+
+
 if __name__ == "__main__":
     unittest.main()
