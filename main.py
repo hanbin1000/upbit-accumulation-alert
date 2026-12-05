@@ -38,11 +38,35 @@ def fmt(price):
 
 def send(message):
     if not TOKEN or not CHAT_ID:
+        print("TELEGRAM_ERROR: TELEGRAM_TOKEN 또는 CHAT_ID가 비어 있습니다.")
         print(message)
-        return
+        raise RuntimeError("텔레그램 환경변수가 설정되지 않았습니다.")
+
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
-    r = requests.post(url, data={"chat_id": CHAT_ID, "text": message}, timeout=20)
-    r.raise_for_status()
+    try:
+        response = requests.post(
+            url,
+            data={"chat_id": CHAT_ID, "text": message},
+            timeout=20
+        )
+        print(f"TELEGRAM_HTTP_STATUS: {response.status_code}")
+        response.raise_for_status()
+
+        result = response.json()
+        if not result.get("ok"):
+            description = result.get("description", "알 수 없는 텔레그램 오류")
+            print(f"TELEGRAM_ERROR: {description}")
+            raise RuntimeError(f"텔레그램 전송 실패: {description}")
+
+        sent = result.get("result", {})
+        print(
+            "TELEGRAM_SENT: "
+            f"chat_id={sent.get('chat', {}).get('id')}, "
+            f"message_id={sent.get('message_id')}"
+        )
+    except requests.RequestException as e:
+        print(f"TELEGRAM_REQUEST_ERROR: {type(e).__name__}: {e}")
+        raise
 
 
 def load_state():
