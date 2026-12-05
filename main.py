@@ -34,6 +34,18 @@ COOLDOWN_HOURS = 1
 SCAN_LIMIT = 30
 MIN_TURNOVER = 1_000_000_000
 
+# Stablecoin markets are excluded from accumulation entries: their price action
+# is primarily a fiat peg / FX premium signal, not the volatility this strategy targets.
+EXCLUDED_MARKETS = frozenset({
+    "KRW-USDT", "KRW-USDC", "KRW-RLUSD", "KRW-PYUSD",
+    "KRW-USDG", "KRW-EURC", "KRW-JPYC", "KRW-DAI",
+    "KRW-TUSD", "KRW-FDUSD", "KRW-USDE",
+})
+
+
+def is_candidate_market(market):
+    return market not in EXCLUDED_MARKETS
+
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "Upbit-Paper-Scanner/2.0"})
 PAPER_BROKER = PaperBroker(fee_rate=0.0005, slippage_rate=0.001)
@@ -597,6 +609,8 @@ def main():
     checked = 0
     errors = 0
     for coin in ranked:
+        if not is_candidate_market(coin["market"]):
+            continue
         if checked >= SCAN_LIMIT:
             break
         if coin["acc_trade_price_24h"] < MIN_TURNOVER:
