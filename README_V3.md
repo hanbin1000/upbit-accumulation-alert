@@ -12,7 +12,7 @@
 - The risk gate limits the account to 5 positions, 200,000 KRW per position, at most 2 new entries per scan, and a 30,000 KRW daily loss cap. A durable daily realized-PnL ledger is persisted separately from the rolling exit-history list.
 - Paper fills assume a 0.05% fee and 0.10% slippage per fill. These are simulation assumptions, not a statement of the user's exact Upbit fee tier.
 - Equity and unrealized PnL use estimated net liquidation proceeds. Partial exits are grouped into position lifecycles for strategy review.
-- The latest safety test run passed all 38 tests: [GitHub Actions run](https://github.com/hanbin1000/upbit-accumulation-alert/actions/runs/47512386981).
+- The latest verified CI run passed all 54 tests: [GitHub Actions run](https://github.com/hanbin1000/upbit-accumulation-alert/actions/runs/47513923331).
 - `execution.py` keeps live trading hard-locked. `UpbitLiveBroker` always raises; environment variables cannot unlock it.
 
 ## Run tests
