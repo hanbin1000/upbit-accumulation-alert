@@ -82,6 +82,12 @@ class ShadowPortfolioTests(unittest.TestCase):
             account = self.state["shadow_accounts"][name]
             self.assertTrue(account["positions"]["KRW-BTC"]["target1_done"])
             self.assertEqual(len(account["closed_trades"]), 1)
+        partial_summary = shadow_account_summary(
+            self.state, {"KRW-BTC": {"trade_price": 104_000}}, self.broker
+        )
+        for name in ("dynamic", "fixed"):
+            self.assertEqual(partial_summary[name]["closed_lifecycles"], 0)
+            self.assertEqual(partial_summary[name]["sample_remaining"], 30)
         manage_shadow_accounts(
             self.state, {"KRW-BTC": {"trade_price": 107_000}}, self.broker
         )
