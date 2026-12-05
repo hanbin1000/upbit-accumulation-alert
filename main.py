@@ -107,9 +107,22 @@ def empty_state():
         "closed_trades": [],
         "cooldowns": {},
         "realized_pnl": 0.0,
+        "daily_pnl_date": datetime.now(KST).date().isoformat(),
+        "daily_realized_pnl": 0.0,
         "starting_equity": STARTING_CASH,
         "equity_snapshots": [],
     }
+
+
+def add_daily_realized_pnl(state, pnl):
+    """Maintain today's realized P&L independently of the rolling exit history."""
+    today = datetime.now(KST).date().isoformat()
+    if state.get("daily_pnl_date") != today:
+        state["daily_pnl_date"] = today
+        state["daily_realized_pnl"] = 0.0
+    state["daily_realized_pnl"] = round(
+        float(state.get("daily_realized_pnl", 0.0)) + float(pnl), 2
+    )
 
 
 def load_state():
@@ -120,10 +133,27 @@ def load_state():
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             state = json.load(f)
-        # Keep existing account history from the previous version.
+        # Migrate older accounts while preserving today's realized P&L.
+        has_daily_ledger = (
+            "daily_pnl_date" in state and "daily_realized_pnl" in state
+        )
         defaults = empty_state()
         for key, value in defaults.items():
             state.setdefault(key, value)
+        if not has_daily_ledger:
+            today = datetime.now(KST).date()
+            migrated_daily_pnl = 0.0
+            for trade in state.get("closed_trades", []):
+                try:
+                    closed_at = datetime.fromisoformat(
+                        trade["closed_at"]
+                    ).astimezone(KST)
+                    if closed_at.date() == today:
+                        migrated_daily_pnl += float(trade.get("pnl", 0))
+                except (KeyError, TypeError, ValueError):
+                    continue
+            state["daily_pnl_date"] = today.isoformat()
+            state["daily_realized_pnl"] = round(migrated_daily_pnl, 2)
         if not isinstance(state["positions"], dict):
             raise ValueError("positions 형식 오류")
         print(
@@ -183,6 +213,7 @@ def record_close(state, market, position, price, reason):
     pnl = proceeds - cost
     state["cash"] += proceeds
     state["realized_pnl"] += pnl
+    add_daily_realized_pnl(state, pnl)
     state["closed_trades"].append({
         "market": market,
         "entry": position["entry"],
@@ -226,6 +257,7 @@ def manage_positions(state, ticker_by_market):
             state["cash"] += proceeds
             partial_pnl = proceeds - cost
             state["realized_pnl"] += partial_pnl
+            add_daily_realized_pnl(state, partial_pnl)
             state["closed_trades"].append({
                 "market": market,
                 "entry": entry,
@@ -314,16 +346,21 @@ def scan_market(coin):
 
 
 def daily_pnl_including_open_positions(state, ticker_by_market=None):
-    """Today's realized P&L plus estimated liquidation P&L on open positions."""
-    today = datetime.now(KST).date()
-    daily_pnl = 0.0
-    for trade in state.get("closed_trades", []):
-        try:
-            closed_at = datetime.fromisoformat(trade["closed_at"]).astimezone(KST)
-            if closed_at.date() == today:
-                daily_pnl += float(trade.get("pnl", 0))
-        except (KeyError, TypeError, ValueError):
-            continue
+    """Today's realized P&L ledger plus estimated liquidation P&L on open positions."""
+    today = datetime.now(KST).date().isoformat()
+    if state.get("daily_pnl_date") != today:
+        # Legacy states are reconstructed once; newer states use the durable daily ledger.
+        migrated = 0.0
+        for trade in state.get("closed_trades", []):
+            try:
+                closed_at = datetime.fromisoformat(trade["closed_at"]).astimezone(KST)
+                if closed_at.date().isoformat() == today:
+                    migrated += float(trade.get("pnl", 0))
+            except (KeyError, TypeError, ValueError):
+                continue
+        state["daily_pnl_date"] = today
+        state["daily_realized_pnl"] = round(migrated, 2)
+    daily_pnl = float(state.get("daily_realized_pnl", 0.0))
     ticker_by_market = ticker_by_market or {}
     for market, position in state.get("positions", {}).items():
         ticker = ticker_by_market.get(market, {})
