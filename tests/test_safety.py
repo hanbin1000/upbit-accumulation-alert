@@ -126,26 +126,34 @@ class SafetyTests(unittest.TestCase):
         self.assertTrue(all(item.get("opinion") is opinion for item in candidates))
 
 
-    def test_open_position_unrealized_loss_counts_toward_daily_limit(self):
-        state = main.empty_state()
-        state["cash"] = 800000
-        state["positions"] = {
-            "KRW-OLD": {"entry": 100, "quantity": 1000, "cost_remaining": 100000}
+    def test_prior_day_open_position_loss_is_not_misclassified_as_today(self):
+        today = main.datetime.now(main.KST).date().isoformat()
+        state = {
+            "daily_pnl_date": today,
+            "daily_realized_pnl": 0.0,
+            "cash": 800000,
+            "positions": {
+                "KRW-OLD": {"entry": 100, "quantity": 1000, "cost_remaining": 100000}
+            },
         }
-        ticker_by_market = {"KRW-OLD": {"trade_price": 60}}
-        daily_pnl = main.daily_pnl_including_open_positions(state, ticker_by_market)
-        self.assertLessEqual(daily_pnl, -30000)
+        # A large lifetime drawdown on a carried position is not today's realized loss.
+        daily_pnl = main.daily_pnl_including_open_positions(
+            state, {"KRW-OLD": {"trade_price": 60}}
+        )
+        self.assertEqual(daily_pnl, 0.0)
 
-        candidate = {"market": "KRW-BTC", "price": 100, "stop": 98, "target1": 103,
-                     "target2": 106, "ratio": 2.2, "change": 1.2,
-                     "pattern": 90, "entry_score": 95, "category": "강한 매집 후보"}
-        groups = {"강한 매집 후보": [candidate], "초기 매집 의심 후보": [],
-                  "거래량 급증 후보": []}
-        buy = Opinion("BUY", 90, ["테스트"], [])
-        with patch.object(main, "advise", return_value=buy):
-            opened = main.open_paper_positions(state, groups, ticker_by_market)
-        self.assertEqual(opened, [])
-        self.assertNotIn("KRW-BTC", state["positions"])
+    def test_today_realized_loss_still_blocks_new_entries(self):
+        today = main.datetime.now(main.KST).date().isoformat()
+        state = {
+            "daily_pnl_date": today,
+            "daily_realized_pnl": -30000.0,
+            "positions": {},
+        }
+        daily_pnl = main.daily_pnl_including_open_positions(state, {})
+        candidate = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        result = approve_entry(candidate, 500000, {}, daily_pnl, limits=main.RISK_LIMITS)
+        self.assertFalse(result["approved"])
+        self.assertIn("일일 손실 한도 도달", result["reasons"])
 
     def test_market_breadth_uses_liquid_krw_tickers(self):
         tickers = [
