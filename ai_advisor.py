@@ -75,6 +75,8 @@ def advise(candidate, market_context=None):
     spread_pct = float(market_context.get("spread_pct", 0))
     market_change = float(market_context.get("market_change_pct", 0))
     market_regime = market_context.get("market_regime", "데이터부족")
+    mtf = market_context.get("multi_timeframe", {})
+    mtf_bias = mtf.get("bias", "데이터 부족")
 
     if pattern >= 70: reasons.append("매집 패턴 점수가 상대적으로 높음")
     elif pattern < 55: warnings.append("매집 패턴 근거가 약함")
@@ -90,6 +92,12 @@ def advise(candidate, market_context=None):
         warnings.append("시장 전체 위험도 주의: 변동성 확대 가능성")
     elif market_regime == "데이터부족":
         warnings.append("시장 위험도 데이터 부족: 전체 흐름 확인 불가")
+    if mtf_bias == "하락 우세":
+        warnings.append("비트코인 5분·1시간·4시간 흐름이 모두 하락: 알트코인 진입 신중")
+    elif mtf_bias == "중립·혼조":
+        warnings.append("비트코인 시간대별 방향이 엇갈림: 추세 확인 필요")
+    elif mtf_bias == "데이터 부족":
+        warnings.append("비트코인 다중 시간대 추세 데이터 부족")
 
     if spread_pct > 1 or market_change < -4 or change > 8:
         action = "REJECT"
@@ -107,3 +115,39 @@ def format_opinion(opinion):
     return (f"무료 로컬 분석 의견: {opinion.action} ({opinion.confidence}/100)\n"
             + ("근거: " + ("; ".join(opinion.reasons) or "충분한 근거 없음") + "\n")
             + ("주의: " + ("; ".join(opinion.warnings) if opinion.warnings else "특이 경고 없음")))
+
+
+def analyze_multi_timeframe_trend(candles_by_interval):
+    """Analyze BTC closed-candle momentum on 5m, 1h and 4h intervals.
+
+    Input arrays use Upbit's newest-first order. Index 0 is the forming candle,
+    so only closed candles are used. Returns data-only advisory context.
+    """
+    windows = {"5m": 12, "1h": 24, "4h": 6}
+    results = {}
+    for interval, lookback in windows.items():
+        candles = (candles_by_interval or {}).get(interval) or []
+        if len(candles) < lookback + 2:
+            results[interval] = {"trend": "데이터부족", "change_pct": None}
+            continue
+        try:
+            latest = float(candles[1]["trade_price"])
+            reference = float(candles[lookback + 1]["trade_price"])
+            if latest <= 0 or reference <= 0:
+                raise ValueError("non-positive close")
+            change = (latest / reference - 1) * 100
+            trend = "상승" if change >= 0.3 else "하락" if change <= -0.3 else "횡보"
+            results[interval] = {"trend": trend, "change_pct": round(change, 3)}
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            results[interval] = {"trend": "데이터부족", "change_pct": None}
+
+    trends = [results[key]["trend"] for key in windows]
+    if all(value == "상승" for value in trends):
+        alignment, bias = "상승 정렬", "상승 우세"
+    elif all(value == "하락" for value in trends):
+        alignment, bias = "하락 정렬", "하락 우세"
+    elif "데이터부족" in trends:
+        alignment, bias = "판단 보류", "데이터 부족"
+    else:
+        alignment, bias = "방향 혼조", "중립·혼조"
+    return {"intervals": results, "alignment": alignment, "bias": bias}
