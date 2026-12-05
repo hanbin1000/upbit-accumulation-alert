@@ -2,6 +2,9 @@ name: Upbit V3 Paper Scanner
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - design/always-on-ai-paper-live
   schedule:
     # GitHub scheduled workflows run only from the repository's default branch.
     # This schedule becomes active only after this workflow is deliberately
