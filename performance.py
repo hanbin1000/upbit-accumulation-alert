@@ -290,7 +290,7 @@ def format_metrics(metrics):
             lines.append(f"{reason}: {row['count']}회 · 합산손익 {row['pnl']:+,.0f}원 · 평균 {row['average_pnl']:+,.0f}원")
     lines.append("※ 청산 기록은 최근 최대 200건이며, 부분매도는 청산 기록 통계에서는 별도 건, 포지션 단위 통계에서는 trade_id로 합산합니다.")
     lines.append("※ 전략 검토 권고는 같은 포지션의 부분매도를 합산하고, 종료 표본 20회 이상이면서 평균 손익이 음수일 때만 표시합니다. 자동 전략 중단은 하지 않습니다.")
-    lines.append("※ MDD는 최대 2,000개 관측 시점 기준이며 기능 도입 이전의 과거 낙폭은 복원하지 않습니다.")
+    lines.append("※ MDD 최대 낙폭은 관측 시작 이후 최고자산과 누적 최대 낙폭을 별도 저장해 스냅샷 순환 삭제 후에도 유지합니다. 기능 도입 이전의 과거 낙폭은 복원하지 않습니다.")
     return "\n".join(lines)
 
 
