@@ -7,8 +7,9 @@ from datetime import datetime, timezone, timedelta
 from ai_advisor import advise, format_opinion, classify_market_regime, analyze_multi_timeframe_trend, calculate_dynamic_risk_profile
 from risk_gate import approve_entry, RiskLimits
 from execution import PaperBroker
-from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning, compare_dynamic_vs_fixed_budget
+from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning
 from periodic_reports import collect_periodic_reports
+from shadow_portfolio import create_shadow_accounts, manage_shadow_accounts, mirror_shadow_entries, record_shadow_snapshots, format_shadow_comparison
 
 # Upbit accumulation scanner v2
 # Paper trading only: this program NEVER places real orders.
@@ -140,6 +141,7 @@ def empty_state():
         "daily_realized_pnl": 0.0,
         "starting_equity": STARTING_CASH,
         "equity_snapshots": [],
+        "shadow_accounts": create_shadow_accounts(STARTING_CASH),
     }
 
 
@@ -486,6 +488,8 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
             "strategy": item.get("category", "기존 기록/미분류"),
             "risk_profile": dynamic_risk_profile.get("level", "자료부족"),
             "risk_multiplier": multiplier,
+            "base_budget": base_budget,
+            "initial_budget": budget,
         }
         state["cash"] -= budget
         state["positions"][market] = position
@@ -584,16 +588,7 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
         "※ 규칙 기반 모의매매이며 실제 매수·매도 주문은 하지 않습니다.",
         "※ 가정 비용 반영: 매수·매도 수수료 0.05%, 체결 슬리피지 0.10% (실제 거래소 조건과 다를 수 있음).",
     ])
-    comparison = compare_dynamic_vs_fixed_budget(state)
-    lines.extend([
-        "",
-        "【동적 예산 vs 고정 예산 참고 비교】",
-        f"비교 가능한 포지션: {comparison['lifecycles']}회",
-        f"동적 예산 실현손익: {comparison['dynamic_pnl']:+,.0f}원",
-        f"위험배수 미적용 기준손익 추정: {comparison['fixed_budget_estimated_pnl']:+,.0f}원",
-        f"실현손익 기준 낙폭 추정(동적/고정): {comparison['dynamic_realized_drawdown_krw']:,.0f}원 / {comparison['fixed_budget_estimated_drawdown_krw']:,.0f}원",
-        "※ 같은 진입·청산 결과를 가정한 단순 환산입니다. 현금 여력·복리·진입 기회 변화는 반영하지 않습니다.",
-    ])
+    lines.extend(["", *format_shadow_comparison(state, ticker_by_market, PAPER_BROKER)])
     return "\n".join(lines)
 
 
@@ -700,6 +695,9 @@ def main():
         f"negative={market_regime['negative_ratio_pct']:.1f}% "
         f"reason={market_regime['reason']}"
     )
+    shadow_alerts = manage_shadow_accounts(state, ticker_by_market, PAPER_BROKER)
+    if shadow_alerts:
+        print(f"SHADOW_EXIT_EVENTS: {shadow_alerts}")
     trade_alerts = manage_positions(state, ticker_by_market)
 
     ranked = sorted(tickers, key=lambda x: x["acc_trade_price_24h"], reverse=True)
@@ -738,6 +736,9 @@ def main():
     for context in market_context_by_market.values():
         context["multi_timeframe"] = market_regime["multi_timeframe"]
     opened = open_paper_positions(state, groups, ticker_by_market, market_context_by_market, dynamic_risk_profile)
+    mirrored_entries = mirror_shadow_entries(state, opened, PAPER_BROKER, MAX_POSITIONS)
+    if mirrored_entries:
+        print(f"SHADOW_ENTRIES: {mirrored_entries}")
     for item in groups["거래량 급증 후보"]:
         item["market_context"] = market_context_by_market.get(
             item["market"], {"market_change_pct": -99.0, "spread_pct": 99.0}
@@ -745,6 +746,7 @@ def main():
         item["opinion"] = advise(item, item["market_context"])
     mark = mark_to_market(state, ticker_by_market, PAPER_BROKER)
     record_equity_snapshot(state, mark, datetime.now(KST).isoformat())
+    record_shadow_snapshots(state, ticker_by_market, PAPER_BROKER)
     # Persist trading state before attempting Telegram delivery.
     save_state(state)
 
