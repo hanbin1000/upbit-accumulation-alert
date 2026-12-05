@@ -429,5 +429,15 @@ class SafetyTests(unittest.TestCase):
 
 
 
+    def test_stablecoin_pairs_do_not_distort_market_breadth_proxy(self):
+        tickers = [
+            {"market": "KRW-RLUSD", "acc_trade_price_24h": 1000, "signed_change_rate": 0.0},
+            {"market": "KRW-BTC", "acc_trade_price_24h": 100, "signed_change_rate": 0.02},
+            {"market": "KRW-ETH", "acc_trade_price_24h": 90, "signed_change_rate": -0.01},
+        ]
+        self.assertAlmostEqual(main.calculate_market_change(tickers), 0.5)
+
+
+
 if __name__ == "__main__":
     unittest.main()
