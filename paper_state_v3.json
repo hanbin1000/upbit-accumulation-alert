@@ -376,10 +376,15 @@
       "timestamp": "2026-12-05T23:46:27.659367+09:00",
       "equity": 990274.11,
       "unrealized_pnl": -599.15
+    },
+    {
+      "timestamp": "2026-12-06T00:18:50.442065+09:00",
+      "equity": 990563.73,
+      "unrealized_pnl": -309.53
     }
   ],
-  "daily_pnl_date": "2026-12-05",
-  "daily_realized_pnl": -9126.74,
+  "daily_pnl_date": "2026-12-06",
+  "daily_realized_pnl": 0.0,
   "pending_notifications": [],
   "report_periods": {
     "week_start": "2026-11-30",
@@ -633,6 +638,10 @@
         {
           "timestamp": "2026-12-05T14:46:27.659403+00:00",
           "equity": 990274.11
+        },
+        {
+          "timestamp": "2026-12-05T15:18:50.442102+00:00",
+          "equity": 990563.73
         }
       ],
       "entries_opened": 3,
@@ -890,6 +899,10 @@
         {
           "timestamp": "2026-12-05T14:46:27.659403+00:00",
           "equity": 981147.37
+        },
+        {
+          "timestamp": "2026-12-05T15:18:50.442102+00:00",
+          "equity": 981436.99
         }
       ],
       "entries_opened": 3,
@@ -901,7 +914,7 @@
       "max_drawdown_pct": 1.885263
     }
   },
-  "daily_start_equity": 1000000,
+  "daily_start_equity": 990563.73,
   "peak_equity": 1000559.31,
   "max_drawdown_pct": 1.027945
 }
