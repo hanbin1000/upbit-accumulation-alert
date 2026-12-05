@@ -404,5 +404,16 @@ class SafetyTests(unittest.TestCase):
 
 
 
+    def test_fiat_pegged_stablecoin_markets_are_excluded_from_entries(self):
+        for market in (
+            "KRW-USDT", "KRW-USDC", "KRW-RLUSD", "KRW-PYUSD",
+            "KRW-USDG", "KRW-EURC", "KRW-JPYC", "KRW-DAI",
+            "KRW-TUSD", "KRW-FDUSD", "KRW-USDE",
+        ):
+            self.assertFalse(main.is_candidate_market(market), market)
+        self.assertTrue(main.is_candidate_market("KRW-BTC"))
+
+
+
 if __name__ == "__main__":
     unittest.main()
