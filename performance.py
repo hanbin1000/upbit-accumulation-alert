@@ -32,16 +32,24 @@ def calculate_metrics(state, equity_now=None):
     gross_loss = abs(sum(losses))
     profit_factor = gross_profit / gross_loss if gross_loss else (None if not gross_profit else 0.0)
 
-    by_market = defaultdict(lambda: {"count": 0, "wins": 0, "pnl": 0.0})
-    for trade in trades:
-        if not isinstance(trade, dict):
-            continue
-        market = trade.get("market", "UNKNOWN")
-        pnl = float(trade.get("pnl", 0))
-        row = by_market[market]
-        row["count"] += 1
-        row["wins"] += int(pnl > 0)
-        row["pnl"] += pnl
+    def aggregate(field, fallback):
+        grouped = defaultdict(lambda: {"count": 0, "wins": 0, "pnl": 0.0})
+        for trade in trades:
+            if not isinstance(trade, dict):
+                continue
+            key = trade.get(field) or fallback
+            pnl = float(trade.get("pnl", 0))
+            row = grouped[key]
+            row["count"] += 1
+            row["wins"] += int(pnl > 0)
+            row["pnl"] += pnl
+        for row in grouped.values():
+            row["win_rate_pct"] = row["wins"] / row["count"] * 100 if row["count"] else 0.0
+            row["average_pnl"] = row["pnl"] / row["count"] if row["count"] else 0.0
+        return dict(grouped)
+
+    by_market = aggregate("market", "UNKNOWN")
+    by_strategy = aggregate("strategy", "기존 기록/미분류")
 
     snapshots = state.get("equity_snapshots", [])
     values = [float(s["equity"]) for s in snapshots if isinstance(s, dict) and "equity" in s]
@@ -70,7 +78,8 @@ def calculate_metrics(state, equity_now=None):
         "max_drawdown_pct": max_drawdown,
         "equity": current_equity,
         "total_return_pct": ((current_equity / starting) - 1) * 100 if starting else 0.0,
-        "by_market": dict(by_market),
+        "by_market": by_market,
+        "by_strategy": by_strategy,
     }
 
 
@@ -100,7 +109,11 @@ def format_metrics(metrics):
     ]
     if metrics["by_market"]:
         leaders = sorted(metrics["by_market"].items(), key=lambda item: item[1]["pnl"], reverse=True)[:3]
-        lines.append("종목별 실현 손익 상위: " + ", ".join(f"{m} {v['pnl']:+,.0f}원" for m, v in leaders))
+        lines.append("종목별 실현 손익 상위: " + ", ".join(f"{m} {v['pnl']:+,.0f}원({v['win_rate_pct']:.0f}% 승률)" for m, v in leaders))
+    if metrics["by_strategy"]:
+        lines.append("【전략별 성적 · 청산 기록 기준】")
+        for name, row in sorted(metrics["by_strategy"].items(), key=lambda item: item[1]["pnl"], reverse=True):
+            lines.append(f"{name}: {row['count']}건 · 손익 {row['pnl']:+,.0f}원 · 승률 {row['win_rate_pct']:.1f}% · 평균 {row['average_pnl']:+,.0f}원")
     lines.append("※ 승률·수익 팩터는 최근 최대 200건의 청산 기록을 기준으로 하며 부분매도도 별도 건으로 계산합니다.")
     lines.append("※ MDD는 최대 2,000개 관측 시점 기준이며 기능 도입 이전의 과거 낙폭은 복원하지 않습니다.")
     return "\n".join(lines)
