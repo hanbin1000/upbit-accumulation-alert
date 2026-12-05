@@ -8,6 +8,7 @@ from ai_advisor import advise, format_opinion
 from risk_gate import approve_entry, RiskLimits
 from execution import PaperBroker
 from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics
+from periodic_reports import collect_periodic_reports
 
 # Upbit accumulation scanner v2
 # Paper trading only: this program NEVER places real orders.
@@ -663,6 +664,11 @@ def main():
     save_state(state)
 
     message = build_message(groups, opened, trade_alerts, state, ticker_by_market)
+    # Weekly/monthly reports are added to the durable outbox only when a
+    # completed reporting period changes; period markers prevent repeats.
+    periodic_reports = collect_periodic_reports(state, datetime.now(KST))
+    if periodic_reports:
+        message += "\\n\\n" + "\\n\\n".join(periodic_reports)
     state["pending_notifications"].append({
         "id": datetime.now(KST).isoformat(),
         "message": message,
