@@ -1,21 +1,23 @@
 # Upbit Bot v3 — Free-first safe build
 
-## Status
-- Existing `main.py` remains unchanged and paper-only.
-- `ai_advisor.py`: free local evidence interpreter (not a hosted LLM).
-- `risk_gate.py`: deterministic entry limits.
-- `execution.py`: fee/slippage-aware paper adapter; live adapter is hard-locked.
-- `tests/test_safety.py`: safety regression tests.
+## Current status
+- Development is isolated on `design/always-on-ai-paper-live`; the default `main` branch has not been changed by this V3 work.
+- `main.py` uses a free local rules-based opinion layer and a deterministic risk gate before opening paper positions.
+- Paper buy/sell fills now include configurable assumed costs: 0.05% fee and 0.10% slippage per fill. These are simulation assumptions, not a claim about the user's exact Upbit fee tier.
+- Unrealized PnL and estimated account equity use estimated net liquidation proceeds.
+- `execution.py` keeps live trading hard-locked. `UpbitLiveBroker` always raises an error; environment variables cannot unlock it.
+- `tests/test_safety.py` covers the live lock, risk limits, paper fills, and advisor output.
 
 ## Run tests
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Important operating limits
-- No paid hosting, paid AI API, or other paid service is required by these modules.
-- The local advisor is a transparent rules-based opinion layer, not ChatGPT and not a guarantee of profit.
-- The current GitHub Actions workflow is a scheduled short job, not a 24/7 process. Free GitHub Actions cannot be represented as guaranteed always-on hosting.
-- The new modules are isolated and are not yet wired into the existing scanner. Do not assume their opinions currently change trades.
-- Real order execution is not implemented as an active path. The live adapter always raises an error and cannot be unlocked by environment variables.
-- Keep exchange API keys out of source code and repository files.
+## Free operation and limitations
+- No paid hosting, paid AI API, or other paid service is required for the current code.
+- The advisor is a transparent local heuristic, not ChatGPT or a hosted LLM. It can be wrong and does not guarantee profit.
+- The advisor currently evaluates candidate features; broad market trend and live order-book spread are not yet supplied as context.
+- GitHub Actions is a scheduled short-running job, not a guaranteed 24/7 server. Free hosting availability and scheduled-run timing are subject to provider limits.
+- The existing `.github/workflows/scan.yml` checks out `main`. It therefore runs the existing main-branch scanner, not this development branch. Do not merge or change the default branch until the V3 workflow and state migration are reviewed.
+- Real order execution is not active or implemented as an operational path. It remains locked pending separate review and explicit user authorization.
+- Keep exchange API keys out of source code and repository files. Never grant withdrawal permission to a trading key.
