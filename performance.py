@@ -80,6 +80,7 @@ def calculate_metrics(state, equity_now=None):
         return dict(grouped)
 
     by_strategy_lifecycle = lifecycle_aggregate("strategy", "기존 기록/미분류")
+    by_market_lifecycle = lifecycle_aggregate("market", "UNKNOWN")
     lifecycle_pnls = [row["pnl"] for row in lifecycle_rows]
     lifecycle_wins = sum(p > 0 for p in lifecycle_pnls)
     lifecycle_losses = sum(p < 0 for p in lifecycle_pnls)
@@ -128,6 +129,7 @@ def calculate_metrics(state, equity_now=None):
         "lifecycle_losses": lifecycle_losses,
         "lifecycle_win_rate_pct": lifecycle_wins / len(lifecycle_pnls) * 100 if lifecycle_pnls else 0.0,
         "by_strategy_lifecycle": by_strategy_lifecycle,
+        "by_market_lifecycle": by_market_lifecycle,
         "by_final_exit_reason": dict(by_final_exit_reason),
         "wins": len(wins),
         "losses": len(losses),
@@ -182,6 +184,10 @@ def format_metrics(metrics):
     if metrics.get("by_strategy_lifecycle"):
         for name, row in sorted(metrics["by_strategy_lifecycle"].items(), key=lambda item: item[1]["pnl"], reverse=True):
             lines.append(f"{name}: {row['count']}회 · 승률 {row['win_rate_pct']:.1f}% · 합산손익 {row['pnl']:+,.0f}원 · 평균 {row['average_pnl']:+,.0f}원 · {row['review']}")
+    lines.append("【종목별 포지션 단위 평가】")
+    if metrics.get("by_market_lifecycle"):
+        for market, row in sorted(metrics["by_market_lifecycle"].items(), key=lambda item: item[1]["pnl"], reverse=True):
+            lines.append(f"{market}: {row['count']}회 · 승률 {row['win_rate_pct']:.1f}% · 합산손익 {row['pnl']:+,.0f}원 · 평균 {row['average_pnl']:+,.0f}원 · {row['review']}")
     lines.append(f"포지션 종료 기준 표본: {metrics.get('closed_lifecycles', 0)}회")
     if metrics.get("by_final_exit_reason"):
         lines.append("【포지션 최종 청산 사유】")
