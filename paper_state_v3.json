@@ -3,5 +3,13 @@
   "positions": {},
   "closed_trades": [],
   "cooldowns": {},
-  "realized_pnl": 0.0
+  "realized_pnl": 0.0,
+  "starting_equity": 1000000,
+  "equity_snapshots": [
+    {
+      "timestamp": "2026-12-05T19:49:11.257646+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
+    }
+  ]
 }
