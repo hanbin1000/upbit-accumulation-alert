@@ -4,7 +4,7 @@
 - V3 application code remains isolated on `design/always-on-ai-paper-live`. The existing `main.py` and `.github/workflows/scan.yml` on the default branch were not modified.
 - A separate launcher workflow, `.github/workflows/scan-v3.yml`, has been added to the default branch. It checks out this V3 development branch and schedules the V3 paper scanner every five minutes.
 - The existing legacy scanner and V3 scanner are currently both scheduled. They may send separate Telegram messages to the same chat; compare the message heading to distinguish them.
-- The V3 scanner persists its `paper_state.json` to this development branch, separate from the legacy scanner's state.
+- The V3 scanner persists its dedicated `paper_state_v3.json` to this development branch. It starts with its own 1,000,000 KRW virtual cash balance and does not reuse the legacy scanner's existing `paper_state.json` positions or balance.
 - `main.py` uses a free local rules-based opinion layer and a deterministic risk gate before opening paper positions.
 - Paper buy/sell fills include configurable assumed costs: 0.05% fee and 0.10% slippage per fill. These are simulation assumptions, not a claim about the user's exact Upbit fee tier.
 - Unrealized PnL and estimated account equity use estimated net liquidation proceeds.
