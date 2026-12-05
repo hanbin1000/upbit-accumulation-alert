@@ -530,7 +530,7 @@ def calculate_market_change(tickers, limit=10):
     liquid = [
         item for item in tickers
         if item.get("market", "").startswith("KRW-")
-        and item.get("market") != "KRW-USDT"
+        and item.get("market") not in EXCLUDED_MARKETS
     ]
     liquid.sort(key=lambda item: item.get("acc_trade_price_24h", 0), reverse=True)
     sample = liquid[:limit]
