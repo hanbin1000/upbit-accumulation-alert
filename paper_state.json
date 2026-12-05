@@ -1,5 +1,5 @@
 {
-  "cash": 600000,
+  "cash": 200000,
   "positions": {
     "KRW-XRP": {
       "entry": 1034.0,
@@ -24,6 +24,30 @@
       "opened_at": "2026-12-05T08:17:34.148473+00:00",
       "pattern": 68,
       "entry_score": 90
+    },
+    "KRW-WLD": {
+      "entry": 267.0,
+      "quantity": 749.0636704119851,
+      "cost_remaining": 200000,
+      "stop": 261.65999999999997,
+      "target1": 275.01,
+      "target2": 283.02000000000004,
+      "target1_done": false,
+      "opened_at": "2026-12-05T10:14:13.141843+00:00",
+      "pattern": 100,
+      "entry_score": 100
+    },
+    "KRW-PEPE": {
+      "entry": 0.00388,
+      "quantity": 51546391.75257732,
+      "cost_remaining": 200000,
+      "stop": 0.0038024,
+      "target1": 0.003996400000000001,
+      "target2": 0.004112800000000001,
+      "target1_done": false,
+      "opened_at": "2026-12-05T10:14:13.141843+00:00",
+      "pattern": 84,
+      "entry_score": 100
     }
   },
   "closed_trades": [],
