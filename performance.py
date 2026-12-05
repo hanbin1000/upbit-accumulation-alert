@@ -217,7 +217,18 @@ def compare_dynamic_vs_fixed_budget(state, starting_equity=None):
         row["fixed_pnl"] += pnl / multiplier
         row["multipliers"].add(multiplier)
 
-    rows = [row for row in grouped.values() if len(row["multipliers"]) == 1]
+    # A partial exit is not a completed position outcome. Keep the
+    # same-trade normalization conservative by excluding any lifecycle whose
+    # trade_id is still present in the open-position ledger.
+    open_lifecycle_ids = {
+        str(position.get("trade_id"))
+        for position in state.get("positions", {}).values()
+        if isinstance(position, dict) and position.get("trade_id")
+    }
+    rows = [
+        row for key, row in grouped.items()
+        if len(row["multipliers"]) == 1 and key not in open_lifecycle_ids
+    ]
     rows.sort(key=lambda row: row["opened_at"])
     dynamic_curve = fixed_curve = dynamic_peak = fixed_peak = 0.0
     dynamic_mdd = fixed_mdd = 0.0
