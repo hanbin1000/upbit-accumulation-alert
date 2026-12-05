@@ -23,6 +23,32 @@ class ShadowPortfolioTests(unittest.TestCase):
             "risk_multiplier": 0.5,
         }
 
+    def test_legacy_primary_positions_seed_shadow_baseline_once(self):
+        self.state["positions"] = {
+            "KRW-RLUSD": {
+                "entry": 1378.377,
+                "quantity": 145.02563522171366,
+                "cost_remaining": 200_000,
+                "stop": 1350.80946,
+                "target1": 1419.72831,
+                "target2": 1461.07962,
+                "target1_done": False,
+                "opened_at": "2026-12-05T10:58:58+00:00",
+                "trade_id": "KRW-RLUSD|legacy",
+                "risk_multiplier": 0.5,
+            }
+        }
+        from shadow_portfolio import seed_shadow_accounts_from_primary
+        seeded = seed_shadow_accounts_from_primary(self.state)
+        self.assertEqual(len(seeded), 2)
+        for name in ("dynamic", "fixed"):
+            account = self.state["shadow_accounts"][name]
+            self.assertEqual(account["cash"], 800_000)
+            self.assertEqual(account["positions"]["KRW-RLUSD"]["cost_remaining"], 200_000)
+            self.assertTrue(account["positions"]["KRW-RLUSD"]["legacy_seeded"])
+        self.assertEqual(seed_shadow_accounts_from_primary(self.state), [])
+        self.assertEqual(self.state["shadow_accounts"]["dynamic"]["cash"], 800_000)
+
     def test_mirror_opens_separate_dynamic_and_fixed_budgets(self):
         mirrored = mirror_shadow_entries(
             self.state, [("KRW-BTC", self.source_position())], self.broker
