@@ -326,16 +326,19 @@ def daily_pnl_including_open_positions(state, ticker_by_market=None):
     return daily_pnl
 
 
-def open_paper_positions(state, groups, ticker_by_market=None):
+def open_paper_positions(state, groups, ticker_by_market=None, market_context_by_market=None):
     opened = []
     candidates = groups["강한 매집 후보"] + groups["초기 매집 의심 후보"]
     candidates.sort(key=lambda x: (x["entry_score"], x["pattern"]), reverse=True)
     now = now_utc()
 
-    # Evaluate every candidate first, even when the account is full or the
-    # per-scan buy limit is reached. Reports must not imply unevaluated WAITs.
+    # Evaluate every candidate first, using measured market trend and spread.
+    market_context_by_market = market_context_by_market or {}
     for item in candidates:
-        item["opinion"] = advise(item)
+        item["market_context"] = market_context_by_market.get(
+            item["market"], {"market_change_pct": -99.0, "spread_pct": 99.0}
+        )
+        item["opinion"] = advise(item, item["market_context"])
 
     for item in candidates:
         if len(opened) >= MAX_NEW_TRADES_PER_SCAN:
@@ -423,6 +426,8 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market):
                 f"1차/2차 목표: {fmt(item['target1'])}/{fmt(item['target2'])}원",
                 f"거래량: 평균 대비 {item['ratio']:.1f}배",
                 f"24시간 등락률: {item['change']:.2f}%",
+                f"시장 평균 변화: {item.get('market_context', {}).get('market_change_pct', 0):.2f}%",
+                f"호가 스프레드: {item.get('market_context', {}).get('spread_pct', 99):.3f}%",
                 format_opinion(item["opinion"]) if item.get("opinion") else "무료 로컬 분석 의견: WAIT (아직 평가 전)",
                 "",
             ])
@@ -460,6 +465,61 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market):
         "※ 가정 비용 반영: 매수·매도 수수료 0.05%, 체결 슬리피지 0.10% (실제 거래소 조건과 다를 수 있음).",
     ])
     return "\n".join(lines)
+
+
+def calculate_market_change(tickers, limit=10):
+    """Average 24h change of the most liquid KRW markets as a breadth proxy."""
+    liquid = [
+        item for item in tickers
+        if item.get("market", "").startswith("KRW-")
+        and item.get("market") != "KRW-USDT"
+    ]
+    liquid.sort(key=lambda item: item.get("acc_trade_price_24h", 0), reverse=True)
+    sample = liquid[:limit]
+    if not sample:
+        raise ValueError("시장 흐름 계산에 필요한 티커 데이터가 없습니다.")
+    return sum(float(item["signed_change_rate"]) * 100 for item in sample) / len(sample)
+
+
+def calculate_spread_pct(orderbook):
+    """Calculate best ask/bid spread in percent; reject malformed books."""
+    units = orderbook.get("orderbook_units") or []
+    if not units:
+        raise ValueError("호가 데이터가 비어 있습니다.")
+    bid = float(units[0]["bid_price"])
+    ask = float(units[0]["ask_price"])
+    midpoint = (ask + bid) / 2
+    if bid <= 0 or ask <= 0 or ask < bid or midpoint <= 0:
+        raise ValueError("호가 데이터가 유효하지 않습니다.")
+    return (ask - bid) / midpoint * 100
+
+
+def fetch_market_context(groups, tickers):
+    market_change = calculate_market_change(tickers)
+    candidates = (
+        groups["강한 매집 후보"] + groups["초기 매집 의심 후보"]
+        + groups["거래량 급증 후보"]
+    )
+    contexts = {}
+    markets = list(dict.fromkeys(item["market"] for item in candidates))
+    if not markets:
+        return contexts
+    try:
+        books = api("/orderbook", {"markets": ",".join(markets)})
+        book_by_market = {book["market"]: book for book in books}
+    except Exception as exc:
+        print(f"ORDERBOOK_CONTEXT_ERROR: {type(exc).__name__}: {exc}")
+        book_by_market = {}
+
+    for item in candidates:
+        market = item["market"]
+        try:
+            spread = calculate_spread_pct(book_by_market[market])
+            contexts[market] = {"market_change_pct": market_change, "spread_pct": spread}
+        except (KeyError, TypeError, ValueError) as exc:
+            contexts[market] = {"market_change_pct": market_change, "spread_pct": 99.0}
+            print(f"SPREAD_UNAVAILABLE {market}: {exc}")
+    return contexts
 
 
 def main():
@@ -506,7 +566,13 @@ def main():
     for items in groups.values():
         items.sort(key=lambda x: (x["pattern"], x["entry_score"]), reverse=True)
 
-    opened = open_paper_positions(state, groups, ticker_by_market)
+    market_context_by_market = fetch_market_context(groups, tickers)
+    opened = open_paper_positions(state, groups, ticker_by_market, market_context_by_market)
+    for item in groups["거래량 급증 후보"]:
+        item["market_context"] = market_context_by_market.get(
+            item["market"], {"market_change_pct": -99.0, "spread_pct": 99.0}
+        )
+        item["opinion"] = advise(item, item["market_context"])
     save_state(state)
 
     message = build_message(groups, opened, trade_alerts, state, ticker_by_market)
