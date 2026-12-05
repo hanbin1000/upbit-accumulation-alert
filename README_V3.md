@@ -18,6 +18,8 @@ python -m unittest discover -s tests -v
 - The advisor is a transparent local heuristic, not ChatGPT or a hosted LLM. It can be wrong and does not guarantee profit.
 - The advisor currently evaluates candidate features; broad market trend and live order-book spread are not yet supplied as context.
 - GitHub Actions is a scheduled short-running job, not a guaranteed 24/7 server. Free hosting availability and scheduled-run timing are subject to provider limits.
-- The existing `.github/workflows/scan.yml` checks out `main`. It therefore runs the existing main-branch scanner, not this development branch. Do not merge or change the default branch until the V3 workflow and state migration are reviewed.
+- `.github/workflows/scan-v3.yml` is prepared to run the V3 paper scanner every five minutes and persist `paper_state.json` on this development branch. Its manual `workflow_dispatch` can be used on this branch.
+- Important GitHub limitation: scheduled workflows run only when the workflow file exists on the repository's default branch. Therefore the five-minute schedule in `scan-v3.yml` is NOT active while it exists only on this development branch. Activating it requires a deliberate deployment step on the default branch; `main` remains unchanged for now.
+- The existing `.github/workflows/scan.yml` checks out `main`, so it runs the existing main-branch scanner, not this V3 development branch.
 - Real order execution is not active or implemented as an operational path. It remains locked pending separate review and explicit user authorization.
 - Keep exchange API keys out of source code and repository files. Never grant withdrawal permission to a trading key.
