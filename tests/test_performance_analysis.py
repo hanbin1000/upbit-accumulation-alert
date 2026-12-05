@@ -28,6 +28,9 @@ class PerformanceAnalysisTests(unittest.TestCase):
 
         self.assertEqual(metrics["closed_exit_legs"], 2)
         self.assertEqual(metrics["closed_lifecycles"], 1)
+        self.assertEqual(metrics["lifecycle_wins"], 1)
+        self.assertEqual(metrics["lifecycle_losses"], 0)
+        self.assertEqual(metrics["lifecycle_win_rate_pct"], 100.0)
         self.assertEqual(metrics["wins"], 1)
         self.assertEqual(metrics["losses"], 1)
         lifecycle = metrics["by_strategy_lifecycle"]["강한 매집 후보"]
@@ -76,7 +79,11 @@ class PerformanceAnalysisTests(unittest.TestCase):
 
         self.assertEqual(row["count"], 20)
         self.assertEqual(row["review"], "검토 권고")
-        self.assertIn("포지션 단위 평가", format_metrics(metrics))
+        self.assertEqual(metrics["lifecycle_losses"], 20)
+        self.assertEqual(metrics["lifecycle_win_rate_pct"], 0.0)
+        report = format_metrics(metrics)
+        self.assertIn("포지션 단위 평가", report)
+        self.assertIn("포지션 단위 승률: 0.0%", report)
 
 
 if __name__ == "__main__":
