@@ -14,7 +14,7 @@ from execution import PaperBroker
 UPBIT = "https://api.upbit.com/v1"
 TOKEN = os.getenv("TELEGRAM_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
-STATE_FILE = "paper_state.json"
+STATE_FILE = "paper_state_v3.json"
 KST = timezone(timedelta(hours=9))
 
 STARTING_CASH = 1_000_000
