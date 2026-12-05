@@ -51,5 +51,23 @@ class ScannerSafetyTests(unittest.TestCase):
         self.assertEqual(result["price"], 102.0)
 
 
+    def test_spread_calculation_uses_best_bid_and_ask(self):
+        spread = main.calculate_spread_pct({
+            "orderbook_units": [{"bid_price": 999, "ask_price": 1001}]
+        })
+        self.assertAlmostEqual(spread, 0.2)
+
+    def test_malformed_orderbook_is_rejected(self):
+        with self.assertRaises(ValueError):
+            main.calculate_spread_pct({"orderbook_units": []})
+
+    def test_missing_market_context_fails_closed(self):
+        opinion = main.advise(
+            {"pattern": 90, "entry_score": 95, "ratio": 3.0, "change": 1.0},
+            {"spread_pct": 99.0, "market_change_pct": -99.0},
+        )
+        self.assertEqual(opinion.action, "REJECT")
+
+
 if __name__ == "__main__":
     unittest.main()
