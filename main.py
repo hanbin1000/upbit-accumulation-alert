@@ -57,6 +57,20 @@ def now_utc():
     return datetime.now(timezone.utc)
 
 
+def market_cooldown_active(last_exit, now=None, cooldown_hours=COOLDOWN_HOURS):
+    """Fail closed when a prior-exit timestamp exists but cannot be trusted."""
+    if not last_exit:
+        return False
+    now = now or now_utc()
+    try:
+        exited_at = datetime.fromisoformat(last_exit)
+        if exited_at.tzinfo is None or exited_at.utcoffset() is None:
+            return True
+        return now - exited_at < timedelta(hours=cooldown_hours)
+    except (TypeError, ValueError, OverflowError):
+        return True
+
+
 def api(path, params=None, retries=3):
     url = UPBIT + path
     for attempt in range(retries):
@@ -197,6 +211,8 @@ def load_state():
             state["daily_realized_pnl"] = round(migrated_daily_pnl, 2)
         if not isinstance(state["positions"], dict):
             raise ValueError("positions 형식 오류")
+        if not isinstance(state.get("cooldowns"), dict):
+            raise ValueError("cooldowns 형식 오류")
         if not isinstance(state.get("equity_snapshots"), list):
             raise ValueError("equity_snapshots 형식 오류")
         if not state["equity_snapshots"]:
@@ -519,12 +535,9 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
             continue
 
         last_exit = state["cooldowns"].get(market)
-        if last_exit:
-            try:
-                if now - datetime.fromisoformat(last_exit) < timedelta(hours=COOLDOWN_HOURS):
-                    continue
-            except (ValueError, TypeError):
-                pass
+        if market_cooldown_active(last_exit, now, COOLDOWN_HOURS):
+            print(f"COOLDOWN_REJECT {market}: 최근 청산 기록이 유효한 대기시간을 충족하지 않았거나 시간이 올바르지 않음")
+            continue
 
         base_budget = min(POSITION_BUDGET, gate["budget"])
         multiplier = min(1.0, max(0.0, float(dynamic_risk_profile.get("multiplier", 0.70))))
