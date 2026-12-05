@@ -62,6 +62,9 @@ def calculate_metrics(state, equity_now=None):
         return dict(grouped)
 
     by_strategy_lifecycle = lifecycle_aggregate("strategy", "기존 기록/미분류")
+    lifecycle_pnls = [row["pnl"] for row in lifecycle_rows]
+    lifecycle_wins = sum(p > 0 for p in lifecycle_pnls)
+    lifecycle_losses = sum(p < 0 for p in lifecycle_pnls)
     wins = [p for p in pnls if p > 0]
     losses = [p for p in pnls if p < 0]
     gross_profit = sum(wins)
@@ -103,6 +106,9 @@ def calculate_metrics(state, equity_now=None):
     return {
         "closed_exit_legs": len(pnls),
         "closed_lifecycles": len(lifecycle_rows),
+        "lifecycle_wins": lifecycle_wins,
+        "lifecycle_losses": lifecycle_losses,
+        "lifecycle_win_rate_pct": lifecycle_wins / len(lifecycle_pnls) * 100 if lifecycle_pnls else 0.0,
         "by_strategy_lifecycle": by_strategy_lifecycle,
         "wins": len(wins),
         "losses": len(losses),
@@ -137,7 +143,8 @@ def format_metrics(metrics):
     lines = [
         "【가상매매 성과 분석】",
         f"청산 기록(부분매도 포함): {metrics['closed_exit_legs']}건",
-        f"승률: {metrics['win_rate_pct']:.1f}% ({metrics['wins']}승/{metrics['losses']}패)",
+        f"청산 기록 기준 승률: {metrics['win_rate_pct']:.1f}% ({metrics['wins']}승/{metrics['losses']}패)",
+        f"포지션 단위 승률: {metrics.get('lifecycle_win_rate_pct', 0.0):.1f}% ({metrics.get('lifecycle_wins', 0)}승/{metrics.get('lifecycle_losses', 0)}패)",
         f"실현 손익 합계: {metrics['net_realized']:+,.0f}원",
         f"평균 이익/손실: {metrics['average_win']:+,.0f}원 / {metrics['average_loss']:+,.0f}원",
         f"수익 팩터: {factor_text}",
@@ -155,9 +162,9 @@ def format_metrics(metrics):
     lines.append("【전략별 포지션 단위 평가】")
     if metrics.get("by_strategy_lifecycle"):
         for name, row in sorted(metrics["by_strategy_lifecycle"].items(), key=lambda item: item[1]["pnl"], reverse=True):
-            lines.append(f"{name}: {row['count']}회 · 합산손익 {row['pnl']:+,.0f}원 · 평균 {row['average_pnl']:+,.0f}원 · {row['review']}")
+            lines.append(f"{name}: {row['count']}회 · 승률 {row['win_rate_pct']:.1f}% · 합산손익 {row['pnl']:+,.0f}원 · 평균 {row['average_pnl']:+,.0f}원 · {row['review']}")
     lines.append(f"포지션 종료 기준 표본: {metrics.get('closed_lifecycles', 0)}회")
-    lines.append("※ 청산 기록은 최근 최대 200건이며, 부분매도는 청산 기록 통계에서 별도 건으로 계산합니다.")
+    lines.append("※ 청산 기록은 최근 최대 200건이며, 부분매도는 청산 기록 통계에서는 별도 건, 포지션 단위 통계에서는 trade_id로 합산합니다.")
     lines.append("※ 전략 검토 권고는 같은 포지션의 부분매도를 합산하고, 종료 표본 20회 이상이면서 평균 손익이 음수일 때만 표시합니다. 자동 전략 중단은 하지 않습니다.")
     lines.append("※ MDD는 최대 2,000개 관측 시점 기준이며 기능 도입 이전의 과거 낙폭은 복원하지 않습니다.")
     return "\n".join(lines)
