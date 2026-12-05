@@ -1,0 +1,83 @@
+import unittest
+
+from performance import calculate_metrics, format_metrics
+
+
+class PerformanceAnalysisTests(unittest.TestCase):
+    def test_partial_exits_are_grouped_into_one_position_lifecycle(self):
+        state = {
+            "starting_equity": 1_000_000,
+            "closed_trades": [
+                {
+                    "market": "KRW-BTC",
+                    "strategy": "강한 매집 후보",
+                    "trade_id": "btc-position-1",
+                    "pnl": 500,
+                },
+                {
+                    "market": "KRW-BTC",
+                    "strategy": "강한 매집 후보",
+                    "trade_id": "btc-position-1",
+                    "pnl": -100,
+                },
+            ],
+            "equity_snapshots": [],
+        }
+
+        metrics = calculate_metrics(state, equity_now=1_000_400)
+
+        self.assertEqual(metrics["closed_exit_legs"], 2)
+        self.assertEqual(metrics["closed_lifecycles"], 1)
+        self.assertEqual(metrics["wins"], 1)
+        self.assertEqual(metrics["losses"], 1)
+        lifecycle = metrics["by_strategy_lifecycle"]["강한 매집 후보"]
+        self.assertEqual(lifecycle["count"], 1)
+        self.assertEqual(lifecycle["pnl"], 400)
+        self.assertEqual(lifecycle["review"], "표본 부족")
+
+    def test_strategy_review_requires_twenty_completed_lifecycles(self):
+        state = {
+            "starting_equity": 1_000_000,
+            "closed_trades": [
+                {
+                    "market": "KRW-ETH",
+                    "strategy": "초기 매집 의심 후보",
+                    "trade_id": f"eth-position-{i}",
+                    "pnl": -100,
+                }
+                for i in range(19)
+            ],
+            "equity_snapshots": [],
+        }
+
+        metrics = calculate_metrics(state, equity_now=998_100)
+        row = metrics["by_strategy_lifecycle"]["초기 매집 의심 후보"]
+
+        self.assertEqual(row["count"], 19)
+        self.assertEqual(row["review"], "표본 부족")
+
+    def test_strategy_review_flags_twenty_losing_lifecycles(self):
+        state = {
+            "starting_equity": 1_000_000,
+            "closed_trades": [
+                {
+                    "market": "KRW-ETH",
+                    "strategy": "초기 매집 의심 후보",
+                    "trade_id": f"eth-position-{i}",
+                    "pnl": -100,
+                }
+                for i in range(20)
+            ],
+            "equity_snapshots": [],
+        }
+
+        metrics = calculate_metrics(state, equity_now=998_000)
+        row = metrics["by_strategy_lifecycle"]["초기 매집 의심 후보"]
+
+        self.assertEqual(row["count"], 20)
+        self.assertEqual(row["review"], "검토 권고")
+        self.assertIn("포지션 단위 평가", format_metrics(metrics))
+
+
+if __name__ == "__main__":
+    unittest.main()
