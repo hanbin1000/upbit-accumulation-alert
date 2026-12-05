@@ -590,7 +590,7 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
         "【동적 예산 vs 고정 예산 참고 비교】",
         f"비교 가능한 포지션: {comparison['lifecycles']}회",
         f"동적 예산 실현손익: {comparison['dynamic_pnl']:+,.0f}원",
-        f"고정 20만원 단순 환산손익: {comparison['fixed_budget_estimated_pnl']:+,.0f}원",
+        f"위험배수 미적용 기준손익 추정: {comparison['fixed_budget_estimated_pnl']:+,.0f}원",
         f"실현손익 기준 낙폭 추정(동적/고정): {comparison['dynamic_realized_drawdown_krw']:,.0f}원 / {comparison['fixed_budget_estimated_drawdown_krw']:,.0f}원",
         "※ 같은 진입·청산 결과를 가정한 단순 환산입니다. 현금 여력·복리·진입 기회 변화는 반영하지 않습니다.",
     ])
