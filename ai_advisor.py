@@ -96,7 +96,7 @@ def advise(candidate, market_context=None):
     elif market_regime == "데이터부족":
         warnings.append("시장 위험도 데이터 부족: 전체 흐름 확인 불가")
     if mtf_bias == "하락 우세":
-        warnings.append("비트코인 5분·1시간·4시간 흐름이 모두 하락: 알트코인 진입 신중")
+        warnings.append("비트코인 약 1시간·6시간·24시간 추세가 모두 하락: 알트코인 신규 진입 차단")
     elif mtf_bias == "중립·혼조":
         warnings.append("비트코인 시간대별 방향이 엇갈림: 추세 확인 필요")
     elif mtf_bias == "데이터 부족":
