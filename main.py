@@ -45,8 +45,13 @@ def load_state():
 
 
 def save_state(state):
-    with open(STATE_FILE, "w", encoding="utf-8") as file:
+    # Atomic replace prevents a runner interruption from leaving truncated JSON.
+    temporary = STATE_FILE + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as file:
         json.dump(state, file, ensure_ascii=False, indent=2)
+        file.flush()
+        os.fsync(file.fileno())
+    os.replace(temporary, STATE_FILE)
 
 
 def telegram(method, data=None):
