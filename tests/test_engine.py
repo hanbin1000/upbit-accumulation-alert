@@ -1,10 +1,12 @@
 import unittest
+from datetime import datetime, timezone, timedelta
 
 from ai_advisor import advise, classify_market_regime, analyze_multi_timeframe_trend, calculate_dynamic_risk_profile
 from execution import PaperBroker, UpbitLiveBroker
 from performance import calculate_metrics, mark_to_market
 from risk_gate import RiskLimits, approve_entry
 from shadow_portfolio import create_shadow_accounts, seed_shadow_accounts_from_primary
+from main import market_cooldown_active
 
 
 class AdvisorTests(unittest.TestCase):
@@ -149,6 +151,35 @@ class AdvisorTests(unittest.TestCase):
         )
         self.assertTrue(any("모두 하락" in warning for warning in opinion.warnings))
         self.assertEqual(opinion.action, "WAIT")
+
+
+class ReentryCooldownTests(unittest.TestCase):
+    def test_recent_exit_enforces_full_cooldown(self):
+        now = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+        recent_exit = (now - timedelta(minutes=30)).isoformat()
+        self.assertTrue(market_cooldown_active(recent_exit, now, cooldown_hours=1))
+
+    def test_expired_exit_cooldown_allows_reentry(self):
+        now = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+        old_exit = (now - timedelta(hours=2)).isoformat()
+        self.assertFalse(market_cooldown_active(old_exit, now, cooldown_hours=1))
+
+    def test_malformed_exit_timestamp_fails_closed(self):
+        now = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+        self.assertTrue(market_cooldown_active("not-a-timestamp", now, cooldown_hours=1))
+
+    def test_timezone_naive_exit_timestamp_fails_closed(self):
+        now = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+        self.assertTrue(market_cooldown_active("2026-12-05T11:00:00", now, cooldown_hours=1))
+
+    def test_future_exit_timestamp_keeps_cooldown_active(self):
+        now = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+        future_exit = (now + timedelta(minutes=5)).isoformat()
+        self.assertTrue(market_cooldown_active(future_exit, now, cooldown_hours=1))
+
+    def test_missing_exit_timestamp_does_not_block_first_entry(self):
+        now = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+        self.assertFalse(market_cooldown_active(None, now, cooldown_hours=1))
 
 
 class RiskGateTests(unittest.TestCase):
