@@ -10,6 +10,13 @@
       "timestamp": "2026-12-05T19:49:11.257646+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-05T19:53:56.927851+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
-  ]
+  ],
+  "daily_pnl_date": "2026-12-05",
+  "daily_realized_pnl": 0.0
 }
