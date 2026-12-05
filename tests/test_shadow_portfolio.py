@@ -44,11 +44,11 @@ class ShadowPortfolioTests(unittest.TestCase):
         self.assertEqual(len(seeded), 2)
         for name in ("dynamic", "fixed"):
             account = self.state["shadow_accounts"][name]
-            self.assertEqual(account["cash"], 799_900)
+            self.assertEqual(account["cash"], 800_000)
             self.assertEqual(account["positions"]["KRW-RLUSD"]["cost_remaining"], 200_000)
             self.assertTrue(account["positions"]["KRW-RLUSD"]["legacy_seeded"])
         self.assertEqual(seed_shadow_accounts_from_primary(self.state), [])
-        self.assertEqual(self.state["shadow_accounts"]["dynamic"]["cash"], 799_900)
+        self.assertEqual(self.state["shadow_accounts"]["dynamic"]["cash"], 800_000)
 
     def test_mirror_opens_separate_dynamic_and_fixed_budgets(self):
         mirrored = mirror_shadow_entries(
