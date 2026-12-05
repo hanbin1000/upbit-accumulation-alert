@@ -27,7 +27,7 @@ class BacktestTests(unittest.TestCase):
     def test_costs_make_flat_round_trip_negative(self):
         rows = [candle(100, 100, 100, 100), candle(100, 110, 99, 105)]
         result = run_backtest(rows, [True, False], starting_cash=100000,
-                              position_fraction=0.5, target_pct=0.04)
+                              position_fraction=0.5, target_pct=0.001)
         self.assertEqual(result["closed_trades"][0]["reason"], "target")
         self.assertLess(result["closed_trades"][0]["pnl"], 0)
 
