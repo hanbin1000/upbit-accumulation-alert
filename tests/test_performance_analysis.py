@@ -207,6 +207,23 @@ class PerformanceAnalysisTests(unittest.TestCase):
         self.assertEqual(result["dynamic_pnl"], 100)
         self.assertEqual(result["fixed_budget_estimated_pnl"], 100)
 
+    def test_dynamic_vs_fixed_budget_excludes_open_partial_lifecycle(self):
+        state = {
+            "positions": {
+                "KRW-BTC": {"trade_id": "btc-open", "opened_at": "2026-12-01T09:00:00+00:00"}
+            },
+            "closed_trades": [
+                {"trade_id": "btc-open", "opened_at": "2026-12-01T09:00:00+00:00",
+                 "pnl": 500, "risk_multiplier": 0.5},
+                {"trade_id": "eth-closed", "opened_at": "2026-12-01T10:00:00+00:00",
+                 "pnl": 100, "risk_multiplier": 1.0},
+            ],
+        }
+        result = compare_dynamic_vs_fixed_budget(state)
+        self.assertEqual(result["lifecycles"], 1)
+        self.assertEqual(result["dynamic_pnl"], 100)
+        self.assertEqual(result["fixed_budget_estimated_pnl"], 100)
+
     def test_market_lifecycle_stats_group_partial_exits(self):
         state = {
             "starting_equity": 1_000_000,
