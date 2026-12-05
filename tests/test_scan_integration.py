@@ -23,26 +23,33 @@ class ScannerNotificationIntegrationTests(unittest.TestCase):
         with patch.object(main, "STATE_FILE", state_path), patch.object(
             main, "api", side_effect=fake_api
         ), patch.object(main, "send", side_effect=send_side_effect) as sender:
-            main.main()
-        return sender
+            error = None
+            try:
+                main.main()
+            except Exception as exc:
+                error = exc
+            # Read the same temporary state file before the patched path is restored.
+            state = main.load_state()
+        return sender, state, error
 
     def test_scan_persists_state_and_clears_outbox_after_delivery(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "paper_state_v3.json")
-            sender = self.run_minimal_scan(path)
+            sender, state, error = self.run_minimal_scan(path)
+            self.assertIsNone(error)
             sender.assert_called_once()
-            state = main.load_state()
             self.assertEqual(state["pending_notifications"], [])
             self.assertEqual(len(state["equity_snapshots"]), 1)
 
     def test_scan_keeps_notification_when_telegram_delivery_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "paper_state_v3.json")
-            with self.assertRaisesRegex(RuntimeError, "Telegram unavailable"):
-                self.run_minimal_scan(
-                    path, send_side_effect=RuntimeError("Telegram unavailable")
-                )
-            state = main.load_state()
+            sender, state, error = self.run_minimal_scan(
+                path, send_side_effect=RuntimeError("Telegram unavailable")
+            )
+            self.assertIsInstance(error, RuntimeError)
+            self.assertIn("Telegram unavailable", str(error))
+            sender.assert_called_once()
             self.assertEqual(len(state["pending_notifications"]), 1)
             self.assertIn("업비트 3단계 매집 검색", state["pending_notifications"][0]["message"])
 
