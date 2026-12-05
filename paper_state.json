@@ -1,6 +1,31 @@
 {
-  "cash": 1000000,
-  "positions": {},
+  "cash": 600000,
+  "positions": {
+    "KRW-XRP": {
+      "entry": 1034.0,
+      "quantity": 193.42359767891682,
+      "cost_remaining": 200000,
+      "stop": 1013.3199999999999,
+      "target1": 1065.02,
+      "target2": 1096.04,
+      "target1_done": false,
+      "opened_at": "2026-12-05T08:17:34.148473+00:00",
+      "pattern": 72,
+      "entry_score": 100
+    },
+    "KRW-XLM": {
+      "entry": 148.0,
+      "quantity": 1351.3513513513512,
+      "cost_remaining": 200000,
+      "stop": 145.04,
+      "target1": 152.44,
+      "target2": 156.88,
+      "target1_done": false,
+      "opened_at": "2026-12-05T08:17:34.148473+00:00",
+      "pattern": 68,
+      "entry_score": 90
+    }
+  },
   "closed_trades": [],
   "cooldowns": {},
   "realized_pnl": 0.0
