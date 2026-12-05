@@ -6,7 +6,7 @@ on:
     branches:
       - main
   schedule:
-    # Default-branch schedule: every 5 minutes, offset from the legacy scanner.
+    # Default-branch schedule: every 5 minutes; scanner persists paper state and daily loss ledger.
     - cron: "3-59/5 * * * *"
 
 concurrency:
