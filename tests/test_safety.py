@@ -358,5 +358,20 @@ class SafetyTests(unittest.TestCase):
 
 
 
+    def test_daily_loss_ledger_resets_on_new_korean_calendar_day(self):
+        state = {
+            "daily_pnl_date": "2000-01-01",
+            "daily_realized_pnl": -50000.0,
+            "closed_trades": [],
+            "positions": {},
+        }
+        result = main.daily_pnl_including_open_positions(state, {})
+        today = main.datetime.now(main.KST).date().isoformat()
+        self.assertEqual(result, 0.0)
+        self.assertEqual(state["daily_pnl_date"], today)
+        self.assertEqual(state["daily_realized_pnl"], 0.0)
+
+
+
 if __name__ == "__main__":
     unittest.main()
