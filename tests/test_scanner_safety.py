@@ -69,5 +69,67 @@ class ScannerSafetyTests(unittest.TestCase):
         self.assertEqual(opinion.action, "REJECT")
 
 
+    def test_every_excluded_stablecoin_is_blocked_from_new_candidates(self):
+        for market in main.EXCLUDED_MARKETS:
+            with self.subTest(market=market):
+                self.assertFalse(main.is_candidate_market(market))
+
+    def test_existing_excluded_market_position_still_obeys_stop_loss(self):
+        state = {
+            "cash": 800_000.0,
+            "positions": {
+                "KRW-RLUSD": {
+                    "entry": 100.0,
+                    "quantity": 1_000.0,
+                    "cost_remaining": 100_000.0,
+                    "stop": 95.0,
+                    "target1": 103.0,
+                    "target2": 106.0,
+                    "target1_done": False,
+                }
+            },
+            "closed_trades": [],
+            "cooldowns": {},
+            "realized_pnl": 0.0,
+            "daily_pnl_date": main.datetime.now(main.KST).date().isoformat(),
+            "daily_realized_pnl": 0.0,
+        }
+
+        alerts = main.manage_positions(
+            state, {"KRW-RLUSD": {"trade_price": 90.0}}
+        )
+
+        self.assertNotIn("KRW-RLUSD", state["positions"])
+        self.assertEqual(state["closed_trades"][-1]["reason"], "손절")
+        self.assertEqual(state["closed_trades"][-1]["market"], "KRW-RLUSD")
+        self.assertTrue(any("KRW-RLUSD" in alert for alert in alerts))
+
+    def test_missing_ticker_does_not_fabricate_exit_for_legacy_position(self):
+        position = {
+            "entry": 100.0,
+            "quantity": 1_000.0,
+            "cost_remaining": 100_000.0,
+            "stop": 95.0,
+            "target1": 103.0,
+            "target2": 106.0,
+            "target1_done": False,
+        }
+        state = {
+            "cash": 800_000.0,
+            "positions": {"KRW-RLUSD": position.copy()},
+            "closed_trades": [],
+            "cooldowns": {},
+            "realized_pnl": 0.0,
+            "daily_pnl_date": main.datetime.now(main.KST).date().isoformat(),
+            "daily_realized_pnl": 0.0,
+        }
+
+        alerts = main.manage_positions(state, {})
+
+        self.assertEqual(state["positions"]["KRW-RLUSD"], position)
+        self.assertEqual(state["closed_trades"], [])
+        self.assertEqual(alerts, [])
+
+
 if __name__ == "__main__":
     unittest.main()
