@@ -554,7 +554,7 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
         f"상위 거래대금 평균: {regime.get('average_change_pct', 0):+.2f}% · 하락 종목 비중: {regime.get('negative_ratio_pct', 0):.1f}%",
         f"비트코인 24시간 등락: {btc_text}",
         f"판단: {regime.get('reason', '자료 부족')}",
-        "※ 시장 위험도는 참고 경고이며, 이 기능만으로 매수 신호를 차단하지 않습니다.",
+        "※ 고위험·비트코인 다중 시간대 하락·시장 데이터 부족 시 신규 진입은 WAIT로 차단합니다. 주의·혼조 구간은 예산을 축소합니다.",
         f"【동적 가상매수 예산: {risk_profile['level']} · {risk_profile['multiplier'] * 100:.0f}%】",
         f"적용 근거: {risk_profile['reason']}",
         "※ 기존 1종목 한도 20만원을 넘지 않으며, 위험도에 따라 가상 진입 예산만 축소합니다.",
