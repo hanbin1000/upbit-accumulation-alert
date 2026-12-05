@@ -62,5 +62,8 @@ jobs:
           fi
           if ! git diff --cached --quiet; then
             git commit -m "Update V3 virtual trading history"
+            # Incorporate code commits that may have landed while this scan ran.
+            # Scanner runs are serialized, so the state file has one writer.
+            git pull --rebase origin design/always-on-ai-paper-live
             git push origin HEAD:design/always-on-ai-paper-live
           fi
