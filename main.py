@@ -503,7 +503,6 @@ def calculate_spread_pct(orderbook):
 
 
 def fetch_market_context(groups, tickers):
-    market_change = calculate_market_change(tickers)
     candidates = (
         groups["강한 매집 후보"] + groups["초기 매집 의심 후보"]
         + groups["거래량 급증 후보"]
@@ -512,6 +511,13 @@ def fetch_market_context(groups, tickers):
     markets = list(dict.fromkeys(item["market"] for item in candidates))
     if not markets:
         return contexts
+
+    # Missing or malformed ticker breadth must fail closed, not crash the scan.
+    try:
+        market_change = calculate_market_change(tickers)
+    except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
+        market_change = -99.0
+        print(f"MARKET_CONTEXT_UNAVAILABLE: {type(exc).__name__}: {exc}")
     try:
         books = api("/orderbook", {"markets": ",".join(markets)})
         book_by_market = {book["market"]: book for book in books}
