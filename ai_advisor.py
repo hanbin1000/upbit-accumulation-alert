@@ -1,5 +1,13 @@
 """Free, local decision layer. No paid AI/API calls; advisory only."""
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
+
+
+EXCLUDED_REGIME_MARKETS = {
+    "KRW-USDT", "KRW-USDC", "KRW-RLUSD", "KRW-PYUSD",
+    "KRW-USDG", "KRW-EURC", "KRW-JPYC", "KRW-DAI",
+    "KRW-TUSD", "KRW-FDUSD", "KRW-USDE",
+}
+
 
 @dataclass
 class Opinion:
@@ -7,6 +15,54 @@ class Opinion:
     confidence: int
     reasons: list
     warnings: list
+
+
+def classify_market_regime(tickers, sample_limit=10):
+    """Classify broad KRW-market risk from liquid-market breadth and BTC 24h change."""
+    liquid = []
+    for item in tickers or []:
+        market = item.get("market", "")
+        if not market.startswith("KRW-") or market in EXCLUDED_REGIME_MARKETS:
+            continue
+        try:
+            change = float(item["signed_change_rate"]) * 100
+            turnover = float(item.get("acc_trade_price_24h", 0))
+        except (KeyError, TypeError, ValueError):
+            continue
+        liquid.append({"market": market, "change": change, "turnover": turnover})
+
+    liquid.sort(key=lambda row: row["turnover"], reverse=True)
+    sample = liquid[:max(1, int(sample_limit))]
+    if len(sample) < 5:
+        return {
+            "level": "데이터부족",
+            "average_change_pct": 0.0,
+            "negative_ratio_pct": 0.0,
+            "btc_change_pct": None,
+            "reason": "유효한 원화시장 표본이 5개 미만이라 위험도 판단을 보류",
+        }
+
+    average = sum(row["change"] for row in sample) / len(sample)
+    negative_ratio = sum(row["change"] < 0 for row in sample) / len(sample) * 100
+    btc = next((row["change"] for row in sample if row["market"] == "KRW-BTC"), None)
+
+    if average <= -3.0 or (negative_ratio >= 80 and average <= -1.2) or (btc is not None and btc <= -4.0):
+        level = "고위험"
+        reason = "시장 평균 급락 또는 하락 종목 쏠림이 강함"
+    elif average <= -0.8 or negative_ratio >= 65 or (btc is not None and btc <= -2.0):
+        level = "주의"
+        reason = "시장 상승 탄력이 약하거나 하락 종목 비중이 높음"
+    else:
+        level = "정상"
+        reason = "상위 거래대금 시장의 하락 쏠림이 제한적"
+    return {
+        "level": level,
+        "average_change_pct": round(average, 3),
+        "negative_ratio_pct": round(negative_ratio, 1),
+        "btc_change_pct": round(btc, 3) if btc is not None else None,
+        "reason": reason,
+    }
+
 
 def advise(candidate, market_context=None):
     """Interpret scanner evidence conservatively; never sends orders."""
@@ -18,6 +74,7 @@ def advise(candidate, market_context=None):
     change = float(candidate.get("change", 0))
     spread_pct = float(market_context.get("spread_pct", 0))
     market_change = float(market_context.get("market_change_pct", 0))
+    market_regime = market_context.get("market_regime", "데이터부족")
 
     if pattern >= 70: reasons.append("매집 패턴 점수가 상대적으로 높음")
     elif pattern < 55: warnings.append("매집 패턴 근거가 약함")
@@ -27,6 +84,12 @@ def advise(candidate, market_context=None):
     if change < -3: warnings.append("하락 압력이 남아 있을 수 있음")
     if spread_pct > 0.5: warnings.append("호가 스프레드가 넓음")
     if market_change < -2: warnings.append("시장 전체 흐름이 약함")
+    if market_regime == "고위험":
+        warnings.append("시장 전체 위험도 고위험: 신규 진입 판단을 특히 보수적으로 검토")
+    elif market_regime == "주의":
+        warnings.append("시장 전체 위험도 주의: 변동성 확대 가능성")
+    elif market_regime == "데이터부족":
+        warnings.append("시장 위험도 데이터 부족: 전체 흐름 확인 불가")
 
     if spread_pct > 1 or market_change < -4 or change > 8:
         action = "REJECT"
@@ -38,6 +101,7 @@ def advise(candidate, market_context=None):
     confidence = min(95, max(10, round(pattern * 0.45 + entry * 0.35 + min(volume, 3) * 7)))
     if warnings: confidence = max(10, confidence - min(30, 5 * len(warnings)))
     return Opinion(action, confidence, reasons, warnings)
+
 
 def format_opinion(opinion):
     return (f"무료 로컬 분석 의견: {opinion.action} ({opinion.confidence}/100)\n"
