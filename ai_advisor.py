@@ -151,3 +151,22 @@ def analyze_multi_timeframe_trend(candles_by_interval):
     else:
         alignment, bias = "방향 혼조", "중립·혼조"
     return {"intervals": results, "alignment": alignment, "bias": bias}
+
+
+def calculate_dynamic_risk_profile(market_regime, multi_timeframe):
+    """Return a conservative paper-position multiplier from market and BTC trends."""
+    regime = (market_regime or {}).get("level", "데이터부족")
+    bias = (multi_timeframe or {}).get("bias", "데이터 부족")
+
+    if regime == "고위험" or bias == "하락 우세":
+        level, multiplier, reason = "방어", 0.50, "시장 고위험 또는 비트코인 다중 시간대 하락"
+    elif regime == "주의" or bias == "중립·혼조":
+        level, multiplier, reason = "보수", 0.75, "시장 위험 주의 또는 비트코인 시간대 혼조"
+    elif regime == "데이터부족" or bias == "데이터 부족":
+        level, multiplier, reason = "자료부족", 0.70, "시장 또는 비트코인 추세 자료 부족"
+    elif bias == "상승 우세":
+        level, multiplier, reason = "기본", 1.00, "시장 정상 및 비트코인 상승 정렬"
+    else:
+        level, multiplier, reason = "완화", 0.85, "뚜렷한 상승 정렬이 없어 기본 예산 축소"
+
+    return {"level": level, "multiplier": multiplier, "reason": reason}
