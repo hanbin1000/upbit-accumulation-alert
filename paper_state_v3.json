@@ -1,6 +1,23 @@
 {
-  "cash": 1000000,
-  "positions": {},
+  "cash": 800000,
+  "positions": {
+    "KRW-RLUSD": {
+      "entry": 1378.377,
+      "requested_entry": 1377.0,
+      "quantity": 145.02563522171366,
+      "cost_remaining": 200000,
+      "entry_fee": 100.0,
+      "stop": 1350.80946,
+      "target1": 1419.72831,
+      "target2": 1461.07962,
+      "target1_done": false,
+      "opened_at": "2026-12-05T10:58:58.142452+00:00",
+      "trade_id": "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00",
+      "pattern": 82,
+      "entry_score": 80,
+      "strategy": "강한 매집 후보"
+    }
+  },
   "closed_trades": [],
   "cooldowns": {},
   "realized_pnl": 0.0,
@@ -15,6 +32,11 @@
       "timestamp": "2026-12-05T19:53:56.927851+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-05T19:58:58.142534+09:00",
+      "equity": 999400.85,
+      "unrealized_pnl": -599.15
     }
   ],
   "daily_pnl_date": "2026-12-05",
