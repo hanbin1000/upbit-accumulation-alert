@@ -266,6 +266,11 @@
       "timestamp": "2026-12-05T23:00:15.850299+09:00",
       "equity": 991722.19,
       "unrealized_pnl": 848.93
+    },
+    {
+      "timestamp": "2026-12-05T23:03:20.149342+09:00",
+      "equity": 991722.19,
+      "unrealized_pnl": 848.93
     }
   ],
   "daily_pnl_date": "2026-12-05",
@@ -435,10 +440,17 @@
         {
           "timestamp": "2026-12-05T14:00:15.850321+00:00",
           "equity": 991722.19
+        },
+        {
+          "timestamp": "2026-12-05T14:03:20.149365+00:00",
+          "equity": 991722.19
         }
       ],
       "entries_opened": 3,
-      "entries_skipped": 0
+      "entries_skipped": 0,
+      "seeded_primary_trade_ids": [
+        "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00"
+      ]
     },
     "fixed": {
       "cash": 781746.5196231995,
@@ -599,10 +611,17 @@
         {
           "timestamp": "2026-12-05T14:00:15.850321+00:00",
           "equity": 982595.45
+        },
+        {
+          "timestamp": "2026-12-05T14:03:20.149365+00:00",
+          "equity": 982595.45
         }
       ],
       "entries_opened": 3,
-      "entries_skipped": 0
+      "entries_skipped": 0,
+      "seeded_primary_trade_ids": [
+        "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00"
+      ]
     }
   },
   "daily_start_equity": 1000000
