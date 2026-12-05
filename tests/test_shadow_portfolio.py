@@ -90,6 +90,11 @@ class ShadowPortfolioTests(unittest.TestCase):
         )
         self.assertEqual(summary["dynamic"]["closed_lifecycles"], 1)
         self.assertEqual(summary["fixed"]["closed_lifecycles"], 1)
+        for name in ("dynamic", "fixed"):
+            self.assertIn("profit_factor", summary[name])
+            self.assertIn("average_win", summary[name])
+            self.assertIn("average_loss", summary[name])
+            self.assertEqual(summary[name]["wins"] + summary[name]["losses"], 1)
         self.assertEqual(summary["dynamic"]["open_positions"], 0)
         self.assertEqual(summary["fixed"]["open_positions"], 0)
 
