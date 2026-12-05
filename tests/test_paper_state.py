@@ -5,7 +5,6 @@ import unittest
 from unittest.mock import patch
 
 import main
-from execution import PaperBroker
 
 
 class PaperStateTests(unittest.TestCase):
@@ -40,8 +39,7 @@ class PaperStateTests(unittest.TestCase):
             with open(path, "r", encoding="utf-8") as handle:
                 self.assertEqual(handle.read(), "{broken json")
 
-    def test_daily_pnl_includes_estimated_open_position_exit_costs(self):
-        broker = PaperBroker(fee_rate=0.0005, slippage_rate=0.001)
+    def test_daily_loss_guard_uses_realized_ledger_not_lifetime_open_pnl(self):
         state = {
             "daily_pnl_date": main.datetime.now(main.KST).date().isoformat(),
             "daily_realized_pnl": 0.0,
@@ -53,11 +51,12 @@ class PaperStateTests(unittest.TestCase):
                 }
             },
         }
-        with patch.object(main, "PAPER_BROKER", broker):
-            pnl = main.daily_pnl_including_open_positions(
-                state, {"KRW-BTC": {"trade_price": 100_000}}
-            )
-        self.assertLess(pnl, 0.0)
+        # A carried position's estimated exit costs belong to account valuation,
+        # not today's realized-loss circuit breaker.
+        pnl = main.daily_pnl_including_open_positions(
+            state, {"KRW-BTC": {"trade_price": 100_000}}
+        )
+        self.assertEqual(pnl, 0.0)
 
 
 if __name__ == "__main__":
