@@ -222,6 +222,33 @@ class SafetyTests(unittest.TestCase):
         record_equity_snapshot(state, {"equity": 3, "unrealized_pnl": 0}, "now", max_points=2)
         self.assertEqual([x["equity"] for x in state["equity_snapshots"]], [2, 3])
 
+
+    def test_performance_breakdown_by_market_and_strategy(self):
+        from performance import calculate_metrics
+        state = {
+            "starting_equity": 1000,
+            "closed_trades": [
+                {"market": "KRW-BTC", "strategy": "강한 매집 후보", "pnl": 20},
+                {"market": "KRW-BTC", "strategy": "강한 매집 후보", "pnl": -5},
+                {"market": "KRW-ETH", "strategy": "초기 매집 의심 후보", "pnl": 10},
+            ],
+            "equity_snapshots": [],
+        }
+        metrics = calculate_metrics(state, 1025)
+        self.assertEqual(metrics["by_market"]["KRW-BTC"]["count"], 2)
+        self.assertEqual(metrics["by_market"]["KRW-BTC"]["pnl"], 15)
+        self.assertEqual(metrics["by_strategy"]["강한 매집 후보"]["count"], 2)
+        self.assertEqual(metrics["by_strategy"]["초기 매집 의심 후보"]["wins"], 1)
+
+    def test_close_record_keeps_strategy_tag(self):
+        state = main.empty_state()
+        position = {
+            "entry": 100, "quantity": 10, "cost_remaining": 1000,
+            "strategy": "강한 매집 후보",
+        }
+        main.record_close(state, "KRW-BTC", position, 110, "테스트 청산")
+        self.assertEqual(state["closed_trades"][-1]["strategy"], "강한 매집 후보")
+
     def test_advisor_returns_valid_action(self):
         c = {"pattern": 80, "entry_score": 90, "ratio": 2.2, "change": 1.2}
         self.assertIn(advise(c).action, ("BUY", "WAIT", "REJECT"))
