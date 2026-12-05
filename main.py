@@ -190,6 +190,8 @@ def record_close(state, market, position, price, reason):
         "pnl": round(pnl, 2),
         "reason": reason,
         "strategy": position.get("strategy", "기존 기록/미분류"),
+        "trade_id": position.get("trade_id"),
+        "opened_at": position.get("opened_at"),
         "closed_at": now_utc().isoformat(),
     })
     state["closed_trades"] = state["closed_trades"][-200:]
@@ -231,6 +233,8 @@ def manage_positions(state, ticker_by_market):
                 "pnl": round(partial_pnl, 2),
                 "reason": "1차 목표 부분매도",
                 "strategy": position.get("strategy", "기존 기록/미분류"),
+                "trade_id": position.get("trade_id"),
+                "opened_at": position.get("opened_at"),
                 "closed_at": now_utc().isoformat(),
             })
             state["closed_trades"] = state["closed_trades"][-200:]
@@ -396,6 +400,7 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
             "target2": effective_entry * 1.06,
             "target1_done": False,
             "opened_at": now.isoformat(),
+            "trade_id": f"{market}|{now.isoformat()}",
             "pattern": item["pattern"],
             "entry_score": item["entry_score"],
             "strategy": item.get("category", "기존 기록/미분류"),
