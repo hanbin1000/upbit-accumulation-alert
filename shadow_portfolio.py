@@ -74,7 +74,7 @@ def seed_shadow_accounts_from_primary(state, max_positions=5):
             copied = {
                 key: source[key]
                 for key in (
-                    "entry", "quantity", "stop", "target1", "target2",
+                    "entry", "quantity", "entry_fee", "stop", "target1", "target2",
                     "target1_done", "opened_at", "trade_id", "risk_multiplier",
                 )
                 if key in source
@@ -88,8 +88,10 @@ def seed_shadow_accounts_from_primary(state, max_positions=5):
             copied.setdefault("target1_done", False)
             copied["legacy_seeded"] = True
             account["positions"][market] = copied
-            # Preserve the already-paid entry fee in forward equity accounting.
-            account["cash"] -= cost + entry_fee
+            # The primary account's cost_remaining is the full cash budget:
+            # PaperBroker.buy already deducted the entry fee from that budget.
+            # Subtracting entry_fee again would double-count it.
+            account["cash"] -= cost
             seeded.append((name, market, cost, entry_fee))
     return seeded
 
