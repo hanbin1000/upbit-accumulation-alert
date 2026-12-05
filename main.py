@@ -544,7 +544,7 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
                                 ("1시간봉·약 6시간", mtf_intervals.get("1h", {})),
                                 ("4시간봉·약 24시간", mtf_intervals.get("4h", {})))
         ],
-        "※ 완성된 캔들만 사용하며, 추세 정보는 참고 경고입니다.",
+        "※ 완성된 캔들 기준: 약 1시간·6시간·24시간 추세를 신규 진입 차단 및 예산 조정에 반영합니다.",
         "",
     ])
     risk_profile = dynamic_risk_profile or {"level": "자료부족", "multiplier": 0.70, "reason": "프로필 자료 없음"}
