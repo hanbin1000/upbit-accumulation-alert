@@ -2,6 +2,9 @@
 from datetime import datetime, timezone
 
 
+MIN_COMPARISON_LIFECYCLES = 30
+
+
 def _new_account(starting_cash):
     return {
         "cash": float(starting_cash),
@@ -296,6 +299,12 @@ def shadow_account_summary(state, ticker_by_market, broker):
             "entries_opened": account["entries_opened"],
             "entries_skipped": account["entries_skipped"],
             "open_positions": len(account["positions"]),
+            "sample_minimum": MIN_COMPARISON_LIFECYCLES,
+            "sample_remaining": max(0, MIN_COMPARISON_LIFECYCLES - len(lifecycles)),
+            "sample_status": (
+                "최소 표본 충족" if len(lifecycles) >= MIN_COMPARISON_LIFECYCLES
+                else "표본 부족"
+            ),
         }
     return summary
 
@@ -306,6 +315,12 @@ def format_shadow_comparison(state, ticker_by_market, broker):
     fixed = summary["fixed"]
     return [
         "【독립 그림자 가상계좌 비교】",
+        (
+            "비교 판정: 최소 표본 충족 · 추가 검증 필요"
+            if min(dynamic["closed_lifecycles"], fixed["closed_lifecycles"]) >= MIN_COMPARISON_LIFECYCLES
+            else f"비교 판정: 보류 · 양쪽 계좌 각각 {MIN_COMPARISON_LIFECYCLES}회 청산 필요 "
+                 f"(현재 동적 {dynamic['closed_lifecycles']}회 / 고정 {fixed['closed_lifecycles']}회)"
+        ),
         f"동적 예산: 평가자산 {dynamic['equity']:,.0f}원 · 수익률 {dynamic['return_pct']:+.2f}% · 실현손익 {dynamic['realized_pnl']:+,.0f}원",
         f"고정 20만원: 평가자산 {fixed['equity']:,.0f}원 · 수익률 {fixed['return_pct']:+.2f}% · 실현손익 {fixed['realized_pnl']:+,.0f}원",
         f"포지션 승률(동적/고정): {dynamic['win_rate_pct']:.1f}% / {fixed['win_rate_pct']:.1f}%",
