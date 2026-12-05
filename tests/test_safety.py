@@ -146,6 +146,29 @@ class SafetyTests(unittest.TestCase):
         )
         self.assertEqual(daily_pnl, 0.0)
 
+    def test_unpriced_open_position_blocks_new_entries(self):
+        today = main.datetime.now(main.KST).date().isoformat()
+        state = {
+            "daily_pnl_date": today,
+            "daily_realized_pnl": 0.0,
+            "daily_start_equity": 1_000_000.0,
+            "cash": 800_000.0,
+            "positions": {
+                "KRW-OLD": {
+                    "entry": 100.0,
+                    "quantity": 2_000.0,
+                    "cost_remaining": 200_000.0,
+                }
+            },
+        }
+        daily_pnl = main.daily_pnl_including_open_positions(state, {})
+        self.assertEqual(daily_pnl, float("-inf"))
+        candidate = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        gate = approve_entry(candidate, 800_000, {}, daily_pnl, limits=main.RISK_LIMITS)
+        self.assertFalse(gate["approved"])
+        self.assertEqual(gate["budget"], 0)
+        self.assertIn("일일 손익 데이터 오류", gate["reasons"])
+
     def test_intraday_open_position_drawdown_counts_toward_daily_loss_limit(self):
         today = main.datetime.now(main.KST).date().isoformat()
         state = {
