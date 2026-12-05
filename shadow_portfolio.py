@@ -67,7 +67,8 @@ def seed_shadow_accounts_from_primary(state, max_positions=5):
                 continue
             quantity = float(source.get("quantity", 0))
             cost = float(source.get("cost_remaining", source.get("initial_budget", 0)))
-            if quantity <= 0 or cost <= 0 or cost > account["cash"]:
+            entry_fee = float(source.get("entry_fee", 0))
+            if quantity <= 0 or cost <= 0 or entry_fee < 0 or cost + entry_fee > account["cash"]:
                 account["entries_skipped"] += 1
                 continue
             copied = {
@@ -87,8 +88,9 @@ def seed_shadow_accounts_from_primary(state, max_positions=5):
             copied.setdefault("target1_done", False)
             copied["legacy_seeded"] = True
             account["positions"][market] = copied
-            account["cash"] -= cost
-            seeded.append((name, market, cost))
+            # Preserve the already-paid entry fee in forward equity accounting.
+            account["cash"] -= cost + entry_fee
+            seeded.append((name, market, cost, entry_fee))
     return seeded
 
 def mirror_shadow_entries(state, opened, broker, max_positions=5):
