@@ -373,5 +373,36 @@ class SafetyTests(unittest.TestCase):
 
 
 
+    def test_legacy_account_migrates_todays_realized_pnl(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        today = main.datetime.now(main.KST).date().isoformat()
+        legacy_state = {
+            "cash": 990000,
+            "positions": {},
+            "closed_trades": [
+                {
+                    "pnl": -10000.0,
+                    "closed_at": main.datetime.now(main.KST).isoformat(),
+                }
+            ],
+            "cooldowns": {},
+            "realized_pnl": -10000.0,
+            "starting_equity": 1000000,
+            "equity_snapshots": [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            state_path = Path(directory) / "legacy_state.json"
+            state_path.write_text(json.dumps(legacy_state), encoding="utf-8")
+            with patch.object(main, "STATE_FILE", str(state_path)):
+                migrated = main.load_state()
+
+        self.assertEqual(migrated["daily_pnl_date"], today)
+        self.assertEqual(migrated["daily_realized_pnl"], -10000.0)
+
+
+
 if __name__ == "__main__":
     unittest.main()
