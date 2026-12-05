@@ -33,7 +33,7 @@ class AdvisorTests(unittest.TestCase):
         self.assertGreaterEqual(regime["negative_ratio_pct"], 80)
 
     def test_market_regime_marks_mixed_market_as_caution(self):
-        changes = [-0.015, -0.012, -0.005, 0.01, 0.015]
+        changes = [-0.015, -0.012, -0.005, -0.001, 0.015]
         tickers = [
             {"market": f"KRW-COIN{i}", "signed_change_rate": change, "acc_trade_price_24h": 10_000_000_000 - i}
             for i, change in enumerate(changes)
