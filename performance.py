@@ -3,14 +3,27 @@ from collections import defaultdict
 
 
 def mark_to_market(state, ticker_by_market, broker):
+    """Mark positions with live quotes; use book cost and flag missing/invalid quotes."""
     cash = float(state.get("cash", 0))
     unrealized = 0.0
     position_value = 0.0
+    unpriced_markets = []
     for market, position in state.get("positions", {}).items():
-        ticker = ticker_by_market.get(market, {})
-        price = float(ticker.get("trade_price", position.get("entry", 0)))
-        if price <= 0:
+        ticker = ticker_by_market.get(market)
+        try:
+            price = float(ticker["trade_price"]) if isinstance(ticker, dict) else 0.0
+        except (KeyError, TypeError, ValueError):
+            price = 0.0
+
+        # Never substitute entry price for a missing quote: that can make stale
+        # holdings look freshly valued. Preserve book cost in equity and expose
+        # the market as unpriced until a valid quote is available.
+        if not math.isfinite(price) or price <= 0:
+            book_cost = float(position["cost_remaining"])
+            position_value += book_cost
+            unpriced_markets.append(market)
             continue
+
         proceeds = broker.sell(market, price, float(position["quantity"]))["received"]
         position_value += proceeds
         unrealized += proceeds - float(position["cost_remaining"])
@@ -19,6 +32,7 @@ def mark_to_market(state, ticker_by_market, broker):
         "position_value": position_value,
         "equity": cash + position_value,
         "unrealized_pnl": unrealized,
+        "unpriced_markets": unpriced_markets,
     }
 
 
