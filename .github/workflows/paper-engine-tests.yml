@@ -1,0 +1,31 @@
+name: Paper Engine Tests
+
+on:
+  push:
+    branches:
+      - design/always-on-ai-paper-live
+  pull_request:
+    branches:
+      - main
+      - master
+      - design/always-on-ai-paper-live
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run paper engine tests
+        run: python -m unittest discover -s tests -v
