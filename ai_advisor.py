@@ -101,6 +101,10 @@ def advise(candidate, market_context=None):
 
     if spread_pct > 1 or market_change < -4 or change > 8:
         action = "REJECT"
+    elif market_regime == "고위험" or mtf_bias == "하락 우세":
+        # In a broad selloff or fully aligned BTC downtrend, do not open
+        # fresh positions merely because an individual coin scores well.
+        action = "WAIT"
     elif pattern >= 70 and entry >= 80 and volume >= 1.7 and change <= 5 and market_change >= -2 and spread_pct <= 0.5:
         action = "BUY"
     else:
