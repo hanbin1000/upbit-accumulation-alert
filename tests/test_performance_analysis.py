@@ -39,6 +39,53 @@ class PerformanceAnalysisTests(unittest.TestCase):
         self.assertEqual(lifecycle["review"], "표본 부족")
 
 
+    def test_open_position_partial_exit_is_not_a_completed_lifecycle(self):
+        state = {
+            "starting_equity": 1_000_000,
+            "positions": {
+                "KRW-BTC": {
+                    "trade_id": "btc-still-open",
+                    "opened_at": "2026-12-05T10:00:00+00:00",
+                }
+            },
+            "closed_trades": [
+                {
+                    "market": "KRW-BTC",
+                    "strategy": "강한 매집 후보",
+                    "trade_id": "btc-still-open",
+                    "pnl": 500,
+                    "reason": "1차 목표 부분매도",
+                    "closed_at": "2026-12-05T10:30:00+00:00",
+                }
+            ],
+            "equity_snapshots": [],
+        }
+
+        metrics = calculate_metrics(state, equity_now=1_000_500)
+
+        self.assertEqual(metrics["closed_exit_legs"], 1)
+        self.assertEqual(metrics["closed_lifecycles"], 0)
+        self.assertEqual(metrics["lifecycle_wins"], 0)
+        self.assertEqual(metrics["by_strategy_lifecycle"], {})
+
+        # Once the remaining position is closed, its accumulated P&L becomes
+        # one completed lifecycle observation.
+        state["positions"] = {}
+        state["closed_trades"].append({
+            "market": "KRW-BTC",
+            "strategy": "강한 매집 후보",
+            "trade_id": "btc-still-open",
+            "pnl": -100,
+            "reason": "손절",
+            "closed_at": "2026-12-05T11:00:00+00:00",
+        })
+        completed = calculate_metrics(state, equity_now=1_000_400)
+        self.assertEqual(completed["closed_lifecycles"], 1)
+        self.assertEqual(completed["lifecycle_wins"], 1)
+        self.assertEqual(
+            completed["by_strategy_lifecycle"]["강한 매집 후보"]["pnl"], 400
+        )
+
     def test_final_exit_reason_uses_last_leg_not_partial_target(self):
         state = {
             "starting_equity": 1_000_000,
