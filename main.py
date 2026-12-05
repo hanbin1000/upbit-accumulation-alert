@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 from ai_advisor import advise, format_opinion, classify_market_regime, analyze_multi_timeframe_trend, calculate_dynamic_risk_profile
 from risk_gate import approve_entry, RiskLimits
 from execution import PaperBroker
-from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning
+from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning, compare_dynamic_vs_fixed_budget
 from periodic_reports import collect_periodic_reports
 
 # Upbit accumulation scanner v2
@@ -255,6 +255,8 @@ def record_close(state, market, position, price, reason):
         "trade_id": position.get("trade_id"),
         "opened_at": position.get("opened_at"),
         "closed_at": now_utc().isoformat(),
+        "risk_multiplier": position.get("risk_multiplier"),
+        "risk_profile": position.get("risk_profile"),
     })
     state["closed_trades"] = state["closed_trades"][-200:]
     state["cooldowns"][market] = now_utc().isoformat()
@@ -299,6 +301,8 @@ def manage_positions(state, ticker_by_market):
                 "trade_id": position.get("trade_id"),
                 "opened_at": position.get("opened_at"),
                 "closed_at": now_utc().isoformat(),
+                "risk_multiplier": position.get("risk_multiplier"),
+                "risk_profile": position.get("risk_profile"),
             })
             state["closed_trades"] = state["closed_trades"][-200:]
             position["quantity"] -= sell_qty
@@ -579,6 +583,16 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
         "",
         "※ 규칙 기반 모의매매이며 실제 매수·매도 주문은 하지 않습니다.",
         "※ 가정 비용 반영: 매수·매도 수수료 0.05%, 체결 슬리피지 0.10% (실제 거래소 조건과 다를 수 있음).",
+    ])
+    comparison = compare_dynamic_vs_fixed_budget(state)
+    lines.extend([
+        "",
+        "【동적 예산 vs 고정 예산 참고 비교】",
+        f"비교 가능한 포지션: {comparison['lifecycles']}회",
+        f"동적 예산 실현손익: {comparison['dynamic_pnl']:+,.0f}원",
+        f"고정 20만원 단순 환산손익: {comparison['fixed_budget_estimated_pnl']:+,.0f}원",
+        f"실현손익 기준 낙폭 추정(동적/고정): {comparison['dynamic_realized_drawdown_krw']:,.0f}원 / {comparison['fixed_budget_estimated_drawdown_krw']:,.0f}원",
+        "※ 같은 진입·청산 결과를 가정한 단순 환산입니다. 현금 여력·복리·진입 기회 변화는 반영하지 않습니다.",
     ])
     return "\n".join(lines)
 
