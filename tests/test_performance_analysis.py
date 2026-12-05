@@ -102,5 +102,28 @@ class PerformanceAnalysisTests(unittest.TestCase):
         self.assertIn("포지션 단위 승률: 0.0%", report)
 
 
+
+    def test_market_lifecycle_stats_group_partial_exits(self):
+        state = {
+            "starting_equity": 1_000_000,
+            "closed_trades": [
+                {"market": "KRW-BTC", "strategy": "매집", "trade_id": "btc-1", "pnl": 250, "reason": "1차 목표 부분매도", "closed_at": "2026-12-01T10:00:00+00:00"},
+                {"market": "KRW-BTC", "strategy": "매집", "trade_id": "btc-1", "pnl": -50, "reason": "손절", "closed_at": "2026-12-01T11:00:00+00:00"},
+                {"market": "KRW-ETH", "strategy": "매집", "trade_id": "eth-1", "pnl": -100, "reason": "손절", "closed_at": "2026-12-01T12:00:00+00:00"},
+            ],
+            "equity_snapshots": [],
+        }
+        metrics = calculate_metrics(state, equity_now=1_000_100)
+        btc = metrics["by_market_lifecycle"]["KRW-BTC"]
+        eth = metrics["by_market_lifecycle"]["KRW-ETH"]
+        self.assertEqual(btc["count"], 1)
+        self.assertEqual(btc["pnl"], 200)
+        self.assertEqual(btc["wins"], 1)
+        self.assertEqual(eth["count"], 1)
+        self.assertEqual(eth["pnl"], -100)
+        self.assertIn("종목별 포지션 단위 평가", format_metrics(metrics))
+        self.assertIn("KRW-BTC: 1회", format_metrics(metrics))
+
+
 if __name__ == "__main__":
     unittest.main()
