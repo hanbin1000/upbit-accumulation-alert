@@ -1,9 +1,9 @@
-name: Upbit Accumulation Scanner
+name: Upbit Accumulation Scanner (Legacy Manual Only)
 
 on:
+  # Legacy scanner is retained for manual diagnostics only.
+  # Scheduled operation is handled by the V3 workflow to avoid duplicate Telegram alerts.
   workflow_dispatch:
-  schedule:
-    - cron: "1-59/5 * * * *"
 
 concurrency:
   group: upbit-paper-scanner
