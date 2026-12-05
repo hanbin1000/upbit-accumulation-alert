@@ -51,6 +51,22 @@ def calculate_metrics(state, equity_now=None):
             row["last_closed_at"] = closed_at
             row["final_reason"] = trade.get("reason") or "기록 없음"
     lifecycle_rows = list(lifecycles.values())
+    # Pair a stop-loss lifecycle with the next completed lifecycle in the same market.
+    by_market_chronological = defaultdict(list)
+    for lifecycle in lifecycle_rows:
+        if lifecycle.get('market') and lifecycle.get('opened_at') and lifecycle.get('last_closed_at'):
+            by_market_chronological[lifecycle['market']].append(lifecycle)
+    post_stop_reentries = {'count': 0, 'wins': 0, 'pnl': 0.0, 'average_pnl': 0.0, 'win_rate_pct': 0.0}
+    for rows in by_market_chronological.values():
+        rows.sort(key=lambda row: row['opened_at'])
+        for previous, current in zip(rows, rows[1:]):
+            if previous['final_reason'] == '손절' and current['opened_at'] >= previous['last_closed_at']:
+                post_stop_reentries['count'] += 1
+                post_stop_reentries['wins'] += int(current['pnl'] > 0)
+                post_stop_reentries['pnl'] += current['pnl']
+    if post_stop_reentries['count']:
+        post_stop_reentries['average_pnl'] = post_stop_reentries['pnl'] / post_stop_reentries['count']
+        post_stop_reentries['win_rate_pct'] = post_stop_reentries['wins'] / post_stop_reentries['count'] * 100
     by_final_exit_reason = defaultdict(lambda: {"count": 0, "wins": 0, "pnl": 0.0})
     for lifecycle in lifecycle_rows:
         reason_row = by_final_exit_reason[lifecycle["final_reason"]]
@@ -131,6 +147,7 @@ def calculate_metrics(state, equity_now=None):
         "by_strategy_lifecycle": by_strategy_lifecycle,
         "by_market_lifecycle": by_market_lifecycle,
         "by_final_exit_reason": dict(by_final_exit_reason),
+        "post_stop_reentries": post_stop_reentries,
         "wins": len(wins),
         "losses": len(losses),
         "win_rate_pct": (len(wins) / len(pnls) * 100) if pnls else 0.0,
@@ -189,6 +206,9 @@ def format_metrics(metrics):
         for market, row in sorted(metrics["by_market_lifecycle"].items(), key=lambda item: item[1]["pnl"], reverse=True):
             lines.append(f"{market}: {row['count']}회 · 승률 {row['win_rate_pct']:.1f}% · 합산손익 {row['pnl']:+,.0f}원 · 평균 {row['average_pnl']:+,.0f}원 · {row['review']}")
     lines.append(f"포지션 종료 기준 표본: {metrics.get('closed_lifecycles', 0)}회")
+    reentries = metrics.get("post_stop_reentries", {})
+    lines.append("【손절 후 동일 종목 재진입 성적】")
+    lines.append(f"재진입 {reentries.get('count', 0)}회 · 승률 {reentries.get('win_rate_pct', 0.0):.1f}% · 합산손익 {reentries.get('pnl', 0.0):+,.0f}원 · 평균 {reentries.get('average_pnl', 0.0):+,.0f}원")
     if metrics.get("by_final_exit_reason"):
         lines.append("【포지션 최종 청산 사유】")
         for reason, row in sorted(metrics["by_final_exit_reason"].items(), key=lambda item: item[1]["count"], reverse=True):
