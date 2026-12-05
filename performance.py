@@ -24,8 +24,44 @@ def mark_to_market(state, ticker_by_market, broker):
 
 def calculate_metrics(state, equity_now=None):
     """Closed-trade stats use recorded exit legs; partial exits count as exit legs."""
-    trades = state.get("closed_trades", [])
-    pnls = [float(t.get("pnl", 0)) for t in trades if isinstance(t, dict)]
+    # Match the report's stated 200-exit rolling window.
+    trades = state.get("closed_trades", [])[-200:]
+    valid_trades = [(i, t) for i, t in enumerate(trades) if isinstance(t, dict)]
+    pnls = [float(t.get("pnl", 0)) for _, t in valid_trades]
+
+    # Group partial exits into one position lifecycle when a trade_id exists.
+    # Legacy records without IDs remain separate observations.
+    lifecycles = {}
+    for index, trade in valid_trades:
+        key = trade.get("trade_id") or f"legacy-exit-{index}"
+        row = lifecycles.setdefault(key, {
+            "market": trade.get("market") or "UNKNOWN",
+            "strategy": trade.get("strategy") or "기존 기록/미분류",
+            "pnl": 0.0,
+            "opened_at": trade.get("opened_at"),
+        })
+        row["pnl"] += float(trade.get("pnl", 0))
+    lifecycle_rows = list(lifecycles.values())
+
+    def lifecycle_aggregate(field, fallback):
+        grouped = defaultdict(lambda: {"count": 0, "wins": 0, "pnl": 0.0})
+        for lifecycle in lifecycle_rows:
+            key = lifecycle.get(field) or fallback
+            pnl = lifecycle["pnl"]
+            row = grouped[key]
+            row["count"] += 1
+            row["wins"] += int(pnl > 0)
+            row["pnl"] += pnl
+        for row in grouped.values():
+            row["win_rate_pct"] = row["wins"] / row["count"] * 100 if row["count"] else 0.0
+            row["average_pnl"] = row["pnl"] / row["count"] if row["count"] else 0.0
+            row["review"] = (
+                "검토 권고" if row["count"] >= 20 and row["average_pnl"] < 0
+                else ("표본 부족" if row["count"] < 20 else "유지 관찰")
+            )
+        return dict(grouped)
+
+    by_strategy_lifecycle = lifecycle_aggregate("strategy", "기존 기록/미분류")
     wins = [p for p in pnls if p > 0]
     losses = [p for p in pnls if p < 0]
     gross_profit = sum(wins)
@@ -66,6 +102,8 @@ def calculate_metrics(state, equity_now=None):
     current_equity = float(equity_now if equity_now is not None else (values[-1] if values else starting))
     return {
         "closed_exit_legs": len(pnls),
+        "closed_lifecycles": len(lifecycle_rows),
+        "by_strategy_lifecycle": by_strategy_lifecycle,
         "wins": len(wins),
         "losses": len(losses),
         "win_rate_pct": (len(wins) / len(pnls) * 100) if pnls else 0.0,
@@ -114,6 +152,12 @@ def format_metrics(metrics):
         lines.append("【전략별 성적 · 청산 기록 기준】")
         for name, row in sorted(metrics["by_strategy"].items(), key=lambda item: item[1]["pnl"], reverse=True):
             lines.append(f"{name}: {row['count']}건 · 손익 {row['pnl']:+,.0f}원 · 승률 {row['win_rate_pct']:.1f}% · 평균 {row['average_pnl']:+,.0f}원")
-    lines.append("※ 승률·수익 팩터는 최근 최대 200건의 청산 기록을 기준으로 하며 부분매도도 별도 건으로 계산합니다.")
+    lines.append("【전략별 포지션 단위 평가】")
+    if metrics.get("by_strategy_lifecycle"):
+        for name, row in sorted(metrics["by_strategy_lifecycle"].items(), key=lambda item: item[1]["pnl"], reverse=True):
+            lines.append(f"{name}: {row['count']}회 · 합산손익 {row['pnl']:+,.0f}원 · 평균 {row['average_pnl']:+,.0f}원 · {row['review']}")
+    lines.append(f"포지션 종료 기준 표본: {metrics.get('closed_lifecycles', 0)}회")
+    lines.append("※ 청산 기록은 최근 최대 200건이며, 부분매도는 청산 기록 통계에서 별도 건으로 계산합니다.")
+    lines.append("※ 전략 검토 권고는 같은 포지션의 부분매도를 합산하고, 종료 표본 20회 이상이면서 평균 손익이 음수일 때만 표시합니다. 자동 전략 중단은 하지 않습니다.")
     lines.append("※ MDD는 최대 2,000개 관측 시점 기준이며 기능 도입 이전의 과거 낙폭은 복원하지 않습니다.")
     return "\n".join(lines)
