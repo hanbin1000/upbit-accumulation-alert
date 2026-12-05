@@ -48,7 +48,7 @@ class ScannerSafetyTests(unittest.TestCase):
             result = main.scan_market(coin)
         self.assertIsNotNone(result)
         self.assertAlmostEqual(result["ratio"], 2.0)
-        self.assertLess(result["price"], 1000)
+        self.assertEqual(result["price"], 102.0)
 
 
 if __name__ == "__main__":
