@@ -172,6 +172,56 @@ class SafetyTests(unittest.TestCase):
         context = {"spread_pct": 99.0, "market_change_pct": -99.0}
         self.assertNotEqual(advise(candidate, context).action, "BUY")
 
+
+    def test_performance_metrics_win_rate_profit_factor_and_net(self):
+        from performance import calculate_metrics
+        state = {
+            "starting_equity": 1000,
+            "closed_trades": [
+                {"market": "KRW-BTC", "pnl": 20},
+                {"market": "KRW-BTC", "pnl": -10},
+                {"market": "KRW-ETH", "pnl": 5},
+            ],
+            "equity_snapshots": [],
+        }
+        metrics = calculate_metrics(state, 1015)
+        self.assertAlmostEqual(metrics["win_rate_pct"], 200 / 3)
+        self.assertAlmostEqual(metrics["profit_factor"], 2.5)
+        self.assertEqual(metrics["net_realized"], 15)
+        self.assertEqual(metrics["closed_exit_legs"], 3)
+        self.assertAlmostEqual(metrics["total_return_pct"], 1.5)
+
+    def test_performance_metrics_max_drawdown_uses_equity_snapshots(self):
+        from performance import calculate_metrics
+        state = {
+            "starting_equity": 1000,
+            "closed_trades": [],
+            "equity_snapshots": [
+                {"equity": 1000}, {"equity": 1200}, {"equity": 900}
+            ],
+        }
+        metrics = calculate_metrics(state, 900)
+        self.assertAlmostEqual(metrics["max_drawdown_pct"], 25.0)
+
+    def test_mark_to_market_includes_estimated_exit_costs(self):
+        from performance import mark_to_market
+        state = {
+            "cash": 80000,
+            "positions": {
+                "KRW-BTC": {"entry": 100, "quantity": 100, "cost_remaining": 10000}
+            },
+        }
+        mark = mark_to_market(state, {"KRW-BTC": {"trade_price": 110}}, PaperBroker())
+        self.assertLess(mark["position_value"], 11000)
+        self.assertEqual(mark["equity"], 80000 + mark["position_value"])
+        self.assertGreater(mark["unrealized_pnl"], 0)
+
+    def test_record_equity_snapshot_is_bounded(self):
+        from performance import record_equity_snapshot
+        state = {"equity_snapshots": [{"equity": 1}, {"equity": 2}]}
+        record_equity_snapshot(state, {"equity": 3, "unrealized_pnl": 0}, "now", max_points=2)
+        self.assertEqual([x["equity"] for x in state["equity_snapshots"]], [2, 3])
+
     def test_advisor_returns_valid_action(self):
         c = {"pattern": 80, "entry_score": 90, "ratio": 2.2, "change": 1.2}
         self.assertIn(advise(c).action, ("BUY", "WAIT", "REJECT"))
