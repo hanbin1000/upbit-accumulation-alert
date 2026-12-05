@@ -28,7 +28,9 @@ class AdvisorTests(unittest.TestCase):
     def test_strong_candidate_can_be_buy(self):
         opinion = advise(
             {"pattern": 82, "entry_score": 91, "ratio": 2.4, "change": 2.0},
-            {"spread_pct": 0.12, "market_change_pct": 0.5},
+            {"spread_pct": 0.12, "market_change_pct": 0.5,
+             "market_regime": "정상",
+             "multi_timeframe": {"bias": "상승 우세"}},
         )
         self.assertEqual(opinion.action, "BUY")
 
