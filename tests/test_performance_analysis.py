@@ -38,6 +38,22 @@ class PerformanceAnalysisTests(unittest.TestCase):
         self.assertEqual(lifecycle["pnl"], 400)
         self.assertEqual(lifecycle["review"], "표본 부족")
 
+
+    def test_final_exit_reason_uses_last_leg_not_partial_target(self):
+        state = {
+            "starting_equity": 1_000_000,
+            "closed_trades": [
+                {"market": "KRW-BTC", "strategy": "강한 매집 후보", "trade_id": "btc-lifecycle", "pnl": 300, "reason": "1차 목표 부분매도", "closed_at": "2026-12-01T10:00:00+00:00"},
+                {"market": "KRW-BTC", "strategy": "강한 매집 후보", "trade_id": "btc-lifecycle", "pnl": -500, "reason": "손절", "closed_at": "2026-12-01T11:00:00+00:00"},
+            ],
+            "equity_snapshots": [],
+        }
+        metrics = calculate_metrics(state, equity_now=999_800)
+        self.assertEqual(metrics["by_final_exit_reason"]["손절"]["count"], 1)
+        self.assertEqual(metrics["by_final_exit_reason"]["손절"]["pnl"], -200)
+        self.assertNotIn("1차 목표 부분매도", metrics["by_final_exit_reason"])
+        self.assertIn("손절: 1회", format_metrics(metrics))
+
     def test_strategy_review_requires_twenty_completed_lifecycles(self):
         state = {
             "starting_equity": 1_000_000,
