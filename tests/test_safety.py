@@ -147,6 +147,31 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(opened, [])
         self.assertNotIn("KRW-BTC", state["positions"])
 
+    def test_market_breadth_uses_liquid_krw_tickers(self):
+        tickers = [
+            {"market": "KRW-BTC", "acc_trade_price_24h": 100, "signed_change_rate": 0.02},
+            {"market": "KRW-ETH", "acc_trade_price_24h": 90, "signed_change_rate": -0.01},
+        ]
+        self.assertAlmostEqual(main.calculate_market_change(tickers), 0.5)
+
+    def test_orderbook_spread_is_calculated_from_best_prices(self):
+        book = {"orderbook_units": [{"bid_price": 99.0, "ask_price": 101.0}]}
+        self.assertAlmostEqual(main.calculate_spread_pct(book), 2.0)
+
+    def test_invalid_orderbook_spread_fails_closed(self):
+        with self.assertRaises(ValueError):
+            main.calculate_spread_pct({"orderbook_units": []})
+
+    def test_advisor_rejects_wide_spread_and_weak_market(self):
+        candidate = {"pattern": 90, "entry_score": 95, "ratio": 2.5, "change": 1.0}
+        self.assertEqual(advise(candidate, {"spread_pct": 1.2, "market_change_pct": 1}).action, "REJECT")
+        self.assertEqual(advise(candidate, {"spread_pct": 0.2, "market_change_pct": -4.5}).action, "REJECT")
+
+    def test_missing_market_context_cannot_trigger_buy(self):
+        candidate = {"pattern": 90, "entry_score": 95, "ratio": 2.5, "change": 1.0}
+        context = {"spread_pct": 99.0, "market_change_pct": -99.0}
+        self.assertNotEqual(advise(candidate, context).action, "BUY")
+
     def test_advisor_returns_valid_action(self):
         c = {"pattern": 80, "entry_score": 90, "ratio": 2.2, "change": 1.2}
         self.assertIn(advise(c).action, ("BUY", "WAIT", "REJECT"))
