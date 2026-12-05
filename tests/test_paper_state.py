@@ -86,6 +86,20 @@ class PaperStateTests(unittest.TestCase):
             self.assertEqual(loaded["peak_equity"], 1_000_000)
             self.assertAlmostEqual(loaded["max_drawdown_pct"], 10.0)
 
+    def test_invalid_cooldown_ledger_is_rejected_without_reset(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "paper_state_v3.json")
+            state = main.empty_state()
+            state["cooldowns"] = []
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(state, handle)
+            with patch.object(main, "STATE_FILE", path):
+                with self.assertRaises(RuntimeError):
+                    main.load_state()
+            with open(path, "r", encoding="utf-8") as handle:
+                persisted = json.load(handle)
+            self.assertEqual(persisted["cooldowns"], [])
+
     def test_corrupt_state_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "paper_state_v3.json")
