@@ -687,9 +687,9 @@ def fetch_market_context(groups, tickers, market_regime=None):
         market = item["market"]
         try:
             spread = calculate_spread_pct(book_by_market[market])
-            contexts[market] = {"market_change_pct": market_change, "spread_pct": spread, "market_regime": market_regime.get("level", "데이터부족")}
+            contexts[market] = {"market_change_pct": market_change, "spread_pct": spread, "market_regime": market_regime.get("level", "데이터부족"), "multi_timeframe": market_regime.get("multi_timeframe", {})}
         except (KeyError, TypeError, ValueError) as exc:
-            contexts[market] = {"market_change_pct": market_change, "spread_pct": 99.0, "market_regime": market_regime.get("level", "데이터부족")}
+            contexts[market] = {"market_change_pct": market_change, "spread_pct": 99.0, "market_regime": market_regime.get("level", "데이터부족"), "multi_timeframe": market_regime.get("multi_timeframe", {})}
             print(f"SPREAD_UNAVAILABLE {market}: {exc}")
     return contexts
 
