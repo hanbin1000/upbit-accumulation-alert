@@ -72,6 +72,21 @@ class AdvisorTests(unittest.TestCase):
         ]
         self.assertEqual(classify_market_regime(tickers)["level"], "데이터부족")
 
+    def test_missing_market_or_btc_data_blocks_new_entry(self):
+        candidate = {"pattern": 95, "entry_score": 99, "ratio": 3.0, "change": 1.0}
+        missing_market = advise(candidate, {
+            "spread_pct": 0.1, "market_change_pct": 0.5,
+            "market_regime": "데이터부족",
+            "multi_timeframe": {"bias": "상승 우세"},
+        })
+        missing_btc = advise(candidate, {
+            "spread_pct": 0.1, "market_change_pct": 0.5,
+            "market_regime": "정상",
+            "multi_timeframe": {"bias": "데이터 부족"},
+        })
+        self.assertEqual(missing_market.action, "WAIT")
+        self.assertEqual(missing_btc.action, "WAIT")
+
     def test_high_risk_market_blocks_new_entry(self):
         opinion = advise(
             {"pattern": 82, "entry_score": 91, "ratio": 2.4, "change": 2.0},
