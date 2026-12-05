@@ -103,6 +103,28 @@ class PerformanceAnalysisTests(unittest.TestCase):
 
 
 
+    def test_post_stop_reentry_stats_measure_next_completed_same_market_lifecycle(self):
+        state = {
+            'starting_equity': 1_000_000,
+            'closed_trades': [
+                {'market': 'KRW-BTC', 'strategy': '매집', 'trade_id': 'btc-1', 'pnl': -200, 'reason': '손절', 'opened_at': '2026-12-01T09:00:00+00:00', 'closed_at': '2026-12-01T10:00:00+00:00'},
+                {'market': 'KRW-BTC', 'strategy': '매집', 'trade_id': 'btc-2', 'pnl': 350, 'reason': '목표', 'opened_at': '2026-12-01T10:30:00+00:00', 'closed_at': '2026-12-01T11:30:00+00:00'},
+                {'market': 'KRW-ETH', 'strategy': '매집', 'trade_id': 'eth-1', 'pnl': -100, 'reason': '손절', 'opened_at': '2026-12-01T09:00:00+00:00', 'closed_at': '2026-12-01T10:00:00+00:00'},
+                {'market': 'KRW-ETH', 'strategy': '매집', 'trade_id': 'eth-2', 'pnl': -50, 'reason': '손절', 'opened_at': '2026-12-01T10:15:00+00:00', 'closed_at': '2026-12-01T11:00:00+00:00'},
+                {'market': 'KRW-XRP', 'strategy': '매집', 'trade_id': 'xrp-1', 'pnl': -70, 'reason': '손절', 'closed_at': '2026-12-01T10:00:00+00:00'},
+                {'market': 'KRW-XRP', 'strategy': '매집', 'trade_id': 'xrp-2', 'pnl': 90, 'reason': '목표', 'opened_at': '2026-12-01T10:30:00+00:00', 'closed_at': '2026-12-01T11:00:00+00:00'},
+            ],
+            'equity_snapshots': [],
+        }
+        metrics = calculate_metrics(state, equity_now=1_000_020)
+        row = metrics['post_stop_reentries']
+        self.assertEqual(row['count'], 2)
+        self.assertEqual(row['wins'], 1)
+        self.assertEqual(row['pnl'], 300)
+        self.assertEqual(row['average_pnl'], 150)
+        self.assertEqual(row['win_rate_pct'], 50)
+        self.assertIn('재진입 2회', format_metrics(metrics))
+
     def test_market_lifecycle_stats_group_partial_exits(self):
         state = {
             "starting_equity": 1_000_000,
