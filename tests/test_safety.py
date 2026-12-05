@@ -125,6 +125,28 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(advisor.call_count, 3)
         self.assertTrue(all(item.get("opinion") is opinion for item in candidates))
 
+
+    def test_open_position_unrealized_loss_counts_toward_daily_limit(self):
+        state = main.empty_state()
+        state["cash"] = 800000
+        state["positions"] = {
+            "KRW-OLD": {"entry": 100, "quantity": 1000, "cost_remaining": 100000}
+        }
+        ticker_by_market = {"KRW-OLD": {"trade_price": 60}}
+        daily_pnl = main.daily_pnl_including_open_positions(state, ticker_by_market)
+        self.assertLessEqual(daily_pnl, -30000)
+
+        candidate = {"market": "KRW-BTC", "price": 100, "stop": 98, "target1": 103,
+                     "target2": 106, "ratio": 2.2, "change": 1.2,
+                     "pattern": 90, "entry_score": 95, "category": "강한 매집 후보"}
+        groups = {"강한 매집 후보": [candidate], "초기 매집 의심 후보": [],
+                  "거래량 급증 후보": []}
+        buy = Opinion("BUY", 90, ["테스트"], [])
+        with patch.object(main, "advise", return_value=buy):
+            opened = main.open_paper_positions(state, groups, ticker_by_market)
+        self.assertEqual(opened, [])
+        self.assertNotIn("KRW-BTC", state["positions"])
+
     def test_advisor_returns_valid_action(self):
         c = {"pattern": 80, "entry_score": 90, "ratio": 2.2, "change": 1.2}
         self.assertIn(advise(c).action, ("BUY", "WAIT", "REJECT"))
