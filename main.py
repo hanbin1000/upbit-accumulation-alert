@@ -5,7 +5,7 @@ import requests
 from datetime import datetime, timezone, timedelta
 
 from ai_advisor import advise, format_opinion
-from risk_gate import approve_entry
+from risk_gate import approve_entry, RiskLimits
 from execution import PaperBroker
 
 # Upbit accumulation scanner v2
@@ -21,8 +21,14 @@ STARTING_CASH = 1_000_000
 MAX_POSITIONS = 5
 POSITION_BUDGET = 200_000
 MAX_NEW_TRADES_PER_SCAN = 2
-ENTRY_SCORE_MIN = 70
-PATTERN_SCORE_MIN = 50
+ENTRY_SCORE_MIN = 80
+PATTERN_SCORE_MIN = 60
+RISK_LIMITS = RiskLimits(
+    max_positions=MAX_POSITIONS,
+    max_position_krw=POSITION_BUDGET,
+    min_entry_score=ENTRY_SCORE_MIN,
+    min_pattern_score=PATTERN_SCORE_MIN,
+)
 COOLDOWN_HOURS = 1
 SCAN_LIMIT = 30
 MIN_TURNOVER = 1_000_000_000
@@ -330,7 +336,9 @@ def open_paper_positions(state, groups):
             except (KeyError, TypeError, ValueError):
                 continue
 
-        gate = approve_entry(item, state["cash"], state["positions"], daily_pnl)
+        gate = approve_entry(
+            item, state["cash"], state["positions"], daily_pnl, limits=RISK_LIMITS
+        )
         if not gate["approved"]:
             print(f"RISK_REJECT {market}: {', '.join(gate['reasons'])}")
             continue
