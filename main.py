@@ -6,6 +6,7 @@ from datetime import datetime, timezone, timedelta
 
 from ai_advisor import advise, format_opinion
 from risk_gate import approve_entry
+from execution import PaperBroker
 
 # Upbit accumulation scanner v2
 # Paper trading only: this program NEVER places real orders.
@@ -28,6 +29,7 @@ MIN_TURNOVER = 1_000_000_000
 
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "Upbit-Paper-Scanner/2.0"})
+PAPER_BROKER = PaperBroker(fee_rate=0.0005, slippage_rate=0.001)
 
 
 def now_utc():
@@ -166,7 +168,8 @@ def score_candidate(volume_ratio, close_position, change_pct, turnover, bullish)
 
 def record_close(state, market, position, price, reason):
     quantity = position["quantity"]
-    proceeds = quantity * price
+    fill = PAPER_BROKER.sell(market, price, quantity)
+    proceeds = fill["received"]
     cost = position["cost_remaining"]
     pnl = proceeds - cost
     state["cash"] += proceeds
@@ -205,7 +208,8 @@ def manage_positions(state, ticker_by_market):
 
         if not position["target1_done"] and price >= position["target1"]:
             sell_qty = position["quantity"] * 0.5
-            proceeds = sell_qty * price
+            fill = PAPER_BROKER.sell(market, price, sell_qty)
+            proceeds = fill["received"]
             cost = position["cost_remaining"] * 0.5
             state["cash"] += proceeds
             partial_pnl = proceeds - cost
@@ -344,10 +348,13 @@ def open_paper_positions(state, groups):
             break
 
         entry = item["price"]
+        fill = PAPER_BROKER.buy(market, entry, budget)
         position = {
-            "entry": entry,
-            "quantity": budget / entry,
+            "entry": fill["fill_price"],
+            "requested_entry": entry,
+            "quantity": fill["quantity"],
             "cost_remaining": budget,
+            "entry_fee": fill["fee"],
             "stop": entry * 0.98,
             "target1": entry * 1.03,
             "target2": entry * 1.06,
@@ -409,8 +416,9 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market):
     equity = state["cash"]
     for market, position in state["positions"].items():
         current = ticker_by_market.get(market, {}).get("trade_price", position["entry"])
-        unrealized += position["quantity"] * current - position["cost_remaining"]
-        equity += position["quantity"] * current
+        estimated_exit = PAPER_BROKER.sell(market, current, position["quantity"])["received"]
+        unrealized += estimated_exit - position["cost_remaining"]
+        equity += estimated_exit
 
     lines.extend([
         "【가상계좌 현황】",
@@ -421,7 +429,7 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market):
         f"총 평가금액: {equity:,.0f}원",
         "",
         "※ 규칙 기반 모의매매이며 실제 매수·매도 주문은 하지 않습니다.",
-        "※ 수수료와 슬리피지는 반영하지 않은 연습용 결과입니다.",
+        "※ 가정 비용 반영: 매수·매도 수수료 0.05%, 체결 슬리피지 0.10% (실제 거래소 조건과 다를 수 있음).",
     ])
     return "\n".join(lines)
 
