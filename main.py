@@ -4,7 +4,7 @@ import time
 import requests
 from datetime import datetime, timezone, timedelta
 
-from ai_advisor import advise, format_opinion, classify_market_regime, analyze_multi_timeframe_trend
+from ai_advisor import advise, format_opinion, classify_market_regime, analyze_multi_timeframe_trend, calculate_dynamic_risk_profile
 from risk_gate import approve_entry, RiskLimits
 from execution import PaperBroker
 from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning
@@ -403,7 +403,7 @@ def daily_pnl_including_open_positions(state, ticker_by_market=None):
     return daily_pnl
 
 
-def open_paper_positions(state, groups, ticker_by_market=None, market_context_by_market=None):
+def open_paper_positions(state, groups, ticker_by_market=None, market_context_by_market=None, dynamic_risk_profile=None):
     opened = []
     candidates = groups["강한 매집 후보"] + groups["초기 매집 의심 후보"]
     candidates.sort(key=lambda x: (x["entry_score"], x["pattern"]), reverse=True)
@@ -411,6 +411,7 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
 
     # Evaluate every candidate first, using measured market trend and spread.
     market_context_by_market = market_context_by_market or {}
+    dynamic_risk_profile = dynamic_risk_profile or {"level": "자료부족", "multiplier": 0.70, "reason": "위험 프로필 미전달"}
     history_metrics = calculate_metrics(state)
     for item in candidates:
         item["reentry_warning"] = post_stop_reentry_warning(history_metrics, item["market"])
@@ -453,7 +454,9 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
             except (ValueError, TypeError):
                 pass
 
-        budget = min(POSITION_BUDGET, gate["budget"])
+        base_budget = min(POSITION_BUDGET, gate["budget"])
+        multiplier = min(1.0, max(0.0, float(dynamic_risk_profile.get("multiplier", 0.70))))
+        budget = int((base_budget * multiplier) // 1000) * 1000
         if budget < 5000:
             break
 
@@ -477,6 +480,8 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
             "pattern": item["pattern"],
             "entry_score": item["entry_score"],
             "strategy": item.get("category", "기존 기록/미분류"),
+            "risk_profile": dynamic_risk_profile.get("level", "자료부족"),
+            "risk_multiplier": multiplier,
         }
         state["cash"] -= budget
         state["positions"][market] = position
@@ -485,7 +490,7 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
     return opened
 
 
-def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_regime=None):
+def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_regime=None, dynamic_risk_profile=None):
     now_text = datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST")
     lines = [
         "🔎 업비트 3단계 매집 검색 · 가상매매",
@@ -508,6 +513,7 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
         "※ 완성된 캔들만 사용하며, 추세 정보는 참고 경고입니다.",
         "",
     ])
+    risk_profile = dynamic_risk_profile or {"level": "자료부족", "multiplier": 0.70, "reason": "프로필 자료 없음"}
     btc_text = "확인 불가" if regime.get("btc_change_pct") is None else f"{regime['btc_change_pct']:+.2f}%"
     lines.extend([
         f"【시장 전체 위험도: {regime.get('level', '데이터부족')}】",
@@ -515,6 +521,9 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_
         f"비트코인 24시간 등락: {btc_text}",
         f"판단: {regime.get('reason', '자료 부족')}",
         "※ 시장 위험도는 참고 경고이며, 이 기능만으로 매수 신호를 차단하지 않습니다.",
+        f"【동적 가상매수 예산: {risk_profile['level']} · {risk_profile['multiplier'] * 100:.0f}%】",
+        f"적용 근거: {risk_profile['reason']}",
+        "※ 기존 1종목 한도 20만원을 넘지 않으며, 위험도에 따라 가상 진입 예산만 축소합니다.",
         "",
     ])
 
@@ -664,6 +673,8 @@ def main():
     ticker_by_market = {item["market"]: item for item in tickers}
     market_regime = classify_market_regime(tickers)
     market_regime["multi_timeframe"] = fetch_btc_multi_timeframe_trend()
+    dynamic_risk_profile = calculate_dynamic_risk_profile(market_regime, market_regime["multi_timeframe"])
+    print(f"DYNAMIC_RISK: {dynamic_risk_profile}")
     print(
         f"BTC_MTF: {market_regime['multi_timeframe']['bias']} "
         f"alignment={market_regime['multi_timeframe']['alignment']} "
@@ -712,7 +723,7 @@ def main():
     market_context_by_market = fetch_market_context(groups, tickers, market_regime)
     for context in market_context_by_market.values():
         context["multi_timeframe"] = market_regime["multi_timeframe"]
-    opened = open_paper_positions(state, groups, ticker_by_market, market_context_by_market)
+    opened = open_paper_positions(state, groups, ticker_by_market, market_context_by_market, dynamic_risk_profile)
     for item in groups["거래량 급증 후보"]:
         item["market_context"] = market_context_by_market.get(
             item["market"], {"market_change_pct": -99.0, "spread_pct": 99.0}
@@ -723,7 +734,7 @@ def main():
     # Persist trading state before attempting Telegram delivery.
     save_state(state)
 
-    message = build_message(groups, opened, trade_alerts, state, ticker_by_market, market_regime)
+    message = build_message(groups, opened, trade_alerts, state, ticker_by_market, market_regime, dynamic_risk_profile)
     # Weekly/monthly reports are added to the durable outbox only when a
     # completed reporting period changes; period markers prevent repeats.
     periodic_reports = collect_periodic_reports(state, datetime.now(KST))
