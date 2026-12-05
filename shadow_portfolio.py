@@ -9,6 +9,8 @@ def _new_account(starting_cash):
         "positions": {},
         "closed_trades": [],
         "equity_snapshots": [{"timestamp": "initial", "equity": float(starting_cash)}],
+        "peak_equity": float(starting_cash),
+        "max_drawdown_pct": 0.0,
         "entries_opened": 0,
         "entries_skipped": 0,
         "seeded_primary_trade_ids": [],
@@ -42,6 +44,21 @@ def ensure_shadow_accounts(state, starting_cash=1_000_000):
                 "timestamp": "comparison-start",
                 "equity": float(account["starting_cash"]),
             })
+        snapshot_values = [
+            float(row["equity"])
+            for row in account["equity_snapshots"]
+            if isinstance(row, dict) and "equity" in row
+        ]
+        observed_peak = max(snapshot_values, default=float(account["starting_cash"]))
+        account.setdefault("peak_equity", observed_peak)
+        if "max_drawdown_pct" not in account:
+            running_peak = 0.0
+            observed_mdd = 0.0
+            for value in snapshot_values:
+                running_peak = max(running_peak, value)
+                if running_peak > 0:
+                    observed_mdd = max(observed_mdd, (running_peak - value) / running_peak * 100)
+            account["max_drawdown_pct"] = round(observed_mdd, 6)
     return accounts
 
 
@@ -219,7 +236,13 @@ def record_shadow_snapshots(state, ticker_by_market, broker):
     now = datetime.now(timezone.utc).isoformat()
     for account in accounts.values():
         mark = _account_mark(account, ticker_by_market, broker)
-        account["equity_snapshots"].append({"timestamp": now, "equity": round(mark["equity"], 2)})
+        equity = round(mark["equity"], 2)
+        peak = max(float(account.get("peak_equity", 0.0) or 0.0), equity)
+        prior_mdd = float(account.get("max_drawdown_pct", 0.0) or 0.0)
+        drawdown = (peak - equity) / peak * 100 if peak > 0 else 0.0
+        account["peak_equity"] = round(peak, 2)
+        account["max_drawdown_pct"] = round(max(prior_mdd, drawdown), 6)
+        account["equity_snapshots"].append({"timestamp": now, "equity": equity})
         account["equity_snapshots"] = account["equity_snapshots"][-2000:]
 
 
@@ -233,13 +256,15 @@ def shadow_account_summary(state, ticker_by_market, broker):
             lifecycles.setdefault(key, 0.0)
             lifecycles[key] += float(trade.get("pnl", 0))
         mark = _account_mark(account, ticker_by_market, broker)
-        peak = 0.0
-        mdd = 0.0
+        peak = float(account.get("peak_equity", 0.0) or 0.0)
+        mdd = float(account.get("max_drawdown_pct", 0.0) or 0.0)
         for snap in account["equity_snapshots"]:
             equity = float(snap["equity"])
             peak = max(peak, equity)
             if peak > 0:
                 mdd = max(mdd, (peak - equity) / peak * 100)
+        if peak > 0:
+            mdd = max(mdd, (peak - mark["equity"]) / peak * 100)
         realized = sum(lifecycles.values())
         lifecycle_pnls = list(lifecycles.values())
         winning_pnls = [pnl for pnl in lifecycle_pnls if pnl > 0]
