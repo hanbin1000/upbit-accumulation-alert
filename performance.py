@@ -144,6 +144,16 @@ def calculate_metrics(state, equity_now=None):
         if peak and peak > 0:
             max_drawdown = max(max_drawdown, (peak - value) / peak * 100)
 
+    # Snapshots are intentionally bounded. Preserve the all-time observed
+    # peak and drawdown separately so trimming old rows cannot erase risk history.
+    stored_peak = float(state.get("peak_equity", 0.0) or 0.0)
+    if equity_now is not None and stored_peak > 0:
+        max_drawdown = max(
+            max_drawdown,
+            max(0.0, (stored_peak - float(equity_now)) / stored_peak * 100),
+        )
+    max_drawdown = max(max_drawdown, float(state.get("max_drawdown_pct", 0.0) or 0.0))
+
     starting = float(state.get("starting_equity", 1_000_000))
     current_equity = float(equity_now if equity_now is not None else (values[-1] if values else starting))
     return {
@@ -219,9 +229,22 @@ def compare_dynamic_vs_fixed_budget(state, starting_equity=None):
 
 def record_equity_snapshot(state, mark, timestamp, max_points=2000):
     snapshots = state.setdefault("equity_snapshots", [])
+    equity = round(float(mark["equity"]), 2)
+    prior_peak = float(state.get("peak_equity", 0.0) or 0.0)
+    if prior_peak <= 0:
+        prior_peak = max(
+            (float(row["equity"]) for row in snapshots
+             if isinstance(row, dict) and "equity" in row),
+            default=equity,
+        )
+    peak = max(prior_peak, equity)
+    prior_mdd = float(state.get("max_drawdown_pct", 0.0) or 0.0)
+    drawdown = (peak - equity) / peak * 100 if peak > 0 else 0.0
+    state["peak_equity"] = round(peak, 2)
+    state["max_drawdown_pct"] = round(max(prior_mdd, drawdown), 6)
     snapshots.append({
         "timestamp": timestamp,
-        "equity": round(float(mark["equity"]), 2),
+        "equity": equity,
         "unrealized_pnl": round(float(mark["unrealized_pnl"]), 2),
     })
     state["equity_snapshots"] = snapshots[-max_points:]
