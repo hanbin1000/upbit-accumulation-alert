@@ -224,16 +224,28 @@ def shadow_account_summary(state, ticker_by_market, broker):
             if peak > 0:
                 mdd = max(mdd, (peak - equity) / peak * 100)
         realized = sum(lifecycles.values())
+        lifecycle_pnls = list(lifecycles.values())
+        winning_pnls = [pnl for pnl in lifecycle_pnls if pnl > 0]
+        losing_pnls = [pnl for pnl in lifecycle_pnls if pnl < 0]
+        gross_profit = sum(winning_pnls)
+        gross_loss = abs(sum(losing_pnls))
+        profit_factor = gross_profit / gross_loss if gross_loss else (None if not gross_profit else 0.0)
         summary[name] = {
             "cash": float(account["cash"]),
             "equity": mark["equity"],
             "unrealized_pnl": mark["unrealized_pnl"],
             "realized_pnl": realized,
             "closed_lifecycles": len(lifecycles),
+            "wins": len(winning_pnls),
+            "losses": len(losing_pnls),
             "win_rate_pct": (
-                sum(1 for pnl in lifecycles.values() if pnl > 0) / len(lifecycles) * 100
-                if lifecycles else 0.0
+                len(winning_pnls) / len(lifecycles) * 100 if lifecycles else 0.0
             ),
+            "gross_profit": gross_profit,
+            "gross_loss": gross_loss,
+            "average_win": gross_profit / len(winning_pnls) if winning_pnls else 0.0,
+            "average_loss": gross_loss / len(losing_pnls) if losing_pnls else 0.0,
+            "profit_factor": profit_factor,
             "return_pct": (
                 (mark["equity"] / account["starting_cash"] - 1) * 100
                 if account["starting_cash"] else 0.0
@@ -255,6 +267,9 @@ def format_shadow_comparison(state, ticker_by_market, broker):
         f"동적 예산: 평가자산 {dynamic['equity']:,.0f}원 · 수익률 {dynamic['return_pct']:+.2f}% · 실현손익 {dynamic['realized_pnl']:+,.0f}원",
         f"고정 20만원: 평가자산 {fixed['equity']:,.0f}원 · 수익률 {fixed['return_pct']:+.2f}% · 실현손익 {fixed['realized_pnl']:+,.0f}원",
         f"포지션 승률(동적/고정): {dynamic['win_rate_pct']:.1f}% / {fixed['win_rate_pct']:.1f}%",
+        f"수익 팩터(동적/고정): {dynamic['profit_factor'] if dynamic['profit_factor'] is not None else '표본 없음'} / {fixed['profit_factor'] if fixed['profit_factor'] is not None else '표본 없음'}",
+        f"평균 이익/손실(동적): {dynamic['average_win']:+,.0f}원 / -{dynamic['average_loss']:,.0f}원",
+        f"평균 이익/손실(고정): {fixed['average_win']:+,.0f}원 / -{fixed['average_loss']:,.0f}원",
         f"관측 MDD(동적/고정): {dynamic['max_drawdown_pct']:.2f}% / {fixed['max_drawdown_pct']:.2f}%",
         f"청산 완료 포지션(동적/고정): {dynamic['closed_lifecycles']}회 / {fixed['closed_lifecycles']}회",
         f"현재 보유 종목(동적/고정): {dynamic['open_positions']}개 / {fixed['open_positions']}개",
