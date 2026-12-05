@@ -77,6 +77,11 @@
       "timestamp": "2026-12-05T21:23:09.356484+09:00",
       "equity": 1000559.31,
       "unrealized_pnl": 559.31
+    },
+    {
+      "timestamp": "2026-12-05T21:25:49.655339+09:00",
+      "equity": 999835.27,
+      "unrealized_pnl": -164.73
     }
   ],
   "daily_pnl_date": "2026-12-05",
@@ -85,5 +90,35 @@
   "report_periods": {
     "week_start": "2026-11-30",
     "month": "2026-12"
+  },
+  "shadow_accounts": {
+    "dynamic": {
+      "cash": 1000000.0,
+      "starting_cash": 1000000.0,
+      "positions": {},
+      "closed_trades": [],
+      "equity_snapshots": [
+        {
+          "timestamp": "2026-12-05T12:25:49.655362+00:00",
+          "equity": 1000000.0
+        }
+      ],
+      "entries_opened": 0,
+      "entries_skipped": 0
+    },
+    "fixed": {
+      "cash": 1000000.0,
+      "starting_cash": 1000000.0,
+      "positions": {},
+      "closed_trades": [],
+      "equity_snapshots": [
+        {
+          "timestamp": "2026-12-05T12:25:49.655362+00:00",
+          "equity": 1000000.0
+        }
+      ],
+      "entries_opened": 0,
+      "entries_skipped": 0
+    }
   }
 }
