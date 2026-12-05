@@ -4,7 +4,7 @@ import time
 import requests
 from datetime import datetime, timezone, timedelta
 
-from ai_advisor import advise, format_opinion
+from ai_advisor import advise, format_opinion, classify_market_regime
 from risk_gate import approve_entry, RiskLimits
 from execution import PaperBroker
 from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning
@@ -485,7 +485,7 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
     return opened
 
 
-def build_message(groups, opened, trade_alerts, state, ticker_by_market):
+def build_message(groups, opened, trade_alerts, state, ticker_by_market, market_regime=None):
     now_text = datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST")
     lines = [
         "🔎 업비트 3단계 매집 검색 · 가상매매",
@@ -493,6 +493,16 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market):
         f"검색 제외: 스테이블코인 {len(EXCLUDED_MARKETS)}종",
         "",
     ]
+    regime = market_regime or {"level": "데이터부족", "reason": "시장 위험도 자료 없음"}
+    btc_text = "확인 불가" if regime.get("btc_change_pct") is None else f"{regime['btc_change_pct']:+.2f}%"
+    lines.extend([
+        f"【시장 전체 위험도: {regime.get('level', '데이터부족')}】",
+        f"상위 거래대금 평균: {regime.get('average_change_pct', 0):+.2f}% · 하락 종목 비중: {regime.get('negative_ratio_pct', 0):.1f}%",
+        f"비트코인 24시간 등락: {btc_text}",
+        f"판단: {regime.get('reason', '자료 부족')}",
+        "※ 시장 위험도는 참고 경고이며, 이 기능만으로 매수 신호를 차단하지 않습니다.",
+        "",
+    ])
 
     for category in ("강한 매집 후보", "초기 매집 의심 후보", "거래량 급증 후보"):
         lines.append(f"【{category}】")
@@ -577,12 +587,13 @@ def calculate_spread_pct(orderbook):
     return (ask - bid) / midpoint * 100
 
 
-def fetch_market_context(groups, tickers):
+def fetch_market_context(groups, tickers, market_regime=None):
     candidates = (
         groups["강한 매집 후보"] + groups["초기 매집 의심 후보"]
         + groups["거래량 급증 후보"]
     )
     contexts = {}
+    market_regime = market_regime or classify_market_regime(tickers)
     markets = list(dict.fromkeys(item["market"] for item in candidates))
     if not markets:
         return contexts
@@ -604,9 +615,9 @@ def fetch_market_context(groups, tickers):
         market = item["market"]
         try:
             spread = calculate_spread_pct(book_by_market[market])
-            contexts[market] = {"market_change_pct": market_change, "spread_pct": spread}
+            contexts[market] = {"market_change_pct": market_change, "spread_pct": spread, "market_regime": market_regime.get("level", "데이터부족")}
         except (KeyError, TypeError, ValueError) as exc:
-            contexts[market] = {"market_change_pct": market_change, "spread_pct": 99.0}
+            contexts[market] = {"market_change_pct": market_change, "spread_pct": 99.0, "market_regime": market_regime.get("level", "데이터부족")}
             print(f"SPREAD_UNAVAILABLE {market}: {exc}")
     return contexts
 
@@ -623,6 +634,13 @@ def main():
         tickers.extend(api("/ticker", {"markets": ",".join(krw_markets[offset:offset + 100])}))
 
     ticker_by_market = {item["market"]: item for item in tickers}
+    market_regime = classify_market_regime(tickers)
+    print(
+        f"MARKET_REGIME: {market_regime['level']} "
+        f"avg={market_regime['average_change_pct']:+.2f}% "
+        f"negative={market_regime['negative_ratio_pct']:.1f}% "
+        f"reason={market_regime['reason']}"
+    )
     trade_alerts = manage_positions(state, ticker_by_market)
 
     ranked = sorted(tickers, key=lambda x: x["acc_trade_price_24h"], reverse=True)
@@ -657,7 +675,7 @@ def main():
     for items in groups.values():
         items.sort(key=lambda x: (x["pattern"], x["entry_score"]), reverse=True)
 
-    market_context_by_market = fetch_market_context(groups, tickers)
+    market_context_by_market = fetch_market_context(groups, tickers, market_regime)
     opened = open_paper_positions(state, groups, ticker_by_market, market_context_by_market)
     for item in groups["거래량 급증 후보"]:
         item["market_context"] = market_context_by_market.get(
@@ -669,7 +687,7 @@ def main():
     # Persist trading state before attempting Telegram delivery.
     save_state(state)
 
-    message = build_message(groups, opened, trade_alerts, state, ticker_by_market)
+    message = build_message(groups, opened, trade_alerts, state, ticker_by_market, market_regime)
     # Weekly/monthly reports are added to the durable outbox only when a
     # completed reporting period changes; period markers prevent repeats.
     periodic_reports = collect_periodic_reports(state, datetime.now(KST))
