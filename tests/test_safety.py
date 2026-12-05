@@ -91,6 +91,28 @@ class SafetyTests(unittest.TestCase):
         self.assertAlmostEqual(position["stop"], position["entry"] * 0.98)
         self.assertAlmostEqual(position["target1"], position["entry"] * 1.03)
 
+    def test_all_candidates_receive_advisor_opinion_when_account_is_full(self):
+        state = main.empty_state()
+        state["positions"] = {
+            f"KRW-TEST{i}": {"entry": 1, "quantity": 1, "cost_remaining": 1}
+            for i in range(main.MAX_POSITIONS)
+        }
+        candidates = [
+            {"market": f"KRW-COIN{i}", "entry_score": 95 - i, "pattern": 90 - i}
+            for i in range(3)
+        ]
+        groups = {
+            "강한 매집 후보": candidates,
+            "초기 매집 의심 후보": [],
+            "거래량 급증 후보": [],
+        }
+        opinion = Opinion("WAIT", 60, [], ["계좌 보유 한도"])
+        with patch.object(main, "advise", return_value=opinion) as advisor:
+            opened = main.open_paper_positions(state, groups)
+        self.assertEqual(opened, [])
+        self.assertEqual(advisor.call_count, 3)
+        self.assertTrue(all(item.get("opinion") is opinion for item in candidates))
+
     def test_advisor_returns_valid_action(self):
         c = {"pattern": 80, "entry_score": 90, "ratio": 2.2, "change": 1.2}
         self.assertIn(advise(c).action, ("BUY", "WAIT", "REJECT"))
