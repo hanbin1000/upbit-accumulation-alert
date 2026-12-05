@@ -105,6 +105,9 @@ def advise(candidate, market_context=None):
         # In a broad selloff or fully aligned BTC downtrend, do not open
         # fresh positions merely because an individual coin scores well.
         action = "WAIT"
+    elif market_regime == "데이터부족" or mtf_bias == "데이터 부족":
+        # Missing market-wide or BTC trend evidence is not a neutral signal.
+        action = "WAIT"
     elif pattern >= 70 and entry >= 80 and volume >= 1.7 and change <= 5 and market_change >= -2 and spread_pct <= 0.5:
         action = "BUY"
     else:
