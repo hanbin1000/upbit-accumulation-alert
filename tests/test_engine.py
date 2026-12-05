@@ -4,6 +4,7 @@ from ai_advisor import advise, classify_market_regime, analyze_multi_timeframe_t
 from execution import PaperBroker, UpbitLiveBroker
 from performance import calculate_metrics, mark_to_market
 from risk_gate import RiskLimits, approve_entry
+from shadow_portfolio import create_shadow_accounts, seed_shadow_accounts_from_primary
 
 
 class AdvisorTests(unittest.TestCase):
@@ -249,6 +250,59 @@ class PerformanceTests(unittest.TestCase):
         mark = mark_to_market(state, {"KRW-BTC": {"trade_price": 210_000}}, broker)
         self.assertLess(mark["position_value"], 210_000)
         self.assertGreater(mark["equity"], 800_000)
+
+
+class ShadowPortfolioTests(unittest.TestCase):
+    def test_primary_position_is_seeded_once_into_both_shadow_accounts(self):
+        state = {
+            "cash": 800_000,
+            "positions": {
+                "KRW-BTC": {
+                    "entry": 100_000, "quantity": 2.0, "cost_remaining": 200_000,
+                    "entry_fee": 100, "stop": 98_000, "target1": 103_000,
+                    "target2": 106_000, "target1_done": False,
+                    "opened_at": "2026-12-05T00:00:00+00:00", "trade_id": "btc-trade-1",
+                }
+            },
+            "shadow_accounts": create_shadow_accounts(1_000_000),
+        }
+        first = seed_shadow_accounts_from_primary(state)
+        self.assertEqual(len(first), 2)
+        for account in state["shadow_accounts"].values():
+            self.assertEqual(account["cash"], 800_000)
+            self.assertIn("KRW-BTC", account["positions"])
+            self.assertEqual(account["seeded_primary_trade_ids"], ["btc-trade-1"])
+
+        # Simulate the dynamic shadow account exiting before the primary account.
+        state["shadow_accounts"]["dynamic"]["positions"].pop("KRW-BTC")
+        dynamic_cash = state["shadow_accounts"]["dynamic"]["cash"]
+        second = seed_shadow_accounts_from_primary(state)
+        self.assertEqual(second, [])
+        self.assertNotIn("KRW-BTC", state["shadow_accounts"]["dynamic"]["positions"])
+        self.assertEqual(state["shadow_accounts"]["dynamic"]["cash"], dynamic_cash)
+
+    def test_legacy_shadow_position_is_marked_without_double_debit(self):
+        state = {
+            "cash": 800_000,
+            "positions": {
+                "KRW-ETH": {
+                    "entry": 50_000, "quantity": 4.0, "cost_remaining": 200_000,
+                    "trade_id": "eth-trade-1",
+                }
+            },
+            "shadow_accounts": create_shadow_accounts(1_000_000),
+        }
+        for account in state["shadow_accounts"].values():
+            account["positions"]["KRW-ETH"] = {
+                "entry": 50_000, "quantity": 4.0, "cost_remaining": 200_000,
+                "trade_id": "eth-trade-1",
+            }
+            account["cash"] = 800_000
+        seeded = seed_shadow_accounts_from_primary(state)
+        self.assertEqual(seeded, [])
+        for account in state["shadow_accounts"].values():
+            self.assertEqual(account["cash"], 800_000)
+            self.assertEqual(account["seeded_primary_trade_ids"], ["eth-trade-1"])
 
 
 if __name__ == "__main__":
