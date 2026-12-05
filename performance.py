@@ -1,0 +1,106 @@
+"""Paper-account performance metrics; all values are estimates after simulated costs."""
+from collections import defaultdict
+
+
+def mark_to_market(state, ticker_by_market, broker):
+    cash = float(state.get("cash", 0))
+    unrealized = 0.0
+    position_value = 0.0
+    for market, position in state.get("positions", {}).items():
+        ticker = ticker_by_market.get(market, {})
+        price = float(ticker.get("trade_price", position.get("entry", 0)))
+        if price <= 0:
+            continue
+        proceeds = broker.sell(market, price, float(position["quantity"]))["received"]
+        position_value += proceeds
+        unrealized += proceeds - float(position["cost_remaining"])
+    return {
+        "cash": cash,
+        "position_value": position_value,
+        "equity": cash + position_value,
+        "unrealized_pnl": unrealized,
+    }
+
+
+def calculate_metrics(state, equity_now=None):
+    """Closed-trade stats use recorded exit legs; partial exits count as exit legs."""
+    trades = state.get("closed_trades", [])
+    pnls = [float(t.get("pnl", 0)) for t in trades if isinstance(t, dict)]
+    wins = [p for p in pnls if p > 0]
+    losses = [p for p in pnls if p < 0]
+    gross_profit = sum(wins)
+    gross_loss = abs(sum(losses))
+    profit_factor = gross_profit / gross_loss if gross_loss else (None if not gross_profit else 0.0)
+
+    by_market = defaultdict(lambda: {"count": 0, "wins": 0, "pnl": 0.0})
+    for trade in trades:
+        if not isinstance(trade, dict):
+            continue
+        market = trade.get("market", "UNKNOWN")
+        pnl = float(trade.get("pnl", 0))
+        row = by_market[market]
+        row["count"] += 1
+        row["wins"] += int(pnl > 0)
+        row["pnl"] += pnl
+
+    snapshots = state.get("equity_snapshots", [])
+    values = [float(s["equity"]) for s in snapshots if isinstance(s, dict) and "equity" in s]
+    if equity_now is not None:
+        values.append(float(equity_now))
+    peak = None
+    max_drawdown = 0.0
+    for value in values:
+        peak = value if peak is None else max(peak, value)
+        if peak and peak > 0:
+            max_drawdown = max(max_drawdown, (peak - value) / peak * 100)
+
+    starting = float(state.get("starting_equity", 1_000_000))
+    current_equity = float(equity_now if equity_now is not None else (values[-1] if values else starting))
+    return {
+        "closed_exit_legs": len(pnls),
+        "wins": len(wins),
+        "losses": len(losses),
+        "win_rate_pct": (len(wins) / len(pnls) * 100) if pnls else 0.0,
+        "gross_profit": gross_profit,
+        "gross_loss": gross_loss,
+        "net_realized": sum(pnls),
+        "average_win": gross_profit / len(wins) if wins else 0.0,
+        "average_loss": -gross_loss / len(losses) if losses else 0.0,
+        "profit_factor": profit_factor,
+        "max_drawdown_pct": max_drawdown,
+        "equity": current_equity,
+        "total_return_pct": ((current_equity / starting) - 1) * 100 if starting else 0.0,
+        "by_market": dict(by_market),
+    }
+
+
+def record_equity_snapshot(state, mark, timestamp, max_points=2000):
+    snapshots = state.setdefault("equity_snapshots", [])
+    snapshots.append({
+        "timestamp": timestamp,
+        "equity": round(float(mark["equity"]), 2),
+        "unrealized_pnl": round(float(mark["unrealized_pnl"]), 2),
+    })
+    state["equity_snapshots"] = snapshots[-max_points:]
+
+
+def format_metrics(metrics):
+    factor = metrics["profit_factor"]
+    factor_text = "산출 전" if factor is None else ("손실 없음" if factor == 0 and metrics["gross_profit"] > 0 else f"{factor:.2f}")
+    lines = [
+        "【가상매매 성과 분석】",
+        f"청산 기록(부분매도 포함): {metrics['closed_exit_legs']}건",
+        f"승률: {metrics['win_rate_pct']:.1f}% ({metrics['wins']}승/{metrics['losses']}패)",
+        f"실현 손익 합계: {metrics['net_realized']:+,.0f}원",
+        f"평균 이익/손실: {metrics['average_win']:+,.0f}원 / {metrics['average_loss']:+,.0f}원",
+        f"수익 팩터: {factor_text}",
+        f"총 평가자산: {metrics['equity']:,.0f}원",
+        f"누적 수익률: {metrics['total_return_pct']:+.2f}%",
+        f"관측 구간 최대 낙폭(MDD): {metrics['max_drawdown_pct']:.2f}%",
+    ]
+    if metrics["by_market"]:
+        leaders = sorted(metrics["by_market"].items(), key=lambda item: item[1]["pnl"], reverse=True)[:3]
+        lines.append("종목별 실현 손익 상위: " + ", ".join(f"{m} {v['pnl']:+,.0f}원" for m, v in leaders))
+    lines.append("※ 승률·수익 팩터는 부분매도도 별도 청산 기록으로 계산합니다.")
+    lines.append("※ MDD는 기록이 쌓인 시점부터의 관측값이며 과거 구간은 복원하지 않습니다.")
+    return "\n".join(lines)
