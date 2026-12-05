@@ -466,6 +466,7 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market):
     lines = [
         "🔎 업비트 3단계 매집 검색 · 가상매매",
         now_text,
+        f"검색 제외: 스테이블코인 {len(EXCLUDED_MARKETS)}종",
         "",
     ]
 
