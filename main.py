@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 from ai_advisor import advise, format_opinion
 from risk_gate import approve_entry, RiskLimits
 from execution import PaperBroker
-from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics
+from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning
 from periodic_reports import collect_periodic_reports
 
 # Upbit accumulation scanner v2
@@ -411,7 +411,12 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
 
     # Evaluate every candidate first, using measured market trend and spread.
     market_context_by_market = market_context_by_market or {}
+    history_metrics = calculate_metrics(state)
     for item in candidates:
+        item["reentry_warning"] = post_stop_reentry_warning(history_metrics, item["market"])
+        if item["reentry_warning"]:
+            print("REENTRY_CAUTION:", item["reentry_warning"])
+
         item["market_context"] = market_context_by_market.get(
             item["market"], {"market_change_pct": -99.0, "spread_pct": 99.0}
         )
@@ -509,6 +514,7 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market):
                 f"시장 평균 변화: {item.get('market_context', {}).get('market_change_pct', 0):.2f}%",
                 f"호가 스프레드: {item.get('market_context', {}).get('spread_pct', 99):.3f}%",
                 format_opinion(item["opinion"]) if item.get("opinion") else "무료 로컬 분석 의견: WAIT (아직 평가 전)",
+                item.get("reentry_warning") or "",
                 "",
             ])
 
