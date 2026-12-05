@@ -13,7 +13,7 @@
 - Paper fills assume a 0.05% fee and 0.10% slippage per fill. These are simulation assumptions, not a statement of the user's exact Upbit fee tier.
 - Equity and unrealized PnL use estimated net liquidation proceeds. Partial exits are grouped into position lifecycles for strategy review.
 - Drawdown tracking starts with an initial-equity snapshot for new accounts. Older accounts without snapshots receive a clearly labeled book-value migration baseline; earlier drawdowns are not reconstructed. The all-time observed peak and maximum drawdown are persisted separately, so rotating the 2,000-row snapshot window does not erase the drawdown statistic.
-- The latest completed CI run passed all 58 tests in both safety and paper-engine workflows, including scanner-to-Telegram outbox integration tests: [Safety tests](https://github.com/hanbin1000/upbit-accumulation-alert/actions/runs/47515074658) · [Paper engine tests](https://github.com/hanbin1000/upbit-accumulation-alert/actions/runs/47515074681).
+- CI runs the safety suite and the complete paper-engine test suite on code changes. Check the repository Actions page for the latest run and exact test count; older run counts are not presented as current results.
 - Telegram notifications are placed in a durable outbox before delivery. Successfully delivered items are removed and persisted; failed items remain queued for the next run. Delivery is at-least-once, so a network timeout after Telegram accepts a message can cause a duplicate. The queue is capped at 50 messages.
 - `execution.py` keeps live trading hard-locked. `UpbitLiveBroker` always raises; environment variables cannot unlock it.
 
