@@ -487,6 +487,15 @@ def daily_pnl_including_open_positions(state, ticker_by_market=None):
 
     if "daily_start_equity" in state and ticker_by_market is not None:
         mark = mark_to_market(state, ticker_by_market, PAPER_BROKER)
+        # An unpriced holding makes today's portfolio loss unknowable. Block
+        # new entries via the risk gate's non-finite-input fail-closed path.
+        if mark.get("unpriced_markets"):
+            print(
+                "RISK_DATA_UNAVAILABLE: 미평가 보유 종목 "
+                + ", ".join(mark["unpriced_markets"])
+                + " — 신규 진입 차단"
+            )
+            return float("-inf")
         return round(mark["equity"] - float(state["daily_start_equity"]), 2)
     return float(state.get("daily_realized_pnl", 0.0))
 
