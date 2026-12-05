@@ -1,6 +1,6 @@
 import unittest
 
-from ai_advisor import advise
+from ai_advisor import advise, classify_market_regime
 from execution import PaperBroker, UpbitLiveBroker
 from performance import calculate_metrics, mark_to_market
 from risk_gate import RiskLimits, approve_entry
@@ -20,6 +20,47 @@ class AdvisorTests(unittest.TestCase):
             {"spread_pct": 1.2, "market_change_pct": 1.0},
         )
         self.assertEqual(opinion.action, "REJECT")
+
+
+    def test_market_regime_detects_broad_selloff(self):
+        tickers = [
+            {"market": f"KRW-COIN{i}", "signed_change_rate": -0.025, "acc_trade_price_24h": 10_000_000_000 - i}
+            for i in range(5)
+        ]
+        tickers.append({"market": "KRW-BTC", "signed_change_rate": -0.03, "acc_trade_price_24h": 20_000_000_000})
+        regime = classify_market_regime(tickers)
+        self.assertEqual(regime["level"], "고위험")
+        self.assertGreaterEqual(regime["negative_ratio_pct"], 80)
+
+    def test_market_regime_marks_mixed_market_as_caution(self):
+        changes = [-0.015, -0.012, -0.005, 0.01, 0.015]
+        tickers = [
+            {"market": f"KRW-COIN{i}", "signed_change_rate": change, "acc_trade_price_24h": 10_000_000_000 - i}
+            for i, change in enumerate(changes)
+        ]
+        regime = classify_market_regime(tickers)
+        self.assertEqual(regime["level"], "주의")
+
+    def test_market_regime_is_normal_when_breadth_is_positive(self):
+        tickers = [
+            {"market": f"KRW-COIN{i}", "signed_change_rate": 0.01, "acc_trade_price_24h": 10_000_000_000 - i}
+            for i in range(6)
+        ]
+        self.assertEqual(classify_market_regime(tickers)["level"], "정상")
+
+    def test_market_regime_fails_safe_when_sample_is_too_small(self):
+        tickers = [
+            {"market": "KRW-BTC", "signed_change_rate": 0.01, "acc_trade_price_24h": 10_000_000_000}
+        ]
+        self.assertEqual(classify_market_regime(tickers)["level"], "데이터부족")
+
+    def test_market_risk_warning_does_not_itself_change_buy_action(self):
+        opinion = advise(
+            {"pattern": 82, "entry_score": 91, "ratio": 2.4, "change": 2.0},
+            {"spread_pct": 0.12, "market_change_pct": 0.5, "market_regime": "고위험"},
+        )
+        self.assertEqual(opinion.action, "BUY")
+        self.assertTrue(any("고위험" in warning for warning in opinion.warnings))
 
 
 class RiskGateTests(unittest.TestCase):
