@@ -249,15 +249,34 @@ def record_shadow_snapshots(state, ticker_by_market, broker):
         account["equity_snapshots"] = account["equity_snapshots"][-2000:]
 
 
+def _lifecycle_key(record, fallback_index=0):
+    trade_id = record.get("trade_id")
+    if trade_id:
+        return str(trade_id)
+    market = record.get("market", "unknown")
+    opened_at = record.get("opened_at") or f"legacy-index-{fallback_index}"
+    return f"legacy:{market}:{opened_at}"
+
+
 def shadow_account_summary(state, ticker_by_market, broker):
     accounts = ensure_shadow_accounts(state)
     summary = {}
     for name, account in accounts.items():
+        open_lifecycle_keys = {
+            _lifecycle_key(position)
+            for position in account["positions"].values()
+        }
         lifecycles = {}
-        for trade in account["closed_trades"]:
-            key = trade.get("trade_id") or f"legacy-{len(lifecycles)}"
+        for index, trade in enumerate(account["closed_trades"]):
+            key = _lifecycle_key(trade, index)
             lifecycles.setdefault(key, 0.0)
             lifecycles[key] += float(trade.get("pnl", 0))
+        # Partial exits do not count toward the sample threshold until the
+        # remaining position is fully closed.
+        completed_lifecycles = {
+            key: pnl for key, pnl in lifecycles.items()
+            if key not in open_lifecycle_keys
+        }
         mark = _account_mark(account, ticker_by_market, broker)
         peak = float(account.get("peak_equity", 0.0) or 0.0)
         mdd = float(account.get("max_drawdown_pct", 0.0) or 0.0)
@@ -269,7 +288,7 @@ def shadow_account_summary(state, ticker_by_market, broker):
         if peak > 0:
             mdd = max(mdd, (peak - mark["equity"]) / peak * 100)
         realized = sum(lifecycles.values())
-        lifecycle_pnls = list(lifecycles.values())
+        lifecycle_pnls = list(completed_lifecycles.values())
         winning_pnls = [pnl for pnl in lifecycle_pnls if pnl > 0]
         losing_pnls = [pnl for pnl in lifecycle_pnls if pnl < 0]
         gross_profit = sum(winning_pnls)
@@ -280,11 +299,11 @@ def shadow_account_summary(state, ticker_by_market, broker):
             "equity": mark["equity"],
             "unrealized_pnl": mark["unrealized_pnl"],
             "realized_pnl": realized,
-            "closed_lifecycles": len(lifecycles),
+            "closed_lifecycles": len(completed_lifecycles),
             "wins": len(winning_pnls),
             "losses": len(losing_pnls),
             "win_rate_pct": (
-                len(winning_pnls) / len(lifecycles) * 100 if lifecycles else 0.0
+                len(winning_pnls) / len(completed_lifecycles) * 100 if completed_lifecycles else 0.0
             ),
             "gross_profit": gross_profit,
             "gross_loss": gross_loss,
