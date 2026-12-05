@@ -125,6 +125,15 @@ class PerformanceAnalysisTests(unittest.TestCase):
         self.assertEqual(row['win_rate_pct'], 50)
         self.assertIn('재진입 2회', format_metrics(metrics))
 
+    def test_weak_post_stop_reentry_history_creates_warning_without_blocking_signal(self):
+        from performance import post_stop_reentry_warning
+        metrics = {"post_stop_reentries_by_market": {"KRW-BTC": {"count": 3, "wins": 0, "pnl": -450, "average_pnl": -150, "win_rate_pct": 0}}}
+        warning = post_stop_reentry_warning(metrics, "KRW-BTC")
+        self.assertIn("재검토 권고", warning)
+        self.assertIsNone(post_stop_reentry_warning(metrics, "KRW-ETH"))
+        small_sample = {"post_stop_reentries_by_market": {"KRW-BTC": {"count": 2, "wins": 0, "pnl": -200, "average_pnl": -100, "win_rate_pct": 0}}}
+        self.assertIsNone(post_stop_reentry_warning(small_sample, "KRW-BTC"))
+
     def test_market_lifecycle_stats_group_partial_exits(self):
         state = {
             "starting_equity": 1_000_000,
