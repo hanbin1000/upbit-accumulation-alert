@@ -112,12 +112,28 @@ def send(message):
         print("TELEGRAM_SENT message_id=" + str(result.get("result", {}).get("message_id")))
 
 
+def flush_pending_notifications(state):
+    """Send the durable outbox in order; failed messages remain for the next run."""
+    pending = state.setdefault("pending_notifications", [])
+    while pending:
+        item = pending[0]
+        if not isinstance(item, dict) or not isinstance(item.get("message"), str):
+            raise RuntimeError("알림 대기열 형식 오류: 기록을 보호하기 위해 전송 중단")
+        # Delivery is at-least-once: a network timeout after Telegram accepts a
+        # message can cause that message to be sent again on the next run.
+        send(item["message"])
+        pending.pop(0)
+        save_state(state)
+    print("OUTBOX_FLUSHED: 대기 중인 텔레그램 알림 전송 완료")
+
+
 def empty_state():
     return {
         "cash": STARTING_CASH,
         "positions": {},
         "closed_trades": [],
         "cooldowns": {},
+        "pending_notifications": [],
         "realized_pnl": 0.0,
         "daily_pnl_date": datetime.now(KST).date().isoformat(),
         "daily_realized_pnl": 0.0,
@@ -168,6 +184,8 @@ def load_state():
             state["daily_realized_pnl"] = round(migrated_daily_pnl, 2)
         if not isinstance(state["positions"], dict):
             raise ValueError("positions 형식 오류")
+        if not isinstance(state["pending_notifications"], list):
+            raise ValueError("pending_notifications 형식 오류")
         print(
             f"STATE: 기존 기록 불러오기 성공 / 현금 {state['cash']:,.0f}원"
             f" / 보유 {len(state['positions'])}종목"
@@ -641,10 +659,21 @@ def main():
         item["opinion"] = advise(item, item["market_context"])
     mark = mark_to_market(state, ticker_by_market, PAPER_BROKER)
     record_equity_snapshot(state, mark, datetime.now(KST).isoformat())
+    # Persist trading state before attempting Telegram delivery.
     save_state(state)
 
     message = build_message(groups, opened, trade_alerts, state, ticker_by_market)
-    send(message)
+    state["pending_notifications"].append({
+        "id": datetime.now(KST).isoformat(),
+        "message": message,
+    })
+    # Bound disk usage if Telegram is unavailable for an extended period.
+    if len(state["pending_notifications"]) > 50:
+        dropped = len(state["pending_notifications"]) - 50
+        state["pending_notifications"] = state["pending_notifications"][-50:]
+        print(f"OUTBOX_WARNING: 오래된 알림 {dropped}건을 대기열 한도로 제거")
+    save_state(state)
+    flush_pending_notifications(state)
 
     elapsed = time.monotonic() - started
     print(
