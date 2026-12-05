@@ -1,0 +1,78 @@
+import unittest
+
+from execution import PaperBroker
+from shadow_portfolio import (
+    create_shadow_accounts, ensure_shadow_accounts, mirror_shadow_entries,
+    manage_shadow_accounts, record_shadow_snapshots, shadow_account_summary,
+)
+
+
+class ShadowPortfolioTests(unittest.TestCase):
+    def setUp(self):
+        self.broker = PaperBroker(fee_rate=0.0005, slippage_rate=0.001)
+        self.state = {"shadow_accounts": create_shadow_accounts(1_000_000)}
+
+    def source_position(self):
+        return {
+            "requested_entry": 100_000,
+            "entry": 100_100,
+            "initial_budget": 100_000,
+            "base_budget": 200_000,
+            "opened_at": "2026-12-05T12:00:00+00:00",
+            "trade_id": "KRW-BTC|shadow-test",
+            "risk_multiplier": 0.5,
+        }
+
+    def test_mirror_opens_separate_dynamic_and_fixed_budgets(self):
+        mirrored = mirror_shadow_entries(
+            self.state, [("KRW-BTC", self.source_position())], self.broker
+        )
+        accounts = self.state["shadow_accounts"]
+        self.assertEqual({row[0] for row in mirrored}, {"dynamic", "fixed"})
+        self.assertEqual(accounts["dynamic"]["positions"]["KRW-BTC"]["cost_remaining"], 100_000)
+        self.assertEqual(accounts["fixed"]["positions"]["KRW-BTC"]["cost_remaining"], 200_000)
+        self.assertEqual(accounts["dynamic"]["cash"], 900_000)
+        self.assertEqual(accounts["fixed"]["cash"], 800_000)
+
+    def test_each_shadow_account_manages_its_own_stop_and_records_pnl(self):
+        mirror_shadow_entries(self.state, [("KRW-BTC", self.source_position())], self.broker)
+        alerts = manage_shadow_accounts(
+            self.state, {"KRW-BTC": {"trade_price": 97_000}}, self.broker
+        )
+        self.assertEqual(len(alerts), 2)
+        for name in ("dynamic", "fixed"):
+            account = self.state["shadow_accounts"][name]
+            self.assertNotIn("KRW-BTC", account["positions"])
+            self.assertEqual(len(account["closed_trades"]), 1)
+            self.assertEqual(account["closed_trades"][0]["reason"], "손절")
+
+    def test_partial_target_and_final_target_are_grouped_as_one_lifecycle(self):
+        mirror_shadow_entries(self.state, [("KRW-BTC", self.source_position())], self.broker)
+        manage_shadow_accounts(
+            self.state, {"KRW-BTC": {"trade_price": 104_000}}, self.broker
+        )
+        for name in ("dynamic", "fixed"):
+            account = self.state["shadow_accounts"][name]
+            self.assertTrue(account["positions"]["KRW-BTC"]["target1_done"])
+            self.assertEqual(len(account["closed_trades"]), 1)
+        manage_shadow_accounts(
+            self.state, {"KRW-BTC": {"trade_price": 107_000}}, self.broker
+        )
+        summary = shadow_account_summary(
+            self.state, {"KRW-BTC": {"trade_price": 107_000}}, self.broker
+        )
+        self.assertEqual(summary["dynamic"]["closed_lifecycles"], 1)
+        self.assertEqual(summary["fixed"]["closed_lifecycles"], 1)
+        self.assertEqual(summary["dynamic"]["open_positions"], 0)
+        self.assertEqual(summary["fixed"]["open_positions"], 0)
+
+    def test_snapshots_and_summary_track_independent_equity(self):
+        mirror_shadow_entries(self.state, [("KRW-BTC", self.source_position())], self.broker)
+        record_shadow_snapshots(
+            self.state, {"KRW-BTC": {"trade_price": 101_000}}, self.broker
+        )
+        summary = shadow_account_summary(
+            self.state, {"KRW-BTC": {"trade_price": 101_000}}, self.broker
+        )
+        self.assertEqual(len(self.state["shadow_accounts"]["dynamic"]["equity_snapshots"]), 1)
+        self.assertGreater(summary["fixed"]["equity"], summary["dynamic"]["equity"])
