@@ -158,6 +158,15 @@ class RiskGateTests(unittest.TestCase):
         self.assertFalse(result["approved"])
         self.assertIn("시장 코드 데이터 오류", result["reasons"])
 
+    def test_stablecoin_markets_are_blocked_by_shared_risk_gate(self):
+        for market in ("KRW-USDT", "KRW-USDC", "KRW-RLUSD", "KRW-DAI"):
+            with self.subTest(market=market):
+                candidate = {"market": market, "entry_score": 99, "pattern": 99}
+                result = approve_entry(candidate, 1_000_000, {}, 0)
+                self.assertFalse(result["approved"])
+                self.assertEqual(result["budget"], 0)
+                self.assertIn("전략 제외 시장: 스테이블코인", result["reasons"])
+
     def test_malformed_positions_fail_closed(self):
         candidate = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
         result = approve_entry(candidate, 1_000_000, [], 0)
