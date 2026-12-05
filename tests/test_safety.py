@@ -1,4 +1,7 @@
 import unittest
+from unittest.mock import patch
+import main
+from ai_advisor import Opinion
 from ai_advisor import advise
 from execution import PaperBroker, UpbitLiveBroker, execution_mode
 from risk_gate import approve_entry
@@ -38,6 +41,41 @@ class SafetyTests(unittest.TestCase):
         buy=broker.buy("KRW-BTC",100,10000)
         sell=broker.sell("KRW-BTC",100,buy["quantity"])
         self.assertLess(sell["received"],buy["spent"])
+
+
+    def test_risk_gate_caps_position_budget(self):
+        c={"market":"KRW-BTC","entry_score":95,"pattern":90}
+        result=approve_entry(c,125000,{},0)
+        self.assertTrue(result["approved"])
+        self.assertEqual(result["budget"],125000)
+
+    def test_advisor_wait_prevents_paper_buy(self):
+        state=main.empty_state()
+        candidate={"market":"KRW-BTC","price":100,"stop":98,"target1":103,
+                    "target2":106,"ratio":2.2,"change":1.2,
+                    "pattern":90,"entry_score":95,"category":"강한 매집 후보"}
+        groups={"강한 매집 후보":[candidate],"초기 매집 의심 후보":[],
+                "거래량 급증 후보":[]}
+        wait=Opinion("WAIT",55,[],["확신 부족"])
+        with patch.object(main,"advise",return_value=wait):
+            opened=main.open_paper_positions(state,groups)
+        self.assertEqual(opened,[])
+        self.assertEqual(state["positions"],{})
+
+    def test_paper_buy_risk_levels_use_slippage_adjusted_fill(self):
+        state=main.empty_state()
+        candidate={"market":"KRW-BTC","price":100,"stop":98,"target1":103,
+                    "target2":106,"ratio":2.2,"change":1.2,
+                    "pattern":90,"entry_score":95,"category":"강한 매집 후보"}
+        groups={"강한 매집 후보":[candidate],"초기 매집 의심 후보":[],
+                "거래량 급증 후보":[]}
+        buy=Opinion("BUY",90,["테스트"],[])
+        with patch.object(main,"advise",return_value=buy):
+            opened=main.open_paper_positions(state,groups)
+        self.assertEqual(len(opened),1)
+        position=state["positions"]["KRW-BTC"]
+        self.assertAlmostEqual(position["stop"],position["entry"]*0.98)
+        self.assertAlmostEqual(position["target1"],position["entry"]*1.03)
 
     def test_advisor_returns_valid_action(self):
         c={"pattern":80,"entry_score":90,"ratio":2.2,"change":1.2}
