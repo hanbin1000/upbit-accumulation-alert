@@ -50,7 +50,18 @@ def calculate_metrics(state, equity_now=None):
         if closed_at >= row["last_closed_at"]:
             row["last_closed_at"] = closed_at
             row["final_reason"] = trade.get("reason") or "기록 없음"
-    lifecycle_rows = list(lifecycles.values())
+    open_lifecycle_ids = {
+        str(position.get("trade_id"))
+        for position in state.get("positions", {}).values()
+        if isinstance(position, dict) and position.get("trade_id")
+    }
+    # A position with one or more partial exit legs is still open. Exclude it
+    # from completed-lifecycle win rates and strategy reviews until its final
+    # remaining quantity has been closed.
+    lifecycle_rows = [
+        row for key, row in lifecycles.items()
+        if key not in open_lifecycle_ids
+    ]
     # Pair a stop-loss lifecycle with the next completed lifecycle in the same market.
     by_market_chronological = defaultdict(list)
     for lifecycle in lifecycle_rows:
