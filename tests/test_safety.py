@@ -6,6 +6,7 @@ from ai_advisor import advise
 from execution import PaperBroker, UpbitLiveBroker, execution_mode
 from risk_gate import approve_entry
 
+
 class SafetyTests(unittest.TestCase):
     def test_live_is_always_locked(self):
         self.assertEqual(execution_mode(), "PAPER")
@@ -13,73 +14,87 @@ class SafetyTests(unittest.TestCase):
             UpbitLiveBroker()
 
     def test_risk_gate_rejects_weak_signal(self):
-        c={"market":"KRW-BTC","entry_score":60,"pattern":50}
-        result=approve_entry(c, 500000, {}, 0)
+        c = {"market": "KRW-BTC", "entry_score": 60, "pattern": 50}
+        result = approve_entry(c, 500000, {}, 0)
         self.assertFalse(result["approved"])
         self.assertEqual(result["budget"], 0)
 
     def test_daily_loss_stops_new_entries(self):
-        c={"market":"KRW-BTC","entry_score":95,"pattern":90}
-        self.assertFalse(approve_entry(c,500000,{},-30000)["approved"])
+        c = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        self.assertFalse(approve_entry(c, 500000, {}, -30000)["approved"])
 
     def test_paper_fill_includes_costs(self):
-        fill=PaperBroker().buy("KRW-BTC",100,10000)
-        self.assertEqual(fill["mode"],"PAPER")
-        self.assertGreater(fill["fill_price"],100)
-        self.assertGreater(fill["fee"],0)
+        fill = PaperBroker().buy("KRW-BTC", 100, 10000)
+        self.assertEqual(fill["mode"], "PAPER")
+        self.assertGreater(fill["fill_price"], 100)
+        self.assertGreater(fill["fee"], 0)
+
+    def test_buy_quantity_and_fee_reconcile_to_budget(self):
+        broker = PaperBroker(fee_rate=0.0005, slippage_rate=0.001)
+        budget = 200000
+        fill = broker.buy("KRW-BTC", 100, budget)
+        self.assertAlmostEqual(fill["quantity"] * fill["fill_price"] + fill["fee"], budget, places=6)
+        self.assertEqual(fill["spent"], budget)
 
     def test_paper_sell_deducts_slippage_and_fee(self):
-        broker=PaperBroker(fee_rate=0.0005, slippage_rate=0.001)
-        fill=broker.sell("KRW-BTC",100,10)
-        self.assertEqual(fill["mode"],"PAPER")
-        self.assertLess(fill["fill_price"],100)
-        self.assertGreater(fill["fee"],0)
-        self.assertLess(fill["received"],1000)
+        broker = PaperBroker(fee_rate=0.0005, slippage_rate=0.001)
+        fill = broker.sell("KRW-BTC", 100, 10)
+        self.assertEqual(fill["mode"], "PAPER")
+        self.assertLess(fill["fill_price"], 100)
+        self.assertGreater(fill["fee"], 0)
+        self.assertAlmostEqual(fill["received"], fill["fill_price"] * 10 - fill["fee"])
+        self.assertLess(fill["received"], 1000)
 
     def test_round_trip_has_realistic_negative_cost(self):
-        broker=PaperBroker(fee_rate=0.0005, slippage_rate=0.001)
-        buy=broker.buy("KRW-BTC",100,10000)
-        sell=broker.sell("KRW-BTC",100,buy["quantity"])
-        self.assertLess(sell["received"],buy["spent"])
-
+        broker = PaperBroker(fee_rate=0.0005, slippage_rate=0.001)
+        buy = broker.buy("KRW-BTC", 100, 10000)
+        sell = broker.sell("KRW-BTC", 100, buy["quantity"])
+        self.assertLess(sell["received"], buy["spent"])
 
     def test_risk_gate_caps_position_budget(self):
-        c={"market":"KRW-BTC","entry_score":95,"pattern":90}
-        result=approve_entry(c,125000,{},0)
+        c = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        result = approve_entry(c, 125000, {}, 0)
         self.assertTrue(result["approved"])
-        self.assertEqual(result["budget"],125000)
+        self.assertEqual(result["budget"], 125000)
+
+    def test_risk_gate_rejects_cash_below_minimum_order(self):
+        c = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        result = approve_entry(c, 4999, {}, 0)
+        self.assertFalse(result["approved"])
+        self.assertEqual(result["budget"], 0)
 
     def test_advisor_wait_prevents_paper_buy(self):
-        state=main.empty_state()
-        candidate={"market":"KRW-BTC","price":100,"stop":98,"target1":103,
-                    "target2":106,"ratio":2.2,"change":1.2,
-                    "pattern":90,"entry_score":95,"category":"강한 매집 후보"}
-        groups={"강한 매집 후보":[candidate],"초기 매집 의심 후보":[],
-                "거래량 급증 후보":[]}
-        wait=Opinion("WAIT",55,[],["확신 부족"])
-        with patch.object(main,"advise",return_value=wait):
-            opened=main.open_paper_positions(state,groups)
-        self.assertEqual(opened,[])
-        self.assertEqual(state["positions"],{})
+        state = main.empty_state()
+        candidate = {"market": "KRW-BTC", "price": 100, "stop": 98, "target1": 103,
+                     "target2": 106, "ratio": 2.2, "change": 1.2,
+                     "pattern": 90, "entry_score": 95, "category": "강한 매집 후보"}
+        groups = {"강한 매집 후보": [candidate], "초기 매집 의심 후보": [],
+                  "거래량 급증 후보": []}
+        wait = Opinion("WAIT", 55, [], ["확신 부족"])
+        with patch.object(main, "advise", return_value=wait):
+            opened = main.open_paper_positions(state, groups)
+        self.assertEqual(opened, [])
+        self.assertEqual(state["positions"], {})
 
     def test_paper_buy_risk_levels_use_slippage_adjusted_fill(self):
-        state=main.empty_state()
-        candidate={"market":"KRW-BTC","price":100,"stop":98,"target1":103,
-                    "target2":106,"ratio":2.2,"change":1.2,
-                    "pattern":90,"entry_score":95,"category":"강한 매집 후보"}
-        groups={"강한 매집 후보":[candidate],"초기 매집 의심 후보":[],
-                "거래량 급증 후보":[]}
-        buy=Opinion("BUY",90,["테스트"],[])
-        with patch.object(main,"advise",return_value=buy):
-            opened=main.open_paper_positions(state,groups)
-        self.assertEqual(len(opened),1)
-        position=state["positions"]["KRW-BTC"]
-        self.assertAlmostEqual(position["stop"],position["entry"]*0.98)
-        self.assertAlmostEqual(position["target1"],position["entry"]*1.03)
+        state = main.empty_state()
+        candidate = {"market": "KRW-BTC", "price": 100, "stop": 98, "target1": 103,
+                     "target2": 106, "ratio": 2.2, "change": 1.2,
+                     "pattern": 90, "entry_score": 95, "category": "강한 매집 후보"}
+        groups = {"강한 매집 후보": [candidate], "초기 매집 의심 후보": [],
+                  "거래량 급증 후보": []}
+        buy = Opinion("BUY", 90, ["테스트"], [])
+        with patch.object(main, "advise", return_value=buy):
+            opened = main.open_paper_positions(state, groups)
+        self.assertEqual(len(opened), 1)
+        position = state["positions"]["KRW-BTC"]
+        self.assertAlmostEqual(position["stop"], position["entry"] * 0.98)
+        self.assertAlmostEqual(position["target1"], position["entry"] * 1.03)
 
     def test_advisor_returns_valid_action(self):
-        c={"pattern":80,"entry_score":90,"ratio":2.2,"change":1.2}
-        self.assertIn(advise(c).action,("BUY","WAIT","REJECT"))
+        c = {"pattern": 80, "entry_score": 90, "ratio": 2.2, "change": 1.2}
+        self.assertIn(advise(c).action, ("BUY", "WAIT", "REJECT"))
+
 
 if __name__ == "__main__":
     unittest.main()
