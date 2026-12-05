@@ -263,8 +263,8 @@ def shadow_account_summary(state, ticker_by_market, broker):
     summary = {}
     for name, account in accounts.items():
         open_lifecycle_keys = {
-            _lifecycle_key(position)
-            for position in account["positions"].values()
+            _lifecycle_key({**position, "market": market})
+            for market, position in account["positions"].items()
         }
         lifecycles = {}
         for index, trade in enumerate(account["closed_trades"]):
