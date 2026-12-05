@@ -141,7 +141,11 @@ def empty_state():
         "daily_realized_pnl": 0.0,
         "daily_start_equity": STARTING_CASH,
         "starting_equity": STARTING_CASH,
-        "equity_snapshots": [],
+        "equity_snapshots": [{
+            "timestamp": now_utc().isoformat(),
+            "equity": STARTING_CASH,
+            "unrealized_pnl": 0.0,
+        }],
         "shadow_accounts": create_shadow_accounts(STARTING_CASH),
     }
 
@@ -188,6 +192,21 @@ def load_state():
             state["daily_realized_pnl"] = round(migrated_daily_pnl, 2)
         if not isinstance(state["positions"], dict):
             raise ValueError("positions 형식 오류")
+        if not isinstance(state.get("equity_snapshots"), list):
+            raise ValueError("equity_snapshots 형식 오류")
+        if not state["equity_snapshots"]:
+            # Older accounts may have no drawdown history. Seed a transparent
+            # book-value baseline; future snapshots then measure drawdown from
+            # the migration point without pretending to reconstruct past marks.
+            book_value = float(state.get("cash", 0.0)) + sum(
+                float(position.get("cost_remaining", 0.0))
+                for position in state["positions"].values()
+            )
+            state["equity_snapshots"].append({
+                "timestamp": "migration-baseline",
+                "equity": round(book_value, 2),
+                "unrealized_pnl": 0.0,
+            })
         if not isinstance(state["pending_notifications"], list):
             raise ValueError("pending_notifications 형식 오류")
         print(
