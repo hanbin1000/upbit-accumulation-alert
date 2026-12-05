@@ -2,8 +2,8 @@
 
 ## Current status
 - V3 code is isolated on `design/always-on-ai-paper-live`; the legacy scanner remains separate.
-- The default-branch launcher `.github/workflows/scan-v3.yml` checks out this branch and requests a scan every five minutes (`*/5 * * * *`). GitHub may delay scheduled events; a real `schedule`-event run has not yet been confirmed.
-- The V3 scanner has successfully run from push-triggered Actions, persisted `paper_state_v3.json`, and delivered Telegram alerts.
+- The default-branch launcher `.github/workflows/scan-v3.yml` runs on a five-minute schedule and checks out the V3 development branch. A real `schedule` event was verified on 2026-12-05: workflow run 47541653790 completed successfully, including tests, scanner execution, and paper-state persistence. GitHub may delay scheduled events, so this is not a guarantee of exact five-minute timing.
+- The V3 scanner has successfully run from scheduled and push-triggered Actions, persisted `paper_state_v3.json`, and delivered Telegram alerts.
 - V3 owns a separate virtual account starting with 1,000,000 KRW. It does not reuse the legacy scanner's `paper_state.json`.
 - The current scan checks up to 30 high-turnover KRW markets and uses the latest fully closed 5-minute candle.
 - Fiat-pegged stablecoin markets are excluded from new accumulation entries and from the broad-market breadth proxy (USDT, USDC, RLUSD, PYUSD, USDG, EURC, JPYC, DAI, TUSD, FDUSD, USDE). Existing paper positions continue to be managed by their configured exit rules.
@@ -26,7 +26,7 @@ python -m unittest discover -s tests -v
 - No paid hosting or paid AI API is required by the current build.
 - GitHub Actions is a short-running scheduled job, not a guaranteed 24/7 server. Free-tier availability, queueing, and schedule timing are controlled by GitHub.
 - The legacy `.github/workflows/scan.yml` on the default branch is manual-only; scheduled scanning is handled by the V3 launcher, avoiding routine duplicate legacy/V3 Telegram alerts.
-- A push-triggered successful scan proves the code can run, but does not prove the five-minute schedule. Wait for a workflow run whose event is `schedule` before treating automatic scheduling as verified.
+- Scheduled execution has been observed, but ongoing reliability must be monitored over multiple days; a successful run does not guarantee every future schedule will execute on time.
 - The current RLUSD paper position was opened before the stablecoin exclusion was added. It remains a simulation position and is managed by the existing stop/target rules; no real funds or live order were used.
 - No real order execution is enabled. Any future live-trading discussion requires a separate safety review and the user's explicit authorization.
 - Keep exchange API keys and Telegram secrets out of source files, commits, and chat messages.
