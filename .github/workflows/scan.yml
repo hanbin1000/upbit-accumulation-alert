@@ -3,7 +3,7 @@ name: Upbit Accumulation Scanner
 on:
   workflow_dispatch:
   schedule:
-    - cron: "3-58/5 * * * *"
+    - cron: "1-59/5 * * * *"
 
 concurrency:
   group: upbit-paper-scanner
