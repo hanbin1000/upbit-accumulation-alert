@@ -383,10 +383,15 @@ def scan_market(coin):
 
 
 def daily_pnl_including_open_positions(state, ticker_by_market=None):
-    """Today's realized P&L ledger plus estimated liquidation P&L on open positions."""
+    """Return today's realized P&L only; open-position risk is handled by stop rules.
+
+    Open positions may have been carried over from prior Korean calendar days.
+    Their lifetime unrealized P&L must not be misclassified as today's loss.
+    The optional ticker argument remains for backward compatibility.
+    """
     today = datetime.now(KST).date().isoformat()
     if state.get("daily_pnl_date") != today:
-        # Legacy states are reconstructed once; newer states use the durable daily ledger.
+        # Reconstruct today's realized exits for legacy state files.
         migrated = 0.0
         for trade in state.get("closed_trades", []):
             try:
@@ -397,16 +402,7 @@ def daily_pnl_including_open_positions(state, ticker_by_market=None):
                 continue
         state["daily_pnl_date"] = today
         state["daily_realized_pnl"] = round(migrated, 2)
-    daily_pnl = float(state.get("daily_realized_pnl", 0.0))
-    ticker_by_market = ticker_by_market or {}
-    for market, position in state.get("positions", {}).items():
-        ticker = ticker_by_market.get(market, {})
-        current_price = ticker.get("trade_price", position.get("entry", 0))
-        if current_price <= 0:
-            continue
-        estimated_exit = PAPER_BROKER.sell(market, current_price, position["quantity"])["received"]
-        daily_pnl += estimated_exit - float(position["cost_remaining"])
-    return daily_pnl
+    return float(state.get("daily_realized_pnl", 0.0))
 
 
 def open_paper_positions(state, groups, ticker_by_market=None, market_context_by_market=None, dynamic_risk_profile=None):
