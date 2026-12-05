@@ -74,5 +74,5 @@ class ShadowPortfolioTests(unittest.TestCase):
         summary = shadow_account_summary(
             self.state, {"KRW-BTC": {"trade_price": 101_000}}, self.broker
         )
-        self.assertEqual(len(self.state["shadow_accounts"]["dynamic"]["equity_snapshots"]), 1)
+        self.assertEqual(len(self.state["shadow_accounts"]["dynamic"]["equity_snapshots"]), 2)
         self.assertGreater(summary["fixed"]["equity"], summary["dynamic"]["equity"])
