@@ -24,7 +24,7 @@ python -m unittest discover -s tests -v
 ## Free operation and limitations
 - No paid hosting or paid AI API is required by the current build.
 - GitHub Actions is a short-running scheduled job, not a guaranteed 24/7 server. Free-tier availability, queueing, and schedule timing are controlled by GitHub.
-- The legacy `.github/workflows/scan.yml` remains active on the default branch. Until separately disabled, the legacy and V3 scanners may send separate Telegram messages to the same chat; compare their message headings.
+- The legacy `.github/workflows/scan.yml` on the default branch is manual-only; scheduled scanning is handled by the V3 launcher, avoiding routine duplicate legacy/V3 Telegram alerts.
 - A push-triggered successful scan proves the code can run, but does not prove the five-minute schedule. Wait for a workflow run whose event is `schedule` before treating automatic scheduling as verified.
 - The current RLUSD paper position was opened before the stablecoin exclusion was added. It remains a simulation position and is managed by the existing stop/target rules; no real funds or live order were used.
 - No real order execution is enabled. Any future live-trading discussion requires a separate safety review and the user's explicit authorization.
