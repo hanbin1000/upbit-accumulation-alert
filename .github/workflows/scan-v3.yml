@@ -19,7 +19,7 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Checkout V3 development branch
         uses: actions/checkout@v4
@@ -35,6 +35,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Run V3 paper engine tests
+        run: python -m unittest discover -s tests -v
+
       - name: Run V3 paper scanner
         run: python main.py
         env:
@@ -42,10 +45,15 @@ jobs:
           CHAT_ID: ${{ secrets.CHAT_ID }}
 
       - name: Persist V3 paper trading state
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add paper_state_v3.json
+          if [ -f paper_state_v3.json ]; then
+            git add paper_state_v3.json
+          else
+            echo "No paper state file found; nothing to persist."
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "Update V3 virtual trading history"
             git push origin HEAD:design/always-on-ai-paper-live
