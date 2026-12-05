@@ -1,12 +1,30 @@
 import unittest
 
-from ai_advisor import advise, classify_market_regime, analyze_multi_timeframe_trend
+from ai_advisor import advise, classify_market_regime, analyze_multi_timeframe_trend, calculate_dynamic_risk_profile
 from execution import PaperBroker, UpbitLiveBroker
 from performance import calculate_metrics, mark_to_market
 from risk_gate import RiskLimits, approve_entry
 
 
 class AdvisorTests(unittest.TestCase):
+    def test_dynamic_risk_profile_scales_down_in_high_risk_market(self):
+        profile = calculate_dynamic_risk_profile({"level": "고위험"}, {"bias": "상승 우세"})
+        self.assertEqual(profile["level"], "방어")
+        self.assertEqual(profile["multiplier"], 0.50)
+
+    def test_dynamic_risk_profile_is_conservative_for_mixed_trend(self):
+        profile = calculate_dynamic_risk_profile({"level": "정상"}, {"bias": "중립·혼조"})
+        self.assertEqual(profile["multiplier"], 0.75)
+
+    def test_dynamic_risk_profile_never_increases_budget(self):
+        profile = calculate_dynamic_risk_profile({"level": "정상"}, {"bias": "상승 우세"})
+        self.assertLessEqual(profile["multiplier"], 1.0)
+        self.assertEqual(profile["multiplier"], 1.0)
+
+    def test_dynamic_risk_profile_reduces_budget_when_data_missing(self):
+        profile = calculate_dynamic_risk_profile({"level": "데이터부족"}, {"bias": "데이터 부족"})
+        self.assertEqual(profile["multiplier"], 0.70)
+
     def test_strong_candidate_can_be_buy(self):
         opinion = advise(
             {"pattern": 82, "entry_score": 91, "ratio": 2.4, "change": 2.0},
