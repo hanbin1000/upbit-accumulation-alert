@@ -343,16 +343,19 @@ def scan():
         if ticker:
             unrealized += p["quantity"] * ticker["trade_price"] - p["cost_remaining"]
 
+    equity_value = state["cash"]
+    for market, p in state["positions"].items():
+        current = ticker_by_market.get(market, {}).get("trade_price", p["entry"])
+        equity_value += p["quantity"] * current
+
     message += (
-        "【가상계좌 현황】\n"
-        f"가상 현금: {fmt(state['cash'])}원\n"
-        f"보유 종목: {len(state['positions'])}/{MAX_POSITIONS}\n"
-        f"실현 손익: {state['realized_pnl']:+,.0f}원\n"
-        f"미실현 손익: {unrealized:+,.0f}원\n"
-        f"총 평가금액: {state['cash'] + sum(p['cost_remaining'] + "
-        "p['quantity'] * (ticker_by_market.get(m, {}).get('trade_price', p['entry']) - p['entry']) "
-        "for m, p in state['positions'].items()):,.0f}원\n\n"
-        "※ 규칙 기반 모의매매이며 실제 매수·매도 주문은 하지 않습니다.\n"
+        "【가상계좌 현황】\\n"
+        f"가상 현금: {fmt(state['cash'])}원\\n"
+        f"보유 종목: {len(state['positions'])}/{MAX_POSITIONS}\\n"
+        f"실현 손익: {state['realized_pnl']:+,.0f}원\\n"
+        f"미실현 손익: {unrealized:+,.0f}원\\n"
+        f"총 평가금액: {equity_value:,.0f}원\\n\\n"
+        "※ 규칙 기반 모의매매이며 실제 매수·매도 주문은 하지 않습니다.\\n"
         "※ 수수료·슬리피지는 아직 반영하지 않은 연습용 결과입니다."
     )
 
