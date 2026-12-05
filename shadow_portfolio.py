@@ -319,9 +319,9 @@ def shadow_account_summary(state, ticker_by_market, broker):
             "entries_skipped": account["entries_skipped"],
             "open_positions": len(account["positions"]),
             "sample_minimum": MIN_COMPARISON_LIFECYCLES,
-            "sample_remaining": max(0, MIN_COMPARISON_LIFECYCLES - len(lifecycles)),
+            "sample_remaining": max(0, MIN_COMPARISON_LIFECYCLES - len(completed_lifecycles)),
             "sample_status": (
-                "최소 표본 충족" if len(lifecycles) >= MIN_COMPARISON_LIFECYCLES
+                "최소 표본 충족" if len(completed_lifecycles) >= MIN_COMPARISON_LIFECYCLES
                 else "표본 부족"
             ),
         }
