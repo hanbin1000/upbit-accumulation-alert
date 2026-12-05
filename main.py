@@ -208,7 +208,17 @@ def manage_positions(state, ticker_by_market):
             proceeds = sell_qty * price
             cost = position["cost_remaining"] * 0.5
             state["cash"] += proceeds
-            state["realized_pnl"] += proceeds - cost
+            partial_pnl = proceeds - cost
+            state["realized_pnl"] += partial_pnl
+            state["closed_trades"].append({
+                "market": market,
+                "entry": entry,
+                "exit": price,
+                "pnl": round(partial_pnl, 2),
+                "reason": "1차 목표 부분매도",
+                "closed_at": now_utc().isoformat(),
+            })
+            state["closed_trades"] = state["closed_trades"][-200:]
             position["quantity"] -= sell_qty
             position["cost_remaining"] -= cost
             position["target1_done"] = True
