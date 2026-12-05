@@ -7,6 +7,7 @@ from datetime import datetime, timezone, timedelta
 from ai_advisor import advise, format_opinion
 from risk_gate import approve_entry, RiskLimits
 from execution import PaperBroker
+from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics
 
 # Upbit accumulation scanner v2
 # Paper trading only: this program NEVER places real orders.
@@ -106,6 +107,8 @@ def empty_state():
         "closed_trades": [],
         "cooldowns": {},
         "realized_pnl": 0.0,
+        "starting_equity": STARTING_CASH,
+        "equity_snapshots": [],
     }
 
 
@@ -445,21 +448,18 @@ def build_message(groups, opened, trade_alerts, state, ticker_by_market):
     if trade_alerts:
         lines.extend(["【가상매매 청산 알림】", *trade_alerts, ""])
 
-    unrealized = 0.0
-    equity = state["cash"]
-    for market, position in state["positions"].items():
-        current = ticker_by_market.get(market, {}).get("trade_price", position["entry"])
-        estimated_exit = PAPER_BROKER.sell(market, current, position["quantity"])["received"]
-        unrealized += estimated_exit - position["cost_remaining"]
-        equity += estimated_exit
+    mark = mark_to_market(state, ticker_by_market, PAPER_BROKER)
+    metrics = calculate_metrics(state, mark["equity"])
 
     lines.extend([
         "【가상계좌 현황】",
         f"가상 현금: {fmt(state['cash'])}원",
         f"보유 종목: {len(state['positions'])}/{MAX_POSITIONS}",
         f"실현 손익: {state['realized_pnl']:+,.0f}원",
-        f"미실현 손익: {unrealized:+,.0f}원",
-        f"총 평가금액: {equity:,.0f}원",
+        f"미실현 손익: {mark['unrealized_pnl']:+,.0f}원",
+        f"총 평가금액: {mark['equity']:,.0f}원",
+        "",
+        format_metrics(metrics),
         "",
         "※ 규칙 기반 모의매매이며 실제 매수·매도 주문은 하지 않습니다.",
         "※ 가정 비용 반영: 매수·매도 수수료 0.05%, 체결 슬리피지 0.10% (실제 거래소 조건과 다를 수 있음).",
@@ -573,6 +573,8 @@ def main():
             item["market"], {"market_change_pct": -99.0, "spread_pct": 99.0}
         )
         item["opinion"] = advise(item, item["market_context"])
+    mark = mark_to_market(state, ticker_by_market, PAPER_BROKER)
+    record_equity_snapshot(state, mark, datetime.now(KST).isoformat())
     save_state(state)
 
     message = build_message(groups, opened, trade_alerts, state, ticker_by_market)
