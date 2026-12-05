@@ -175,6 +175,9 @@ def load_state():
         has_daily_ledger = (
             "daily_pnl_date" in state and "daily_realized_pnl" in state
         )
+        # Capture migration presence before defaults populate missing keys.
+        has_peak_equity = "peak_equity" in state
+        has_max_drawdown = "max_drawdown_pct" in state
         defaults = empty_state()
         for key, value in defaults.items():
             state.setdefault(key, value)
@@ -215,8 +218,9 @@ def load_state():
             if isinstance(row, dict) and "equity" in row
         ]
         observed_peak = max(snapshot_values, default=float(state.get("cash", 0.0)))
-        state.setdefault("peak_equity", observed_peak)
-        if "max_drawdown_pct" not in state:
+        if not has_peak_equity:
+            state["peak_equity"] = observed_peak
+        if not has_max_drawdown:
             running_peak = 0.0
             observed_mdd = 0.0
             for value in snapshot_values:
