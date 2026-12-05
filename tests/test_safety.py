@@ -303,5 +303,34 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(context["KRW-BTC"]["spread_pct"], 99.0)
 
 
+    def test_daily_loss_ledger_survives_rolling_exit_history_limit(self):
+        today = main.datetime.now(main.KST).date().isoformat()
+        state = {
+            "daily_pnl_date": today,
+            "daily_realized_pnl": -35000.0,
+            "closed_trades": [{"pnl": 0.0}] * 200,
+            "positions": {},
+        }
+        daily_pnl = main.daily_pnl_including_open_positions(state, {})
+        self.assertEqual(daily_pnl, -35000.0)
+        candidate = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        gate = approve_entry(candidate, 500000, {}, daily_pnl, limits=main.RISK_LIMITS)
+        self.assertFalse(gate["approved"])
+        self.assertIn("일일 손실 한도 도달", gate["reasons"])
+
+    def test_record_close_updates_durable_daily_realized_pnl(self):
+        state = main.empty_state()
+        position = {
+            "entry": 100, "quantity": 10, "cost_remaining": 1000,
+            "strategy": "강한 매집 후보",
+        }
+        main.record_close(state, "KRW-BTC", position, 90, "테스트 손절")
+        self.assertAlmostEqual(
+            state["daily_realized_pnl"],
+            state["closed_trades"][-1]["pnl"],
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()
