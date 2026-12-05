@@ -133,7 +133,7 @@ def analyze_multi_timeframe_trend(candles_by_interval):
     Input arrays use Upbit's newest-first order. Index 0 is the forming candle,
     so only closed candles are used. The result feeds the mandatory entry gate.
     """
-    windows = {"5m": 12, "1h": 24, "4h": 6}
+    windows = {"5m": 12, "1h": 6, "4h": 6}
     results = {}
     for interval, lookback in windows.items():
         candles = (candles_by_interval or {}).get(interval) or []
