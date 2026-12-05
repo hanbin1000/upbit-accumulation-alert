@@ -46,9 +46,12 @@ def classify_market_regime(tickers, sample_limit=10):
     negative_ratio = sum(row["change"] < 0 for row in sample) / len(sample) * 100
     btc = next((row["change"] for row in sample if row["market"] == "KRW-BTC"), None)
 
-    if average <= -3.0 or (negative_ratio >= 80 and average <= -1.2) or (btc is not None and btc <= -4.0):
+    if btc is not None and btc <= -4.0:
         level = "고위험"
-        reason = "시장 평균 급락 또는 하락 종목 쏠림이 강함"
+        reason = "비트코인 24시간 급락: 신규 진입 방어"
+    elif average <= -3.0 or (negative_ratio >= 80 and average <= -1.2):
+        level = "고위험"
+        reason = "원화시장 평균 급락 또는 하락 종목 쏠림이 강함"
     elif average <= -0.8 or negative_ratio >= 65 or (btc is not None and btc <= -2.0):
         level = "주의"
         reason = "시장 상승 탄력이 약하거나 하락 종목 비중이 높음"
