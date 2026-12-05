@@ -1,6 +1,6 @@
 import unittest
 
-from ai_advisor import advise, classify_market_regime
+from ai_advisor import advise, classify_market_regime, analyze_multi_timeframe_trend
 from execution import PaperBroker, UpbitLiveBroker
 from performance import calculate_metrics, mark_to_market
 from risk_gate import RiskLimits, approve_entry
@@ -61,6 +61,42 @@ class AdvisorTests(unittest.TestCase):
         )
         self.assertEqual(opinion.action, "BUY")
         self.assertTrue(any("고위험" in warning for warning in opinion.warnings))
+
+
+    def test_btc_multi_timeframe_detects_aligned_uptrend_using_closed_candles(self):
+        candles = {
+            "5m": [{"trade_price": 999}] + [{"trade_price": 112}] + [{"trade_price": 100}] * 12,
+            "1h": [{"trade_price": 999}] + [{"trade_price": 125}] + [{"trade_price": 100}] * 24,
+            "4h": [{"trade_price": 999}] + [{"trade_price": 108}] + [{"trade_price": 100}] * 6,
+        }
+        result = analyze_multi_timeframe_trend(candles)
+        self.assertEqual(result["alignment"], "상승 정렬")
+        self.assertEqual(result["bias"], "상승 우세")
+        self.assertAlmostEqual(result["intervals"]["5m"]["change_pct"], 12.0)
+
+    def test_btc_multi_timeframe_does_not_use_forming_candle(self):
+        candles = {
+            "5m": [{"trade_price": 500}] + [{"trade_price": 100}] * 13,
+            "1h": [{"trade_price": 500}] + [{"trade_price": 100}] * 25,
+            "4h": [{"trade_price": 500}] + [{"trade_price": 100}] * 7,
+        }
+        result = analyze_multi_timeframe_trend(candles)
+        self.assertEqual(result["bias"], "중립·혼조")
+        self.assertEqual(result["intervals"]["5m"]["change_pct"], 0.0)
+
+    def test_btc_multi_timeframe_marks_missing_interval_as_insufficient(self):
+        result = analyze_multi_timeframe_trend({"5m": [], "1h": [], "4h": []})
+        self.assertEqual(result["bias"], "데이터 부족")
+        self.assertEqual(result["alignment"], "판단 보류")
+
+    def test_btc_downtrend_adds_advisory_warning_without_direct_order(self):
+        opinion = advise(
+            {"pattern": 82, "entry_score": 91, "ratio": 2.4, "change": 2.0},
+            {"spread_pct": 0.12, "market_change_pct": 0.5,
+             "multi_timeframe": {"bias": "하락 우세"}},
+        )
+        self.assertTrue(any("모두 하락" in warning for warning in opinion.warnings))
+        self.assertEqual(opinion.action, "BUY")
 
 
 class RiskGateTests(unittest.TestCase):
