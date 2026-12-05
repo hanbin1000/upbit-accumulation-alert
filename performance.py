@@ -39,9 +39,27 @@ def calculate_metrics(state, equity_now=None):
             "strategy": trade.get("strategy") or "기존 기록/미분류",
             "pnl": 0.0,
             "opened_at": trade.get("opened_at"),
+            "last_closed_at": trade.get("closed_at") or "",
+            "final_reason": trade.get("reason") or "기록 없음",
         })
         row["pnl"] += float(trade.get("pnl", 0))
+        # Records are chronological in the normal ledger; retain the latest
+        # close reason so a partial target followed by a stop is classified
+        # by the actual final exit, not counted as two separate outcomes.
+        closed_at = trade.get("closed_at") or ""
+        if closed_at >= row["last_closed_at"]:
+            row["last_closed_at"] = closed_at
+            row["final_reason"] = trade.get("reason") or "기록 없음"
     lifecycle_rows = list(lifecycles.values())
+    by_final_exit_reason = defaultdict(lambda: {"count": 0, "wins": 0, "pnl": 0.0})
+    for lifecycle in lifecycle_rows:
+        reason_row = by_final_exit_reason[lifecycle["final_reason"]]
+        reason_row["count"] += 1
+        reason_row["wins"] += int(lifecycle["pnl"] > 0)
+        reason_row["pnl"] += lifecycle["pnl"]
+    for reason_row in by_final_exit_reason.values():
+        reason_row["win_rate_pct"] = reason_row["wins"] / reason_row["count"] * 100
+        reason_row["average_pnl"] = reason_row["pnl"] / reason_row["count"]
 
     def lifecycle_aggregate(field, fallback):
         grouped = defaultdict(lambda: {"count": 0, "wins": 0, "pnl": 0.0})
@@ -110,6 +128,7 @@ def calculate_metrics(state, equity_now=None):
         "lifecycle_losses": lifecycle_losses,
         "lifecycle_win_rate_pct": lifecycle_wins / len(lifecycle_pnls) * 100 if lifecycle_pnls else 0.0,
         "by_strategy_lifecycle": by_strategy_lifecycle,
+        "by_final_exit_reason": dict(by_final_exit_reason),
         "wins": len(wins),
         "losses": len(losses),
         "win_rate_pct": (len(wins) / len(pnls) * 100) if pnls else 0.0,
@@ -164,6 +183,10 @@ def format_metrics(metrics):
         for name, row in sorted(metrics["by_strategy_lifecycle"].items(), key=lambda item: item[1]["pnl"], reverse=True):
             lines.append(f"{name}: {row['count']}회 · 승률 {row['win_rate_pct']:.1f}% · 합산손익 {row['pnl']:+,.0f}원 · 평균 {row['average_pnl']:+,.0f}원 · {row['review']}")
     lines.append(f"포지션 종료 기준 표본: {metrics.get('closed_lifecycles', 0)}회")
+    if metrics.get("by_final_exit_reason"):
+        lines.append("【포지션 최종 청산 사유】")
+        for reason, row in sorted(metrics["by_final_exit_reason"].items(), key=lambda item: item[1]["count"], reverse=True):
+            lines.append(f"{reason}: {row['count']}회 · 합산손익 {row['pnl']:+,.0f}원 · 평균 {row['average_pnl']:+,.0f}원")
     lines.append("※ 청산 기록은 최근 최대 200건이며, 부분매도는 청산 기록 통계에서는 별도 건, 포지션 단위 통계에서는 trade_id로 합산합니다.")
     lines.append("※ 전략 검토 권고는 같은 포지션의 부분매도를 합산하고, 종료 표본 20회 이상이면서 평균 손익이 음수일 때만 표시합니다. 자동 전략 중단은 하지 않습니다.")
     lines.append("※ MDD는 최대 2,000개 관측 시점 기준이며 기능 도입 이전의 과거 낙폭은 복원하지 않습니다.")
