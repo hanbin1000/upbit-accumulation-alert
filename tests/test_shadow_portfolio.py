@@ -108,3 +108,13 @@ class ShadowPortfolioTests(unittest.TestCase):
         )
         self.assertEqual(len(self.state["shadow_accounts"]["dynamic"]["equity_snapshots"]), 2)
         self.assertGreater(summary["fixed"]["equity"], summary["dynamic"]["equity"])
+
+    def test_shadow_drawdown_persists_after_old_snapshots_are_trimmed(self):
+        account = self.state["shadow_accounts"]["dynamic"]
+        account["peak_equity"] = 1_000_000
+        account["max_drawdown_pct"] = 10.0
+        account["equity_snapshots"] = [{"timestamp": "recent", "equity": 950_000}]
+
+        summary = shadow_account_summary(self.state, {}, self.broker)
+
+        self.assertAlmostEqual(summary["dynamic"]["max_drawdown_pct"], 10.0)
