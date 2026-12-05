@@ -182,5 +182,26 @@ class PerformanceAnalysisTests(unittest.TestCase):
         self.assertIn("KRW-BTC: 1회", format_metrics(metrics))
 
 
+    def test_drawdown_survives_snapshot_rotation(self):
+        from performance import record_equity_snapshot
+
+        state = {"starting_equity": 1_000_000, "equity_snapshots": []}
+        record_equity_snapshot(
+            state, {"equity": 1_000_000, "unrealized_pnl": 0}, "peak", max_points=2
+        )
+        record_equity_snapshot(
+            state, {"equity": 900_000, "unrealized_pnl": -100_000}, "trough", max_points=2
+        )
+        record_equity_snapshot(
+            state, {"equity": 950_000, "unrealized_pnl": -50_000}, "recovery", max_points=2
+        )
+
+        self.assertEqual(len(state["equity_snapshots"]), 2)
+        self.assertEqual(state["peak_equity"], 1_000_000)
+        self.assertAlmostEqual(state["max_drawdown_pct"], 10.0)
+        metrics = calculate_metrics(state, equity_now=950_000)
+        self.assertAlmostEqual(metrics["max_drawdown_pct"], 10.0)
+
+
 if __name__ == "__main__":
     unittest.main()
