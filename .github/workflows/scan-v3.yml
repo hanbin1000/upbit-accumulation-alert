@@ -6,7 +6,7 @@ on:
     branches:
       - main
   schedule:
-    # Default-branch schedule: every 5 minutes; scanner persists paper state and excludes stablecoins from entries and market breadth.
+    # Default-branch schedule: every 5 minutes; paper state is stored separately.
     - cron: "*/5 * * * *"
 
 concurrency:
@@ -27,6 +27,11 @@ jobs:
           ref: design/always-on-ai-paper-live
           fetch-depth: 0
 
+      - name: Restore isolated V3 paper state
+        run: |
+          git fetch origin paper-state:refs/remotes/origin/paper-state
+          git show origin/paper-state:paper_state_v3.json > paper_state_v3.json
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -44,17 +49,23 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
 
-      - name: Persist V3 paper trading state
+      - name: Persist V3 paper state on dedicated branch
         if: always()
         run: |
+          if [ ! -f paper_state_v3.json ]; then
+            echo "No paper state file found; nothing to persist."
+            exit 0
+          fi
+          cp paper_state_v3.json "$RUNNER_TEMP/paper_state_v3.json"
+          git fetch origin paper-state:refs/remotes/origin/paper-state
+          git checkout -B paper-state origin/paper-state
+          cp "$RUNNER_TEMP/paper_state_v3.json" paper_state_v3.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -f paper_state_v3.json ]; then
-            git add paper_state_v3.json
-          else
-            echo "No paper state file found; nothing to persist."
-          fi
+          git add paper_state_v3.json
           if ! git diff --cached --quiet; then
-            git commit -m "Update V3 virtual trading history"
-            git push origin HEAD:design/always-on-ai-paper-live
+            git commit -m "Update isolated V3 paper trading state"
+            git push origin HEAD:paper-state
+          else
+            echo "Paper state unchanged; no commit needed."
           fi
