@@ -4,7 +4,7 @@ import main
 from ai_advisor import Opinion
 from ai_advisor import advise
 from execution import PaperBroker, UpbitLiveBroker, execution_mode
-from risk_gate import approve_entry
+from risk_gate import approve_entry, count_consecutive_losing_lifecycles
 
 
 class SafetyTests(unittest.TestCase):
@@ -510,6 +510,37 @@ class SafetyTests(unittest.TestCase):
         ]
         self.assertAlmostEqual(main.calculate_market_change(tickers), 0.5)
 
+
+
+    def test_three_consecutive_losing_lifecycles_block_new_entries(self):
+        candidate = {"market": "KRW-BTC", "entry_score": 95, "pattern": 90}
+        self.assertFalse(approve_entry(candidate, 500000, {}, 0, consecutive_losses=3)["approved"])
+        self.assertTrue(approve_entry(candidate, 500000, {}, 0, consecutive_losses=2)["approved"])
+
+    def test_loss_streak_counts_lifecycles_not_partial_exit_legs(self):
+        trades = [
+            {"trade_id": "a", "pnl": 10},
+            {"trade_id": "b", "pnl": -2},
+            {"trade_id": "b", "pnl": -3},
+            {"trade_id": "c", "pnl": -4},
+        ]
+        self.assertEqual(count_consecutive_losing_lifecycles(trades, {}), 2)
+
+    def test_open_partial_lifecycle_is_excluded_from_loss_streak(self):
+        trades = [
+            {"trade_id": "a", "pnl": -10},
+            {"trade_id": "b", "pnl": -2},
+        ]
+        positions = {"KRW-ETH": {"trade_id": "b"}}
+        self.assertEqual(count_consecutive_losing_lifecycles(trades, positions), 1)
+
+    def test_win_resets_consecutive_loss_streak(self):
+        trades = [
+            {"trade_id": "a", "pnl": -10},
+            {"trade_id": "b", "pnl": -2},
+            {"trade_id": "c", "pnl": 1},
+        ]
+        self.assertEqual(count_consecutive_losing_lifecycles(trades, {}), 0)
 
 
 if __name__ == "__main__":
