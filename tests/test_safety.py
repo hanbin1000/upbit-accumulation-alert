@@ -105,7 +105,9 @@ class SafetyTests(unittest.TestCase):
             "candidate": {"price": 100, "budget": 200000},
         }
         with patch.object(main, "advise", return_value=buy):
-            opened = main.open_paper_positions(state, groups)
+            with patch.object(main, "TOKEN", "test-token"):
+                with patch.object(main, "CHAT_ID", "123"):
+                    opened = main.open_paper_positions(state, groups)
         self.assertEqual(len(opened), 1)
         position = state["positions"]["KRW-BTC"]
         self.assertAlmostEqual(position["stop"], position["entry"] * 0.98)
