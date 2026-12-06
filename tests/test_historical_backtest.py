@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from historical_backtest import (
     build_signals,
+    calculate_buy_and_hold_benchmark,
     normalize_candles,
     run_historical_replay,
     TURNOVER_LOOKBACK,
@@ -67,6 +68,25 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertFalse(any(signals))
         self.assertEqual(details, [])
 
+    def test_buy_and_hold_benchmark_applies_entry_and_exit_costs(self):
+        rows = make_candles(290)
+        result = calculate_buy_and_hold_benchmark(rows, 1_000_000, fee_rate=0.0005, slippage_rate=0.001)
+        self.assertLess(result["final_equity"], 1_000_000)
+        self.assertAlmostEqual(result["return_pct"], (result["final_equity"] / 1_000_000 - 1) * 100)
+        self.assertTrue(result["fully_invested"])
+
+    def test_buy_and_hold_benchmark_reflects_price_change_after_costs(self):
+        rows = make_candles(290)
+        rows[-1]["close"] = 110.0
+        result = calculate_buy_and_hold_benchmark(rows, 1_000_000, fee_rate=0, slippage_rate=0)
+        self.assertAlmostEqual(result["final_equity"], 1_100_000)
+        self.assertAlmostEqual(result["return_pct"], 10.0)
+
+    def test_buy_and_hold_benchmark_rejects_invalid_inputs(self):
+        with self.assertRaises(ValueError):
+            calculate_buy_and_hold_benchmark([], 1_000_000)
+        with self.assertRaises(ValueError):
+            calculate_buy_and_hold_benchmark(make_candles(), 0)
     def test_historical_replay_uses_shared_costed_staged_exit_engine(self):
         rows = make_candles()
         result = run_historical_replay(rows)
