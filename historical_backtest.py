@@ -2,7 +2,7 @@
 
 This is a deliberately limited research tool, not a full reproduction of the live
 scanner: it replays the candle/volume signal and the shared staged-exit engine,
-but does not simulate the BTC/market-regime advisor, order-book spread, AI
+but only approximates BTC regime with a timestamp-aligned 24h BTC return filter; it does not simulate the full BTC/market-regime advisor, order-book spread, AI
 opinion, dynamic risk sizing, multi-market ranking, or portfolio-wide limits.
 """
 from __future__ import annotations
