@@ -10,6 +10,7 @@ from execution import PaperBroker
 from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning
 from periodic_reports import collect_periodic_reports
 from shadow_portfolio import create_shadow_accounts, manage_shadow_accounts, mirror_shadow_entries, record_shadow_snapshots, format_shadow_comparison, seed_shadow_accounts_from_primary
+from telegram_approval import create_pending_approval, poll_approval_updates, approved_for_current_candidate
 
 # Upbit accumulation scanner v2
 # Paper trading only: this program NEVER places real orders.
@@ -151,6 +152,8 @@ def empty_state():
         "closed_trades": [],
         "cooldowns": {},
         "pending_notifications": [],
+        "pending_approvals": {},
+        "telegram_update_offset": 0,
         "realized_pnl": 0.0,
         "daily_pnl_date": datetime.now(KST).date().isoformat(),
         "daily_realized_pnl": 0.0,
@@ -506,6 +509,7 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
     candidates = groups["강한 매집 후보"] + groups["초기 매집 의심 후보"]
     candidates.sort(key=lambda x: (x["entry_score"], x["pattern"]), reverse=True)
     now = now_utc()
+    state.setdefault("pending_approvals", {})
 
     # Evaluate every candidate first, using measured market trend and spread.
     market_context_by_market = market_context_by_market or {}
@@ -558,8 +562,24 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
         if budget < 5000:
             break
 
+        # A candidate is never entered until the owner taps Telegram approval.
+        # Approval is short-lived and is revalidated against this scan's fresh
+        # price, score, advisor opinion, risk gate and cooldown above.
+        approval = approved_for_current_candidate(state, item, now)
+        if approval is None:
+            create_pending_approval(
+                state, item, budget, TOKEN, CHAT_ID, SESSION, now
+            )
+            continue
+        if budget > int(approval.get("budget", 0)):
+            print(f"APPROVAL_BUDGET_REJECT {market}: requested budget changed")
+            approval["status"] = "stale"
+            continue
+
         entry = item["price"]
         fill = PAPER_BROKER.buy(market, entry, budget)
+        approval["status"] = "consumed"
+        approval["consumed_at"] = now.isoformat()
         effective_entry = fill["fill_price"]
         position = {
             "entry": effective_entry,
@@ -764,6 +784,10 @@ def main():
     started = time.monotonic()
     print("SCAN_START:", datetime.now(KST).isoformat())
     state = load_state()
+    # Poll Telegram button callbacks before market analysis. Only callbacks
+    # from CHAT_ID can change a pending request; entries happen later only
+    # after a fresh scan revalidates all conditions.
+    poll_approval_updates(state, TOKEN, CHAT_ID, SESSION, save_state)
 
     markets = api("/market/all", {"isDetails": "false"})
     krw_markets = [m["market"] for m in markets if m["market"].startswith("KRW-")]
