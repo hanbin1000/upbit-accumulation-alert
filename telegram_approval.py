@@ -1,135 +1,121 @@
-"""Telegram human-approval gate for PAPER entries; never places exchange orders."""
-from datetime import datetime, timedelta, timezone
-import uuid
+"""Fail-closed primitives for Telegram paper-trade approval callbacks.
 
-APPROVAL_TTL_MINUTES = 10
-MAX_ENTRY_DRIFT_PCT = 1.5
+This module does not execute trades or unlock LIVE execution. Telegram updates
+are consumed with a durable update_id offset so a restarted scheduled scanner
+does not repeatedly process the same callback.
+"""
+from datetime import datetime, timezone
+import hmac
+import re
 
-
-def _now(value=None):
-    if value is None:
-        return datetime.now(timezone.utc)
-    if isinstance(value, str):
-        parsed = datetime.fromisoformat(value)
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
-    return value
+_CALLBACK_RE = re.compile(r"^paper:(approve|reject):([A-Z0-9-]{3,24}):([a-f0-9]{12})$")
 
 
-def create_pending_approval(state, item, budget, token, chat_id, session, now=None):
-    """Send one expiring request and deduplicate pending requests per market."""
-    if not token or not chat_id:
-        print("APPROVAL_BLOCKED: Telegram secrets unavailable; no paper entry")
-        return None
-    now = _now(now)
-    approvals = state.setdefault("pending_approvals", {})
-    market = item["market"]
-    for approval in approvals.values():
-        if approval.get("market") == market and approval.get("status") in ("pending", "rejected"):
-            if now <= _now(approval.get("expires_at")):
-                return approval["id"]
-    approval_id = uuid.uuid4().hex[:12]
-    approval = {
-        "id": approval_id, "market": market, "requested_price": float(item["price"]),
-        "entry_score": int(item["entry_score"]), "pattern": int(item["pattern"]),
-        "budget": int(budget), "created_at": now.isoformat(),
-        "expires_at": (now + timedelta(minutes=APPROVAL_TTL_MINUTES)).isoformat(),
-        "status": "pending",
+def approval_keyboard(market, nonce):
+    """Return Telegram inline keyboard markup for one pending PAPER candidate."""
+    if not isinstance(market, str) or not re.fullmatch(r"[A-Z0-9-]{3,24}", market):
+        raise ValueError("invalid market")
+    if not isinstance(nonce, str) or not re.fullmatch(r"[a-f0-9]{12}", nonce):
+        raise ValueError("invalid nonce")
+    return {
+        "inline_keyboard": [[
+            {"text": "가상매수 승인", "callback_data": f"paper:approve:{market}:{nonce}"},
+            {"text": "거절", "callback_data": f"paper:reject:{market}:{nonce}"},
+        ]]
     }
-    payload = {
-        "chat_id": chat_id,
-        "text": (
-            "🛡️ 가상매매 승인 요청\n"
-            f"종목: {market}\n기준가: {item['price']:,.8g}원\n"
-            f"가상 예산: {budget:,}원\n"
-            f"진입 점수: {item['entry_score']}/100 · 패턴: {item['pattern']}/100\n"
-            f"유효시간: {APPROVAL_TTL_MINUTES}분\n"
-            "승인 후 다음 스캔에서 가격과 위험 조건을 다시 검사합니다."
-        ),
-        "reply_markup": {"inline_keyboard": [[
-            {"text": "✅ 가상매수 승인", "callback_data": f"paper:approve:{approval_id}"},
-            {"text": "❌ 거절", "callback_data": f"paper:reject:{approval_id}"},
-        ]]},
+
+
+def apply_approval_callback(state, callback_query, expected_chat_id, now=None):
+    """Validate a private-chat callback and update one pending paper approval."""
+    now = now or datetime.now(timezone.utc)
+    message = callback_query.get("message") or {}
+    chat = message.get("chat") or {}
+    sender = callback_query.get("from") or {}
+    chat_id = str(chat.get("id", ""))
+    sender_id = str(sender.get("id", ""))
+
+    # Require a private conversation where user ID equals configured chat ID.
+    if chat.get("type") != "private" or chat_id != str(expected_chat_id) or sender_id != chat_id:
+        return "승인 거부: 등록된 개인 채팅에서만 가능합니다."
+
+    match = _CALLBACK_RE.fullmatch(str(callback_query.get("data", "")))
+    if not match:
+        return "승인 거부: 잘못된 요청입니다."
+
+    action, market, nonce = match.groups()
+    pending = state.setdefault("pending_approvals", {})
+    if not isinstance(pending, dict):
+        return "승인 거부: 대기열 상태가 잘못되었습니다."
+    item = pending.get(market)
+    if not isinstance(item, dict) or item.get("status") != "pending":
+        return "요청이 없거나 이미 처리되었습니다."
+    stored_nonce = item.get("nonce")
+    if not isinstance(stored_nonce, str) or not hmac.compare_digest(stored_nonce, nonce):
+        return "승인 거부: 요청 확인값이 일치하지 않습니다."
+
+    try:
+        expires_at = datetime.fromisoformat(item["expires_at"].replace("Z", "+00:00"))
+        if expires_at.tzinfo is None:
+            return "승인 거부: 만료 시각 정보가 잘못되었습니다."
+    except (KeyError, TypeError, ValueError):
+        return "승인 거부: 만료 시각 정보가 잘못되었습니다."
+    if now >= expires_at:
+        item["status"] = "expired"
+        return "요청이 만료되었습니다. 최신 신호를 기다려 주세요."
+
+    item["status"] = "approved" if action == "approve" else "rejected"
+    item["decided_at"] = now.isoformat()
+    item["decided_by"] = sender_id
+    return "가상매수 승인 완료" if action == "approve" else "가상매수 거절 완료"
+
+
+def process_telegram_updates(state, updates, expected_chat_id, now=None):
+    """Apply ordered Telegram updates and persist the next offset in state.
+
+    Every update_id is consumed, including malformed/non-callback updates, so a
+    bad update cannot permanently block the queue. The caller MUST save state
+    before acknowledging callbacks to Telegram. This function never executes
+    a trade; approved markets still require fresh scanner and risk-gate checks.
+    """
+    now = now or datetime.now(timezone.utc)
+    if not isinstance(updates, list):
+        raise ValueError("Telegram updates must be a list")
+
+    offset = state.get("telegram_update_offset", 0)
+    if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+        raise ValueError("telegram_update_offset must be a non-negative integer")
+
+    acknowledgements = []
+    approved_markets = []
+    ordered = sorted(
+        (item for item in updates if isinstance(item, dict)),
+        key=lambda item: item.get("update_id", -1)
+        if isinstance(item.get("update_id"), int) and not isinstance(item.get("update_id"), bool)
+        else -1,
+    )
+    for update in ordered:
+        update_id = update.get("update_id")
+        if isinstance(update_id, bool) or not isinstance(update_id, int) or update_id < 0:
+            continue
+        if update_id < offset:
+            continue
+
+        callback = update.get("callback_query")
+        if isinstance(callback, dict):
+            answer = apply_approval_callback(state, callback, expected_chat_id, now)
+            callback_id = callback.get("id")
+            if isinstance(callback_id, str) and callback_id:
+                acknowledgements.append({"callback_query_id": callback_id, "text": answer})
+            data = str(callback.get("data", ""))
+            match = _CALLBACK_RE.fullmatch(data)
+            if match and match.group(1) == "approve" and answer == "가상매수 승인 완료":
+                approved_markets.append(match.group(2))
+
+        offset = max(offset, update_id + 1)
+
+    state["telegram_update_offset"] = offset
+    return {
+        "offset": offset,
+        "acknowledgements": acknowledgements,
+        "approved_markets": approved_markets,
     }
-    response = session.post(
-        f"https://api.telegram.org/bot{token}/sendMessage", json=payload, timeout=20
-    )
-    response.raise_for_status()
-    result = response.json()
-    if not result.get("ok"):
-        raise RuntimeError("텔레그램 승인 요청 전송 실패: " + result.get("description", "unknown"))
-    approval["message_id"] = result.get("result", {}).get("message_id")
-    approvals[approval_id] = approval
-    print(f"APPROVAL_REQUESTED {market} id={approval_id}")
-    return approval_id
-
-
-def poll_approval_updates(state, token, chat_id, session, save_state, now=None):
-    """Consume callback buttons once; accept callbacks only from configured chat."""
-    if not token or not chat_id:
-        print("APPROVAL_POLL_SKIPPED: Telegram secrets unavailable")
-        return 0
-    now = _now(now)
-    response = session.get(
-        f"https://api.telegram.org/bot{token}/getUpdates",
-        params={
-            "offset": int(state.get("telegram_update_offset", 0)),
-            "timeout": 0,
-            "allowed_updates": '["callback_query"]',
-        },
-        timeout=20,
-    )
-    response.raise_for_status()
-    result = response.json()
-    if not result.get("ok"):
-        raise RuntimeError("텔레그램 승인 확인 실패: " + result.get("description", "unknown"))
-    changed = 0
-    for update in result.get("result", []):
-        update_id = int(update["update_id"])
-        state["telegram_update_offset"] = max(int(state.get("telegram_update_offset", 0)), update_id + 1)
-        callback = update.get("callback_query") or {}
-        message = callback.get("message") or {}
-        callback_chat = str((message.get("chat") or {}).get("id", ""))
-        parts = callback.get("data", "").split(":")
-        answer = "요청을 찾을 수 없거나 이미 처리됐습니다."
-        if callback_chat == str(chat_id) and len(parts) == 3 and parts[0] == "paper":
-            action, approval_id = parts[1], parts[2]
-            approval = state.setdefault("pending_approvals", {}).get(approval_id)
-            if approval and approval.get("status") == "pending":
-                if now > _now(approval["expires_at"]):
-                    approval["status"] = "expired"
-                    answer = "승인 시간이 만료됐습니다. 다음 스캔에서 새 요청을 받아주세요."
-                elif action in ("approve", "reject"):
-                    approval["status"] = "approved" if action == "approve" else "rejected"
-                    approval["decided_at"] = now.isoformat()
-                    answer = "가상매수 승인 완료. 다음 스캔에서 재검증합니다." if action == "approve" else "가상매수 거절 완료."
-                    changed += 1
-        callback_id = callback.get("id")
-        if callback_id:
-            ack = session.post(
-                f"https://api.telegram.org/bot{token}/answerCallbackQuery",
-                json={"callback_query_id": callback_id, "text": answer}, timeout=20,
-            )
-            ack.raise_for_status()
-    if result.get("result"):
-        save_state(state)
-    print(f"APPROVAL_CALLBACKS_PROCESSED: {changed}")
-    return changed
-
-
-def approved_for_current_candidate(state, item, now=None):
-    """Return approval only while fresh and price/score remain within limits."""
-    now = _now(now)
-    for approval in state.setdefault("pending_approvals", {}).values():
-        if approval.get("market") != item.get("market") or approval.get("status") != "approved":
-            continue
-        if now > _now(approval.get("expires_at")):
-            approval["status"] = "expired"
-            continue
-        old_price = float(approval["requested_price"])
-        current_price = float(item["price"])
-        drift = abs(current_price / old_price - 1) * 100 if old_price > 0 else 999
-        if drift > MAX_ENTRY_DRIFT_PCT or int(item["entry_score"]) < 80:
-            approval["status"] = "stale"
-            continue
-        return approval
-    return None
