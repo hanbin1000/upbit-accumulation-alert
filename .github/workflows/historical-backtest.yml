@@ -1,0 +1,48 @@
+name: Historical Upbit Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      market:
+        description: "KRW market to replay, for example KRW-BTC"
+        required: true
+        default: "KRW-BTC"
+        type: string
+      candles:
+        description: "Number of recent completed 5-minute candles (up to 10000)"
+        required: true
+        default: "3000"
+        type: string
+  schedule:
+    - cron: "17 1 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  historical-backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Replay historical candles
+        env:
+          MARKET: ${{ github.event.inputs.market || 'KRW-BTC' }}
+          CANDLE_COUNT: ${{ github.event.inputs.candles || '3000' }}
+        run: |
+          mkdir -p reports
+          python historical_backtest.py --market "$MARKET" --candles "$CANDLE_COUNT" --json-out "reports/historical_backtest_$MARKET.json" | tee reports/historical_backtest_$MARKET.txt
+      - name: Upload backtest report
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-backtest-report
+          path: reports/
+          if-no-files-found: error
+          retention-days: 30
