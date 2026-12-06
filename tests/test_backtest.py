@@ -52,6 +52,52 @@ class BacktestTests(unittest.TestCase):
         self.assertTrue(result["open_position"])
         self.assertLess(result["final_equity"], 100000)
 
+    def test_default_staged_targets_match_paper_engine_and_group_lifecycle(self):
+        rows = [
+            candle(100, 100, 100, 100),
+            candle(100, 104, 99, 103),
+            candle(104, 107, 104, 106),
+        ]
+        result = run_backtest(rows, [True, False, False], starting_cash=100000,
+                              position_fraction=0.5, fee_rate=0, slippage_rate=0)
+        self.assertEqual(result["closed_trade_count"], 1)
+        self.assertEqual(result["exit_leg_count"], 2)
+        self.assertEqual([leg["reason"] for leg in result["exit_legs"]], ["target1", "target"])
+        self.assertAlmostEqual(result["closed_trades"][0]["pnl"], 2250)
+        self.assertAlmostEqual(result["final_equity"], 102250)
+        self.assertEqual(result["closed_trades"][0]["reason"], "target")
+
+    def test_stop_closes_remaining_half_after_first_target(self):
+        rows = [
+            candle(100, 100, 100, 100),
+            candle(100, 104, 99, 103),
+            candle(100, 101, 97, 98),
+        ]
+        result = run_backtest(rows, [True, False, False], starting_cash=100000,
+                              position_fraction=0.5, fee_rate=0, slippage_rate=0)
+        self.assertEqual(result["exit_leg_count"], 2)
+        self.assertEqual([leg["reason"] for leg in result["exit_legs"]], ["target1", "stop"])
+        self.assertEqual(result["closed_trades"][0]["reason"], "stop")
+        self.assertAlmostEqual(result["closed_trades"][0]["pnl"], 250)
+        self.assertAlmostEqual(result["final_equity"], 100250)
+
+    def test_partial_position_is_marked_to_market_after_first_target(self):
+        rows = [
+            candle(100, 100, 100, 100),
+            candle(100, 104, 99, 102),
+        ]
+        result = run_backtest(rows, [True, False], starting_cash=100000,
+                              position_fraction=0.5, fee_rate=0, slippage_rate=0)
+        self.assertTrue(result["open_position"])
+        self.assertTrue(result["open_position_state"]["target1_done"])
+        self.assertAlmostEqual(result["open_position_state"]["remaining_cost"], 25000)
+        self.assertAlmostEqual(result["final_equity"], 101250)
+
+    def test_invalid_target_fraction_is_rejected(self):
+        rows = [candle(100, 100, 100, 100)]
+        with self.assertRaises(ValueError):
+            run_backtest(rows, [False], target1_fraction=1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
