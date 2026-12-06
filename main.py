@@ -611,6 +611,25 @@ def daily_pnl_including_open_positions(state, ticker_by_market=None):
     return float(state.get("daily_realized_pnl", 0.0))
 
 
+def consume_paper_approval_before_fill(state, market, now=None):
+    """Durably consume an approved request before the simulated broker is called.
+
+    If persistence fails, the caller must not create a PAPER fill. This favors
+    a missed simulated entry over a duplicate entry after a runner interruption.
+    """
+    approval = state.get("pending_approvals", {}).get(market)
+    if not isinstance(approval, dict) or approval.get("status") != "approved":
+        return False
+    staged_state = copy.deepcopy(state)
+    staged_approval = staged_state["pending_approvals"][market]
+    staged_approval["status"] = "consumed"
+    staged_approval["consumed_at"] = (now or now_utc()).isoformat()
+    save_state(staged_state)
+    state.clear()
+    state.update(staged_state)
+    return True
+
+
 def open_paper_positions(state, groups, ticker_by_market=None, market_context_by_market=None, dynamic_risk_profile=None):
     opened = []
     candidates = groups["강한 매집 후보"] + groups["초기 매집 의심 후보"]
@@ -705,9 +724,12 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
             continue
 
         entry = item["price"]
+        # Commit the one-time approval consumption before creating the PAPER
+        # fill. A persistence error aborts this scan without opening a position.
+        if not consume_paper_approval_before_fill(state, market, now):
+            print(f"APPROVAL_CONSUME_REJECT {market}: approval is no longer available")
+            continue
         fill = PAPER_BROKER.buy(market, entry, budget)
-        approval["status"] = "consumed"
-        approval["consumed_at"] = now.isoformat()
         effective_entry = fill["fill_price"]
         position = {
             "entry": effective_entry,
