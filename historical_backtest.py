@@ -1,0 +1,271 @@
+"""Historical Upbit 5-minute replay for the scanner's candle-based accumulation signal.
+
+This is a deliberately limited research tool, not a full reproduction of the live
+scanner: it replays the candle/volume signal and the shared staged-exit engine,
+but does not simulate the BTC/market-regime advisor, order-book spread, AI
+opinion, dynamic risk sizing, multi-market ranking, or portfolio-wide limits.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+
+from backtest import run_backtest
+
+UPBIT_CANDLES_URL = "https://api.upbit.com/v1/candles/minutes/5"
+CANDLE_MINUTES = 5
+MAX_API_COUNT = 200
+VOLUME_LOOKBACK = 20
+TURNOVER_LOOKBACK = 288
+MIN_TURNOVER_KRW = 1_000_000_000
+FEE_RATE = 0.0005
+SLIPPAGE_RATE = 0.001
+
+
+def normalize_candles(raw_rows):
+    """Convert Upbit's newest-first API rows into validated oldest-first OHLCV rows."""
+    by_time = {}
+    for row in raw_rows:
+        if not isinstance(row, dict):
+            continue
+        timestamp = row.get("candle_date_time_utc")
+        try:
+            parsed = datetime.fromisoformat(timestamp).replace(tzinfo=timezone.utc)
+            candle = {
+                "timestamp": parsed.isoformat(),
+                "open": float(row["opening_price"]),
+                "high": float(row["high_price"]),
+                "low": float(row["low_price"]),
+                "close": float(row["trade_price"]),
+                "volume": float(row["candle_acc_trade_volume"]),
+                "turnover": float(row["candle_acc_trade_price"]),
+            }
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        values = [candle[k] for k in ("open", "high", "low", "close", "volume", "turnover")]
+        if not all(math.isfinite(v) for v in values):
+            continue
+        if min(candle["open"], candle["high"], candle["low"], candle["close"]) <= 0:
+            continue
+        if candle["high"] < max(candle["open"], candle["close"], candle["low"]):
+            continue
+        if candle["low"] > min(candle["open"], candle["close"], candle["high"]):
+            continue
+        if candle["volume"] < 0 or candle["turnover"] < 0:
+            continue
+        by_time[candle["timestamp"]] = candle
+    return [by_time[key] for key in sorted(by_time)]
+
+
+def fetch_historical_candles(market, candle_count=3000, session=None, sleep_seconds=0.12):
+    """Fetch up to candle_count completed candles, respecting Upbit's 200-row page limit."""
+    if not isinstance(market, str) or not market.startswith("KRW-") or len(market) <= 4:
+        raise ValueError("market must be a KRW-quoted Upbit market, e.g. KRW-BTC")
+    if isinstance(candle_count, bool) or not isinstance(candle_count, int) or candle_count < 1:
+        raise ValueError("candle_count must be a positive integer")
+    client = session or requests.Session()
+    client.headers.update({"User-Agent": "Upbit-Historical-Paper-Backtest/1.0"})
+    raw_rows = []
+    cursor = None
+    now = datetime.now(timezone.utc)
+
+    while len(raw_rows) < candle_count:
+        page_size = min(MAX_API_COUNT, candle_count - len(raw_rows))
+        params = {"market": market, "count": page_size}
+        if cursor:
+            params["to"] = cursor
+        response = client.get(UPBIT_CANDLES_URL, params=params, timeout=20)
+        response.raise_for_status()
+        page = response.json()
+        if not page:
+            break
+        raw_rows.extend(page)
+        oldest = min(row["candle_date_time_utc"] for row in page if "candle_date_time_utc" in row)
+        cursor = oldest
+        if len(page) < page_size:
+            break
+        if sleep_seconds:
+            time.sleep(sleep_seconds)
+
+    rows = normalize_candles(raw_rows)
+    # Candle timestamps are candle-open times. Discard the current, unfinished bar.
+    completed_before = now - timedelta(minutes=CANDLE_MINUTES)
+    rows = [
+        row for row in rows
+        if datetime.fromisoformat(row["timestamp"]) <= completed_before
+    ]
+    return rows[-candle_count:]
+
+
+def scanner_scores(volume_ratio, close_position, change_pct, turnover_24h, bullish):
+    """Mirror main.py's score_candidate formula for historical candle inputs."""
+    volume_score = min(35, max(0, (volume_ratio - 1) * 10))
+    candle_score = close_position * 25
+    if 0 <= change_pct <= 3:
+        momentum = 20
+    elif 3 < change_pct <= 6:
+        momentum = 15
+    elif -1 <= change_pct < 0:
+        momentum = 10
+    elif -3 <= change_pct < -1:
+        momentum = 5
+    else:
+        momentum = 0
+    money_score = min(20, turnover_24h / 5_000_000_000 * 20)
+    pattern = round(volume_score + candle_score + momentum + money_score)
+
+    entry = close_position * 40
+    if bullish:
+        entry += 30
+    if 0 <= change_pct <= 3:
+        entry += 30
+    elif 3 < change_pct <= 6:
+        entry += 20
+    elif -3 <= change_pct < 0:
+        entry += 10
+    return pattern, round(min(100, entry))
+
+
+def build_signals(candles, min_turnover=MIN_TURNOVER_KRW):
+    """Build close-of-bar signals; run_backtest fills them at the next bar's open."""
+    signals = [False] * len(candles)
+    signal_details = []
+    for index in range(max(VOLUME_LOOKBACK, TURNOVER_LOOKBACK), len(candles)):
+        current = candles[index]
+        previous = candles[index - VOLUME_LOOKBACK:index]
+        average_volume = sum(row["volume"] for row in previous) / VOLUME_LOOKBACK
+        if average_volume <= 0:
+            continue
+        volume_ratio = current["volume"] / average_volume
+        high, low = current["high"], current["low"]
+        if high <= low:
+            continue
+        close_position = (current["close"] - low) / (high - low)
+        bullish = current["close"] > current["open"]
+        change_pct = (current["close"] / candles[index - TURNOVER_LOOKBACK]["close"] - 1) * 100
+        turnover_24h = sum(
+            row["turnover"] for row in candles[index - TURNOVER_LOOKBACK + 1:index + 1]
+        )
+        if volume_ratio < 1.5 or turnover_24h < min_turnover:
+            continue
+
+        pattern, entry_score = scanner_scores(
+            volume_ratio, close_position, change_pct, turnover_24h, bullish
+        )
+        if volume_ratio >= 2 and close_position >= 0.65 and bullish:
+            category = "강한 매집 후보"
+        elif volume_ratio >= 1.5 and close_position >= 0.55 and bullish:
+            category = "초기 매집 의심 후보"
+        else:
+            continue
+
+        # Shared risk-gate minimums from main.py; the advisor is not simulated here.
+        if pattern < 60 or entry_score < 80:
+            continue
+        signals[index] = True
+        signal_details.append({
+            "index": index,
+            "timestamp": current["timestamp"],
+            "category": category,
+            "volume_ratio": round(volume_ratio, 3),
+            "change_24h_pct": round(change_pct, 3),
+            "turnover_24h_krw": round(turnover_24h, 2),
+            "pattern_score": pattern,
+            "entry_score": entry_score,
+        })
+    return signals, signal_details
+
+
+def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20):
+    if len(candles) <= TURNOVER_LOOKBACK + 1:
+        raise ValueError(
+            f"at least {TURNOVER_LOOKBACK + 2} completed candles are required; got {len(candles)}"
+        )
+    signals, details = build_signals(candles)
+    ohlc = [
+        {"open": row["open"], "high": row["high"], "low": row["low"], "close": row["close"]}
+        for row in candles
+    ]
+    result = run_backtest(
+        ohlc,
+        signals,
+        starting_cash=starting_cash,
+        position_fraction=position_fraction,
+        stop_pct=0.02,
+        target1_pct=0.03,
+        target_pct=0.06,
+        target1_fraction=0.5,
+        fee_rate=FEE_RATE,
+        slippage_rate=SLIPPAGE_RATE,
+    )
+    result["signal_count"] = len(details)
+    result["signal_details"] = details
+    result["first_candle"] = candles[0]["timestamp"]
+    result["last_candle"] = candles[-1]["timestamp"]
+    result["assumptions"] = [
+        "5분봉 종가에서 신호 확정, 다음 5분봉 시가에서 진입",
+        "거래량 평균은 직전 20개 완성 봉 기준",
+        "24시간 거래대금은 최근 288개 5분봉 거래대금 합계로 근사",
+        "진입 예산은 매 진입 시점 현금의 20%로 단순화",
+        "수수료 0.05%, 불리한 슬리피지 0.10%를 진입·청산마다 반영",
+        "1차 +3%에서 절반 청산, 2차 +6%에서 잔량 청산, 손절 -2%",
+        "BTC/시장 국면 필터, 호가 스프레드, AI 판단, 동적 예산, 다종목 동시 운용은 미포함",
+        "동일 봉에서 손절과 목표가가 함께 닿으면 보수적으로 손절 우선 처리",
+    ]
+    return result
+
+
+def format_report(market, result):
+    factor = result["profit_factor"]
+    factor_text = "산출 불가" if factor is None else f"{factor:.2f}"
+    return "\n".join([
+        "【업비트 과거 데이터 단일 종목 백테스트】",
+        f"종목: {market}",
+        f"기간: {result['first_candle']} ~ {result['last_candle']}",
+        f"완성 5분봉: {result['candle_count']:,}개",
+        f"신호: {result['signal_count']}회 · 완료 포지션: {result['closed_trade_count']}회",
+        f"초기자산: {result['starting_cash']:,.0f}원",
+        f"최종평가액: {result['final_equity']:,.0f}원",
+        f"순손익: {result['net_pnl']:+,.0f}원 ({result['return_pct']:+.2f}%)",
+        f"승률: {result['win_rate_pct']:.1f}% · 수익팩터: {factor_text}",
+        f"최대낙폭(MDD): {result['max_drawdown_pct']:.2f}%",
+        f"미청산 포지션: {'있음' if result['open_position'] else '없음'}",
+        "",
+        "【검증 한계】",
+        *[f"- {item}" for item in result["assumptions"]],
+        "- 이 결과만으로 실전 수익성을 입증하지 않으며, 실전 주문은 실행하지 않습니다.",
+    ])
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Upbit 5-minute historical paper backtest")
+    parser.add_argument("--market", default="KRW-BTC", help="KRW market, e.g. KRW-BTC")
+    parser.add_argument("--candles", type=int, default=3000, help="number of recent completed 5m candles (max API page size 200)")
+    parser.add_argument("--cash", type=float, default=1_000_000)
+    parser.add_argument("--position-fraction", type=float, default=0.20)
+    parser.add_argument("--json-out", default="", help="optional JSON report path")
+    args = parser.parse_args()
+
+    candles = fetch_historical_candles(args.market, args.candles)
+    if len(candles) <= TURNOVER_LOOKBACK + 1:
+        raise SystemExit(
+            f"Not enough completed candles: got {len(candles)}; need at least {TURNOVER_LOOKBACK + 2}"
+        )
+    result = run_historical_replay(candles, args.cash, args.position_fraction)
+    result["candle_count"] = len(candles)
+    print(format_report(args.market, result))
+    if args.json_out:
+        Path(args.json_out).write_text(
+            json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print(f"JSON_REPORT_SAVED: {args.json_out}")
+
+
+if __name__ == "__main__":
+    main()
