@@ -1,5 +1,5 @@
 {
-  "cash": 640873.2598115997,
+  "cash": 784734.4702362973,
   "positions": {
     "KRW-RLUSD": {
       "entry": 1378.377,
@@ -16,26 +16,6 @@
       "pattern": 82,
       "entry_score": 80,
       "strategy": "강한 매집 후보"
-    },
-    "KRW-MNT": {
-      "entry": 368.36799999999994,
-      "requested_entry": 368.0,
-      "quantity": 406.99789341093697,
-      "cost_remaining": 150000,
-      "entry_fee": 75.0,
-      "stop": 361.0006399999999,
-      "target1": 379.41903999999994,
-      "target2": 390.47007999999994,
-      "target1_done": false,
-      "opened_at": "2026-12-06T03:42:53.834289+00:00",
-      "trade_id": "KRW-MNT|2026-12-06T03:42:53.834289+00:00",
-      "pattern": 94,
-      "entry_score": 100,
-      "strategy": "강한 매집 후보",
-      "risk_profile": "보수",
-      "risk_multiplier": 0.75,
-      "base_budget": 200000,
-      "initial_budget": 150000
     }
   },
   "closed_trades": [
@@ -77,14 +57,27 @@
       "closed_at": "2026-12-05T13:34:57.455121+00:00",
       "risk_multiplier": 0.5,
       "risk_profile": "방어"
+    },
+    {
+      "market": "KRW-MNT",
+      "entry": 368.36799999999994,
+      "exit": 354.0,
+      "pnl": -6138.79,
+      "reason": "손절",
+      "strategy": "강한 매집 후보",
+      "trade_id": "KRW-MNT|2026-12-06T03:42:53.834289+00:00",
+      "opened_at": "2026-12-06T03:42:53.834289+00:00",
+      "closed_at": "2026-12-06T06:41:53.355127+00:00",
+      "risk_multiplier": 0.75,
+      "risk_profile": "보수"
     }
   ],
   "cooldowns": {
     "KRW-TRUMP": "2026-12-05T12:58:49.932367+00:00",
     "KRW-PIEVERSE": "2026-12-05T13:12:43.411065+00:00",
-    "KRW-MNT": "2026-12-05T13:34:57.455125+00:00"
+    "KRW-MNT": "2026-12-06T06:41:53.355132+00:00"
   },
-  "realized_pnl": -9126.74018840032,
+  "realized_pnl": -15265.529763702682,
   "starting_equity": 1000000,
   "equity_snapshots": [
     {
@@ -521,10 +514,15 @@
       "timestamp": "2026-12-06T14:43:53.953652+09:00",
       "equity": 988227.23,
       "unrealized_pnl": -2646.03
+    },
+    {
+      "timestamp": "2026-12-06T15:42:05.775873+09:00",
+      "equity": 984859.36,
+      "unrealized_pnl": 124.89
     }
   ],
   "daily_pnl_date": "2026-12-06",
-  "daily_realized_pnl": 0.0,
+  "daily_realized_pnl": -6138.79,
   "pending_notifications": [],
   "report_periods": {
     "week_start": "2026-11-30",
@@ -532,7 +530,7 @@
   },
   "shadow_accounts": {
     "dynamic": {
-      "cash": 640873.2598115997,
+      "cash": 784734.4702362973,
       "starting_cash": 1000000.0,
       "positions": {
         "KRW-RLUSD": {
@@ -546,18 +544,6 @@
           "trade_id": "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00",
           "cost_remaining": 200000.0,
           "legacy_seeded": true
-        },
-        "KRW-MNT": {
-          "entry": 368.36799999999994,
-          "quantity": 406.99789341093697,
-          "cost_remaining": 150000,
-          "stop": 361.0006399999999,
-          "target1": 379.41903999999994,
-          "target2": 390.47007999999994,
-          "target1_done": false,
-          "opened_at": "2026-12-06T03:42:53.834289+00:00",
-          "trade_id": "KRW-MNT|2026-12-06T03:42:53.834289+00:00",
-          "risk_multiplier": 0.75
         }
       },
       "closed_trades": [
@@ -583,6 +569,14 @@
           "opened_at": "2026-12-05T13:13:00.935411+00:00",
           "closed_at": "2026-12-05T13:34:57.455062+00:00",
           "pnl": -2211.64,
+          "reason": "손절"
+        },
+        {
+          "market": "KRW-MNT",
+          "trade_id": "KRW-MNT|2026-12-06T03:42:53.834289+00:00",
+          "opened_at": "2026-12-06T03:42:53.834289+00:00",
+          "closed_at": "2026-12-06T06:41:53.355089+00:00",
+          "pnl": -6138.79,
           "reason": "손절"
         }
       ],
@@ -890,6 +884,10 @@
         {
           "timestamp": "2026-12-06T05:43:53.953702+00:00",
           "equity": 988227.23
+        },
+        {
+          "timestamp": "2026-12-06T06:42:05.775921+00:00",
+          "equity": 984859.36
         }
       ],
       "entries_opened": 4,
@@ -899,10 +897,10 @@
         "KRW-MNT|2026-12-06T03:42:53.834289+00:00"
       ],
       "peak_equity": 1000000.0,
-      "max_drawdown_pct": 1.177277
+      "max_drawdown_pct": 1.514064
     },
     "fixed": {
-      "cash": 581746.5196231995,
+      "cash": 773561.4668561297,
       "starting_cash": 1000000.0,
       "positions": {
         "KRW-RLUSD": {
@@ -916,18 +914,6 @@
           "trade_id": "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00",
           "cost_remaining": 200000.0,
           "legacy_seeded": true
-        },
-        "KRW-MNT": {
-          "entry": 368.36799999999994,
-          "quantity": 542.6638578812493,
-          "cost_remaining": 200000,
-          "stop": 361.0006399999999,
-          "target1": 379.41903999999994,
-          "target2": 390.47007999999994,
-          "target1_done": false,
-          "opened_at": "2026-12-06T03:42:53.834289+00:00",
-          "trade_id": "KRW-MNT|2026-12-06T03:42:53.834289+00:00",
-          "risk_multiplier": 0.75
         }
       },
       "closed_trades": [
@@ -953,6 +939,14 @@
           "opened_at": "2026-12-05T13:13:00.935411+00:00",
           "closed_at": "2026-12-05T13:34:57.455100+00:00",
           "pnl": -4423.28,
+          "reason": "손절"
+        },
+        {
+          "market": "KRW-MNT",
+          "trade_id": "KRW-MNT|2026-12-06T03:42:53.834289+00:00",
+          "opened_at": "2026-12-06T03:42:53.834289+00:00",
+          "closed_at": "2026-12-06T06:41:53.355105+00:00",
+          "pnl": -8185.05,
           "reason": "손절"
         }
       ],
@@ -1260,6 +1254,10 @@
         {
           "timestamp": "2026-12-06T05:43:53.953702+00:00",
           "equity": 978273.39
+        },
+        {
+          "timestamp": "2026-12-06T06:42:05.775921+00:00",
+          "equity": 973686.36
         }
       ],
       "entries_opened": 4,
@@ -1269,10 +1267,10 @@
         "KRW-MNT|2026-12-06T03:42:53.834289+00:00"
       ],
       "peak_equity": 1000000.0,
-      "max_drawdown_pct": 2.172661
+      "max_drawdown_pct": 2.631364
     }
   },
   "daily_start_equity": 990563.73,
   "peak_equity": 1000559.31,
-  "max_drawdown_pct": 1.232519
+  "max_drawdown_pct": 1.569117
 }
