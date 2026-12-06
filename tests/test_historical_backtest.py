@@ -121,6 +121,7 @@ class HistoricalBacktestTests(unittest.TestCase):
         btc = make_candles(290)
         eth = make_candles(290)
         eth[-1]["close"] = 105.0
+        eth[-1]["high"] = 106.0
         result = run_multi_market_replay(
             {"KRW-BTC": btc, "KRW-ETH": eth}, starting_cash=500_000
         )
