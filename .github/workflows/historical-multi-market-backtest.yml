@@ -1,0 +1,70 @@
+name: Historical Multi-Market Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      candles:
+        description: "Completed 5-minute candles per market (3000 ~= 10 days; 10000 ~= 34 days)"
+        required: true
+        default: "3000"
+        type: choice
+        options:
+          - "3000"
+          - "5000"
+          - "10000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: historical-multi-market-backtest
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout paper research branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/telegram-approval-gate
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run BTC ETH XRP historical replay
+        env:
+          CANDLE_COUNT: ${{ inputs.candles }}
+        run: |
+          python historical_backtest.py \
+            --markets KRW-BTC,KRW-ETH,KRW-XRP \
+            --candles "$CANDLE_COUNT" \
+            --cash 1000000 \
+            --position-fraction 0.20 \
+            --json-out historical_multi_market_report.json
+
+      - name: Upload reproducible JSON report
+        uses: actions/upload-artifact@v4
+        with:
+          name: upbit-historical-multi-market-report
+          path: historical_multi_market_report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Record safety summary
+        if: always()
+        run: |
+          {
+            echo "## Historical multi-market backtest"
+            echo "- Markets: KRW-BTC, KRW-ETH, KRW-XRP"
+            echo "- Source: public Upbit 5-minute candles"
+            echo "- Mode: offline replay after data retrieval; no authenticated API keys"
+            echo "- Live orders: LOCKED; no exchange orders are sent"
+            echo "- Result artifact: historical_multi_market_report.json (if replay succeeded)"
+          } >> "$GITHUB_STEP_SUMMARY"
