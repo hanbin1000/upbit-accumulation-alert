@@ -1,6 +1,6 @@
 """Historical Upbit 5-minute replay for the scanner's candle-based accumulation signal.
 
-This is a deliberately limited research tool, not a full reproduction of the live
+This is a deliberately limited research tool with chronological out-of-sample checks, not a full reproduction of the live
 scanner: it replays the candle/volume signal and the shared staged-exit engine,
 but only approximates BTC regime with a timestamp-aligned 24h BTC return filter; it does not simulate the full BTC/market-regime advisor, order-book spread, AI
 opinion, dynamic risk sizing, multi-market ranking, or portfolio-wide limits.
