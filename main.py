@@ -5,7 +5,7 @@ import requests
 from datetime import datetime, timezone, timedelta
 
 from ai_advisor import advise, format_opinion, classify_market_regime, analyze_multi_timeframe_trend, calculate_dynamic_risk_profile
-from risk_gate import approve_entry, RiskLimits
+from risk_gate import approve_entry, RiskLimits, count_consecutive_losing_lifecycles
 from execution import PaperBroker
 from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning
 from periodic_reports import collect_periodic_reports
@@ -31,6 +31,7 @@ RISK_LIMITS = RiskLimits(
     max_position_krw=POSITION_BUDGET,
     min_entry_score=ENTRY_SCORE_MIN,
     min_pattern_score=PATTERN_SCORE_MIN,
+    max_consecutive_losses=3,
 )
 COOLDOWN_HOURS = 1
 SCAN_LIMIT = 30
@@ -537,7 +538,10 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
         daily_pnl = daily_pnl_including_open_positions(state, ticker_by_market)
 
         gate = approve_entry(
-            item, state["cash"], state["positions"], daily_pnl, limits=RISK_LIMITS
+            item, state["cash"], state["positions"], daily_pnl, limits=RISK_LIMITS,
+            consecutive_losses=count_consecutive_losing_lifecycles(
+                state.get("closed_trades", []), state.get("positions", {})
+            )
         )
         if not gate["approved"]:
             print(f"RISK_REJECT {market}: {', '.join(gate['reasons'])}")
