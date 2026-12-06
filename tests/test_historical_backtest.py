@@ -6,6 +6,8 @@ from historical_backtest import (
     calculate_buy_and_hold_benchmark,
     normalize_candles,
     run_historical_replay,
+    run_multi_market_replay,
+    format_multi_market_report,
     TURNOVER_LOOKBACK,
 )
 
@@ -113,6 +115,29 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertEqual(len(result), 2)
         self.assertEqual(result[0]["close"], 101.5)
         self.assertLess(result[0]["timestamp"], result[1]["timestamp"])
+
+
+    def test_multi_market_replay_uses_identical_independent_starting_cash(self):
+        btc = make_candles(290)
+        eth = make_candles(290)
+        eth[-1]["close"] = 105.0
+        result = run_multi_market_replay(
+            {"KRW-BTC": btc, "KRW-ETH": eth}, starting_cash=500_000
+        )
+        self.assertEqual(result["market_count"], 2)
+        self.assertEqual(result["starting_cash_per_market"], 500_000)
+        self.assertEqual(result["markets"]["KRW-BTC"]["starting_cash"], 500_000)
+        self.assertEqual(result["markets"]["KRW-ETH"]["starting_cash"], 500_000)
+        expected = sum(x["return_pct"] for x in result["markets"].values()) / 2
+        self.assertAlmostEqual(result["equal_weight_average_return_pct"], expected)
+        self.assertIn("독립 가상계정", result["capital_model"])
+        self.assertIn("해석 주의", format_multi_market_report(result))
+
+    def test_multi_market_replay_rejects_empty_or_invalid_market_input(self):
+        with self.assertRaises(ValueError):
+            run_multi_market_replay({})
+        with self.assertRaises(ValueError):
+            run_multi_market_replay({"BTC": make_candles(290)})
 
 
 if __name__ == "__main__":
