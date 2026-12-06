@@ -549,6 +549,11 @@
       "timestamp": "2026-12-06T21:25:30.147647+09:00",
       "equity": 984135.32,
       "unrealized_pnl": -599.15
+    },
+    {
+      "timestamp": "2026-12-06T22:33:26.346009+09:00",
+      "equity": 983700.89,
+      "unrealized_pnl": -1033.58
     }
   ],
   "daily_pnl_date": "2026-12-06",
@@ -942,6 +947,10 @@
         {
           "timestamp": "2026-12-06T12:25:30.147689+00:00",
           "equity": 984135.32
+        },
+        {
+          "timestamp": "2026-12-06T13:33:26.346059+00:00",
+          "equity": 983700.89
         }
       ],
       "entries_opened": 4,
@@ -951,7 +960,7 @@
         "KRW-MNT|2026-12-06T03:42:53.834289+00:00"
       ],
       "peak_equity": 1000000.0,
-      "max_drawdown_pct": 1.586468
+      "max_drawdown_pct": 1.629911
     },
     "fixed": {
       "cash": 773561.4668561297,
@@ -1336,6 +1345,10 @@
         {
           "timestamp": "2026-12-06T12:25:30.147689+00:00",
           "equity": 972962.32
+        },
+        {
+          "timestamp": "2026-12-06T13:33:26.346059+00:00",
+          "equity": 972527.89
         }
       ],
       "entries_opened": 4,
@@ -1345,10 +1358,10 @@
         "KRW-MNT|2026-12-06T03:42:53.834289+00:00"
       ],
       "peak_equity": 1000000.0,
-      "max_drawdown_pct": 2.703768
+      "max_drawdown_pct": 2.747211
     }
   },
   "daily_start_equity": 990563.73,
   "peak_equity": 1000559.31,
-  "max_drawdown_pct": 1.641481
+  "max_drawdown_pct": 1.6849
 }
