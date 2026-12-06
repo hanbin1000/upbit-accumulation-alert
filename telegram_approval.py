@@ -24,8 +24,9 @@ def create_pending_approval(state, item, budget, token, chat_id, session, now=No
     approvals = state.setdefault("pending_approvals", {})
     market = item["market"]
     for approval in approvals.values():
-        if approval.get("market") == market and approval.get("status") == "pending":
-            return approval["id"]
+        if approval.get("market") == market and approval.get("status") in ("pending", "rejected"):
+            if now <= _now(approval.get("expires_at")):
+                return approval["id"]
     approval_id = uuid.uuid4().hex[:12]
     approval = {
         "id": approval_id, "market": market, "requested_price": float(item["price"]),
