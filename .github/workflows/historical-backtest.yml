@@ -7,9 +7,6 @@ on:
     paths:
       - historical_backtest.py
       - backtest.py
-      - tests/test_historical_backtest.py
-      - tests/test_backtest.py
-      - .github/workflows/historical-backtest.yml
   workflow_dispatch:
     inputs:
       markets:
