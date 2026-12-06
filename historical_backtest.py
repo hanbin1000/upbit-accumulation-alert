@@ -152,7 +152,7 @@ def validate_candle_order(candles):
         previous = current
 
 
-def build_signals(candles, min_turnover=MIN_TURNOVER_KRW):
+def build_signals(candles, min_turnover=MIN_TURNOVER_KRW, min_change_pct=None):
     """Build close-of-bar signals; run_backtest fills them at the next bar's open."""
     validate_candle_order(candles)
     signals = [False] * len(candles)
@@ -174,6 +174,8 @@ def build_signals(candles, min_turnover=MIN_TURNOVER_KRW):
             row["turnover"] for row in candles[index - TURNOVER_LOOKBACK + 1:index + 1]
         )
         if volume_ratio < 1.5 or turnover_24h < min_turnover:
+            continue
+        if min_change_pct is not None and change_pct < float(min_change_pct):
             continue
 
         pattern, entry_score = scanner_scores(
@@ -230,12 +232,12 @@ def calculate_buy_and_hold_benchmark(candles, starting_cash, fee_rate=FEE_RATE, 
         "fully_invested": True,
     }
 
-def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20):
+def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None):
     if len(candles) <= TURNOVER_LOOKBACK + 1:
         raise ValueError(
             f"at least {TURNOVER_LOOKBACK + 2} completed candles are required; got {len(candles)}"
         )
-    signals, details = build_signals(candles)
+    signals, details = build_signals(candles, min_change_pct=min_change_pct)
     ohlc = [
         {"open": row["open"], "high": row["high"], "low": row["low"], "close": row["close"]}
         for row in candles
@@ -259,6 +261,7 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
         result["return_pct"] - result["benchmark_buy_and_hold"]["return_pct"]
     )
     result["signal_count"] = len(details)
+    result["min_change_pct_filter"] = min_change_pct
     result["signal_details"] = details
     result["first_candle"] = candles[0]["timestamp"]
     result["last_candle"] = candles[-1]["timestamp"]
@@ -276,7 +279,7 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
 
 
 
-def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, position_fraction=0.20):
+def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None):
     """Replay each market independently with identical capital and execution assumptions.
 
     Returns per-market results plus an equal-weight average return. Capital is
@@ -291,7 +294,8 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
         if not isinstance(market, str) or not market.startswith("KRW-"):
             raise ValueError(f"invalid market: {market!r}")
         result = run_historical_replay(
-            candles, starting_cash=starting_cash, position_fraction=position_fraction
+            candles, starting_cash=starting_cash, position_fraction=position_fraction,
+            min_change_pct=min_change_pct
         )
         result["candle_count"] = len(candles)
         results[market] = result
@@ -309,6 +313,7 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
             sum(returns) / len(returns) - sum(benchmark_returns) / len(benchmark_returns)
         ),
         "capital_model": "각 종목 독립 가상계정, 종목별 동일 초기자금; 합산 포트폴리오 아님",
+        "min_change_pct_filter": min_change_pct,
     }
 
 
@@ -373,6 +378,7 @@ def main():
     parser.add_argument("--cash", type=float, default=1_000_000)
     parser.add_argument("--position-fraction", type=float, default=0.20)
     parser.add_argument("--json-out", default="", help="optional JSON report path")
+    parser.add_argument("--momentum-sensitivity", action="store_true", help="compare 24h momentum filters -2%, 0%, +1%, +2%")
     args = parser.parse_args()
 
     markets = [args.market] if args.market else list(dict.fromkeys(
@@ -396,6 +402,36 @@ def main():
     else:
         result = run_multi_market_replay(candles_by_market, args.cash, args.position_fraction)
         print(format_multi_market_report(result))
+    if args.momentum_sensitivity:
+        sensitivity = {}
+        for threshold in (-2.0, 0.0, 1.0, 2.0):
+            comparison = run_multi_market_replay(
+                candles_by_market, args.cash, args.position_fraction,
+                min_change_pct=threshold
+            )
+            sensitivity[str(threshold)] = {
+                "average_strategy_return_pct": comparison["equal_weight_average_return_pct"],
+                "average_buy_and_hold_return_pct": comparison["equal_weight_average_buy_and_hold_return_pct"],
+                "markets": {
+                    market: {
+                        "return_pct": item["return_pct"],
+                        "signal_count": item["signal_count"],
+                        "closed_trade_count": item["closed_trade_count"],
+                        "win_rate_pct": item["win_rate_pct"],
+                        "profit_factor": item["profit_factor"],
+                        "max_drawdown_pct": item["max_drawdown_pct"],
+                    }
+                    for market, item in comparison["markets"].items()
+                },
+            }
+        result["momentum_sensitivity"] = sensitivity
+        print("\n【24시간 상승률 필터 민감도 분석】")
+        for threshold, item in sensitivity.items():
+            print(
+                f"24h 변화율 >= {float(threshold):+.1f}% · "
+                f"전략 평균 {item['average_strategy_return_pct']:+.2f}% · "
+                f"단순보유 평균 {item['average_buy_and_hold_return_pct']:+.2f}%"
+            )
     if args.json_out:
         Path(args.json_out).write_text(
             json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
