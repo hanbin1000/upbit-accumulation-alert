@@ -667,6 +667,9 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
 
         # No new virtual position without an explicit Telegram callback.
         # Advisor BUY and risk checks above are repeated on this fresh scan.
+        if not TOKEN or not CHAT_ID:
+            print(f"APPROVAL_BLOCKED {market}: Telegram secrets unavailable")
+            continue
         approval = state.setdefault("pending_approvals", {}).get(market)
         if not isinstance(approval, dict) or approval.get("status") != "approved":
             send_paper_approval_request(state, item, budget)
@@ -675,6 +678,7 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
             expires_at = datetime.fromisoformat(approval["expires_at"].replace("Z", "+00:00"))
             requested_price = float(approval["candidate"]["price"])
             approved_budget = int(approval["candidate"].get("budget", 0))
+            approved_score = int(approval["candidate"].get("entry_score", 0))
         except (KeyError, TypeError, ValueError):
             approval["status"] = "stale"
             print(f"APPROVAL_INVALID {market}: malformed approval state")
@@ -687,6 +691,10 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
         if budget > approved_budget:
             approval["status"] = "stale"
             print(f"APPROVAL_BUDGET_REJECT {market}: current budget exceeds approved budget")
+            continue
+        if int(item["entry_score"]) < max(80, approved_score - 5):
+            approval["status"] = "stale"
+            print(f"APPROVAL_SCORE_REJECT {market}: current entry score fell materially")
             continue
 
         entry = item["price"]
