@@ -203,6 +203,33 @@ def build_signals(candles, min_turnover=MIN_TURNOVER_KRW):
     return signals, signal_details
 
 
+def calculate_buy_and_hold_benchmark(candles, starting_cash, fee_rate=FEE_RATE, slippage_rate=SLIPPAGE_RATE):
+    """Return a fully-invested first-open to last-close benchmark after costs."""
+    if not candles:
+        raise ValueError("candles cannot be empty")
+    cash = float(starting_cash)
+    fee = float(fee_rate)
+    slippage = float(slippage_rate)
+    if not math.isfinite(cash) or cash <= 0:
+        raise ValueError("starting_cash must be positive and finite")
+    if not 0 <= fee < 1 or not 0 <= slippage < 1:
+        raise ValueError("fee_rate and slippage_rate must be in [0, 1)")
+    entry_fill = float(candles[0]["open"]) * (1 + slippage)
+    exit_fill = float(candles[-1]["close"]) * (1 - slippage)
+    if not math.isfinite(entry_fill) or not math.isfinite(exit_fill) or entry_fill <= 0 or exit_fill <= 0:
+        raise ValueError("benchmark prices must be positive and finite")
+    quantity = cash * (1 - fee) / entry_fill
+    final_equity = quantity * exit_fill * (1 - fee)
+    return {
+        "starting_cash": cash,
+        "final_equity": final_equity,
+        "net_pnl": final_equity - cash,
+        "return_pct": (final_equity / cash - 1) * 100,
+        "entry_price": entry_fill,
+        "exit_price": exit_fill,
+        "fully_invested": True,
+    }
+
 def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20):
     if len(candles) <= TURNOVER_LOOKBACK + 1:
         raise ValueError(
@@ -224,6 +251,12 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
         target1_fraction=0.5,
         fee_rate=FEE_RATE,
         slippage_rate=SLIPPAGE_RATE,
+    )
+    result["benchmark_buy_and_hold"] = calculate_buy_and_hold_benchmark(
+        candles, starting_cash, FEE_RATE, SLIPPAGE_RATE
+    )
+    result["excess_return_vs_buy_and_hold_pct"] = (
+        result["return_pct"] - result["benchmark_buy_and_hold"]["return_pct"]
     )
     result["signal_count"] = len(details)
     result["signal_details"] = details
@@ -256,6 +289,8 @@ def format_report(market, result):
         f"순손익: {result['net_pnl']:+,.0f}원 ({result['return_pct']:+.2f}%)",
         f"승률: {result['win_rate_pct']:.1f}% · 수익팩터: {factor_text}",
         f"최대낙폭(MDD): {result['max_drawdown_pct']:.2f}%",
+        f"단순 보유 수익률(전액 투자·비용 반영): {result['benchmark_buy_and_hold']['return_pct']:+.2f}%",
+        f"전략 초과수익률: {result['excess_return_vs_buy_and_hold_pct']:+.2f}%p",
         f"미청산 포지션: {'있음' if result['open_position'] else '없음'}",
         "",
         "【검증 한계】",
