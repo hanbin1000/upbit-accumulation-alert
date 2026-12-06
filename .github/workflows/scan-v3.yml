@@ -41,13 +41,33 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run V3 paper engine tests
+        id: tests
         run: python -m unittest discover -s tests -v
 
       - name: Run V3 paper scanner
+        id: scanner
         run: python main.py
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
+
+      - name: Write run diagnostics to GitHub summary
+        if: always()
+        env:
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
+          SCANNER_OUTCOME: ${{ steps.scanner.outcome }}
+        run: |
+          {
+            echo "## V3 paper scanner run"
+            echo
+            echo "- Run: #${GITHUB_RUN_NUMBER} (${GITHUB_RUN_ID})"
+            echo "- Trigger: ${GITHUB_EVENT_NAME}"
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Completed at (UTC): $(date -u +'%Y-%m-%d %H:%M:%S')"
+            echo "- Safety tests: ${TESTS_OUTCOME:-not-run}"
+            echo "- Paper scanner: ${SCANNER_OUTCOME:-not-run}"
+            echo "- Live orders: LOCKED (paper mode only)"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Persist V3 paper state on dedicated branch
         if: always()
