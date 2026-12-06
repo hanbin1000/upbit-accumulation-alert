@@ -117,7 +117,7 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertEqual(result["closed_trade_count"], 0)
         self.assertTrue(result["open_position"])
         self.assertEqual(result["exit_leg_count"], 0)
-        self.assertIn("BTC/시장 국면 필터", " ".join(result["assumptions"]))
+        self.assertIn("BTC 24시간 수익률 프록시 필터", " ".join(result["assumptions"]))
 
     def test_normalize_candles_sorts_deduplicates_and_rejects_bad_ohlc(self):
         base = {
