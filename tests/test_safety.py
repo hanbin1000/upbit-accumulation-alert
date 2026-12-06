@@ -1,4 +1,5 @@
 import unittest
+from datetime import timedelta
 from unittest.mock import patch
 import main
 from ai_advisor import Opinion
@@ -96,12 +97,35 @@ class SafetyTests(unittest.TestCase):
         groups = {"강한 매집 후보": [candidate], "초기 매집 의심 후보": [],
                   "거래량 급증 후보": []}
         buy = Opinion("BUY", 90, ["테스트"], [])
+        # Simulate a callback that has already passed the private-chat,
+        # nonce and expiry checks. The scanner must still revalidate the signal.
+        state["pending_approvals"]["KRW-BTC"] = {
+            "status": "approved",
+            "expires_at": (main.now_utc() + timedelta(minutes=5)).isoformat(),
+            "candidate": {"price": 100, "budget": 200000},
+        }
         with patch.object(main, "advise", return_value=buy):
             opened = main.open_paper_positions(state, groups)
         self.assertEqual(len(opened), 1)
         position = state["positions"]["KRW-BTC"]
         self.assertAlmostEqual(position["stop"], position["entry"] * 0.98)
         self.assertAlmostEqual(position["target1"], position["entry"] * 1.03)
+
+    def test_buy_is_blocked_without_telegram_approval(self):
+        state = main.empty_state()
+        candidate = {"market": "KRW-BTC", "price": 100, "stop": 98, "target1": 103,
+                     "target2": 106, "ratio": 2.2, "change": 1.2,
+                     "pattern": 90, "entry_score": 95, "category": "강한 매집 후보"}
+        groups = {"강한 매집 후보": [candidate], "초기 매집 의심 후보": [],
+                  "거래량 급증 후보": []}
+        buy = Opinion("BUY", 90, ["테스트"], [])
+        with patch.object(main, "advise", return_value=buy):
+            with patch.object(main, "TOKEN", ""):
+                with patch.object(main, "CHAT_ID", ""):
+                    opened = main.open_paper_positions(state, groups)
+        self.assertEqual(opened, [])
+        self.assertEqual(state["positions"], {})
+        self.assertEqual(state["cash"], main.STARTING_CASH)
 
     def test_all_candidates_receive_advisor_opinion_when_account_is_full(self):
         state = main.empty_state()
