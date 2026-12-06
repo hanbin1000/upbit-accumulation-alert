@@ -78,7 +78,7 @@ jobs:
           fi
           cp paper_state_v3.json "$RUNNER_TEMP/paper_state_v3.json"
           git fetch origin paper-state:refs/remotes/origin/paper-state
-          git checkout -B paper-state origin/paper-state
+          git checkout -f -B paper-state origin/paper-state
           cp "$RUNNER_TEMP/paper_state_v3.json" paper_state_v3.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
