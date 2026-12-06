@@ -2,7 +2,7 @@ name: Telegram approval gate tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [design/always-on-ai-paper-live]
   workflow_dispatch:
 
 permissions:
