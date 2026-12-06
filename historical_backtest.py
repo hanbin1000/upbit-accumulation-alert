@@ -452,6 +452,38 @@ def main():
                 f"전략 평균 {item['average_strategy_return_pct']:+.2f}% · "
                 f"단순보유 평균 {item['average_buy_and_hold_return_pct']:+.2f}%"
             )
+    if args.btc_regime_sensitivity:
+        if "KRW-BTC" not in candles_by_market:
+            raise SystemExit("--btc-regime-sensitivity requires KRW-BTC in --markets")
+        btc_sensitivity = {}
+        for threshold in (-2.0, 0.0, 1.0, 2.0):
+            comparison = run_multi_market_replay(
+                candles_by_market, args.cash, args.position_fraction,
+                min_btc_change_pct=threshold
+            )
+            btc_sensitivity[str(threshold)] = {
+                "average_strategy_return_pct": comparison["equal_weight_average_return_pct"],
+                "average_buy_and_hold_return_pct": comparison["equal_weight_average_buy_and_hold_return_pct"],
+                "markets": {
+                    market: {
+                        "return_pct": item["return_pct"],
+                        "signal_count": item["signal_count"],
+                        "closed_trade_count": item["closed_trade_count"],
+                        "win_rate_pct": item["win_rate_pct"],
+                        "profit_factor": item["profit_factor"],
+                        "max_drawdown_pct": item["max_drawdown_pct"],
+                    }
+                    for market, item in comparison["markets"].items()
+                },
+            }
+        result["btc_regime_sensitivity"] = btc_sensitivity
+        print("\\n【BTC 24시간 추세 필터 민감도 분석】")
+        for threshold, item in btc_sensitivity.items():
+            print(
+                f"BTC 24h 변화율 >= {float(threshold):+.1f}% · "
+                f"전략 평균 {item['average_strategy_return_pct']:+.2f}% · "
+                f"단순보유 평균 {item['average_buy_and_hold_return_pct']:+.2f}%"
+            )
     if args.json_out:
         Path(args.json_out).write_text(
             json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
