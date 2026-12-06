@@ -134,8 +134,27 @@ def scanner_scores(volume_ratio, close_position, change_pct, turnover_24h, bulli
     return pattern, round(min(100, entry))
 
 
+def validate_candle_order(candles):
+    """Reject duplicate or out-of-order bars before any rolling-window replay."""
+    previous = None
+    for index, row in enumerate(candles):
+        if not isinstance(row, dict) or not isinstance(row.get("timestamp"), str):
+            raise ValueError(f"candle {index} is missing a timestamp")
+        try:
+            current = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(f"candle {index} has an invalid timestamp") from exc
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=timezone.utc)
+        current = current.astimezone(timezone.utc)
+        if previous is not None and current <= previous:
+            raise ValueError("candles must have strictly increasing timestamps with no duplicates")
+        previous = current
+
+
 def build_signals(candles, min_turnover=MIN_TURNOVER_KRW):
     """Build close-of-bar signals; run_backtest fills them at the next bar's open."""
+    validate_candle_order(candles)
     signals = [False] * len(candles)
     signal_details = []
     for index in range(max(VOLUME_LOOKBACK, TURNOVER_LOOKBACK), len(candles)):
