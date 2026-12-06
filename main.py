@@ -1,3 +1,4 @@
+import copy
 import json
 import os
 import time
@@ -150,9 +151,15 @@ def poll_telegram_approval_callbacks(state):
     if not payload.get("ok"):
         raise RuntimeError("텔레그램 승인 확인 실패: " + payload.get("description", "unknown"))
     updates = payload.get("result", [])
-    processed = process_telegram_updates(state, updates, CHAT_ID, now_utc())
+    # Stage callback mutations on an isolated copy. If durable persistence
+    # fails, the live in-memory state must remain unapproved so the scanner
+    # cannot open a PAPER position later in this same process.
+    staged_state = copy.deepcopy(state)
+    processed = process_telegram_updates(staged_state, updates, CHAT_ID, now_utc())
     if updates:
-        save_state(state)
+        save_state(staged_state)
+        state.clear()
+        state.update(staged_state)
     for acknowledgement in processed["acknowledgements"]:
         ack = SESSION.post(
             f"https://api.telegram.org/bot{TOKEN}/answerCallbackQuery",
