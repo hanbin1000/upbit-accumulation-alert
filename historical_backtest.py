@@ -336,6 +336,75 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
     }
 
 
+def run_walk_forward_replay(candles_by_market, btc_thresholds=(-2.0, 0.0, 1.0, 2.0), train_fraction=0.70):
+    """Chronological 70/30 split; evaluate fixed BTC filters on untouched later candles."""
+    if "KRW-BTC" not in candles_by_market:
+        raise ValueError("KRW-BTC candles are required for walk-forward regime testing")
+    if not 0.5 <= float(train_fraction) <= 0.9:
+        raise ValueError("train_fraction must be between 0.5 and 0.9")
+    btc_candles = candles_by_market["KRW-BTC"]
+    output = {
+        "train_fraction": float(train_fraction),
+        "split_method": "chronological per-market 70/30; signals use only current and prior completed candles",
+        "thresholds": {},
+    }
+    for threshold in btc_thresholds:
+        market_results = {}
+        train_returns = []
+        test_returns = []
+        for market, candles in sorted(candles_by_market.items()):
+            if len(candles) < TURNOVER_LOOKBACK + 20:
+                raise ValueError(f"not enough candles for walk-forward: {market}")
+            split = int(len(candles) * float(train_fraction))
+            if split <= TURNOVER_LOOKBACK or len(candles) - split < 20:
+                raise ValueError(f"invalid walk-forward split for {market}")
+            signals, details = build_signals(
+                candles, btc_candles=btc_candles,
+                min_btc_change_pct=float(threshold)
+            )
+            segments = {}
+            for label, start, end in (
+                ("train", 0, split),
+                ("test", split, len(candles)),
+            ):
+                segment = candles[start:end]
+                segment_signals = signals[start:end]
+                ohlc = [
+                    {key: row[key] for key in ("open", "high", "low", "close")}
+                    for row in segment
+                ]
+                replay = run_backtest(
+                    ohlc, segment_signals, starting_cash=1_000_000.0,
+                    position_fraction=0.20, stop_pct=0.02,
+                    target1_pct=0.03, target_pct=0.06,
+                    target1_fraction=0.5, fee_rate=FEE_RATE,
+                    slippage_rate=SLIPPAGE_RATE,
+                )
+                benchmark = calculate_buy_and_hold_benchmark(
+                    segment, 1_000_000.0, FEE_RATE, SLIPPAGE_RATE
+                )
+                segments[label] = {
+                    "return_pct": replay["return_pct"],
+                    "buy_and_hold_return_pct": benchmark["return_pct"],
+                    "signal_count": sum(segment_signals),
+                    "closed_trade_count": replay["closed_trade_count"],
+                    "win_rate_pct": replay["win_rate_pct"],
+                    "profit_factor": replay["profit_factor"],
+                    "max_drawdown_pct": replay["max_drawdown_pct"],
+                    "first_candle": segment[0]["timestamp"],
+                    "last_candle": segment[-1]["timestamp"],
+                }
+            train_returns.append(segments["train"]["return_pct"])
+            test_returns.append(segments["test"]["return_pct"])
+            market_results[market] = segments
+        output["thresholds"][str(float(threshold))] = {
+            "average_train_return_pct": sum(train_returns) / len(train_returns),
+            "average_test_return_pct": sum(test_returns) / len(test_returns),
+            "markets": market_results,
+        }
+    return output
+
+
 def format_multi_market_report(result):
     lines = [
         "【업비트 다종목 동일조건 백테스트 비교】",
@@ -399,6 +468,7 @@ def main():
     parser.add_argument("--json-out", default="", help="optional JSON report path")
     parser.add_argument("--momentum-sensitivity", action="store_true", help="compare market 24h momentum filters -2%, 0%, +1%, +2%")
     parser.add_argument("--btc-regime-sensitivity", action="store_true", help="compare BTC 24h regime filters -2%, 0%, +1%, +2%")
+    parser.add_argument("--walk-forward", action="store_true", help="run chronological 70/30 out-of-sample BTC regime validation")
     args = parser.parse_args()
 
     markets = [args.market] if args.market else list(dict.fromkeys(
@@ -483,6 +553,16 @@ def main():
                 f"BTC 24h 변화율 >= {float(threshold):+.1f}% · "
                 f"전략 평균 {item['average_strategy_return_pct']:+.2f}% · "
                 f"단순보유 평균 {item['average_buy_and_hold_return_pct']:+.2f}%"
+            )
+    if args.walk_forward:
+        walk_forward = run_walk_forward_replay(candles_by_market)
+        result["walk_forward"] = walk_forward
+        print("\\n【시간순 70/30 워크포워드 검증】")
+        for threshold, item in walk_forward["thresholds"].items():
+            print(
+                f"BTC 24h >= {float(threshold):+.1f}% · "
+                f"학습구간 평균 {item['average_train_return_pct']:+.2f}% · "
+                f"미래검증 구간 평균 {item['average_test_return_pct']:+.2f}%"
             )
     if args.json_out:
         Path(args.json_out).write_text(
