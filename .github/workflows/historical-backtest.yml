@@ -3,18 +3,16 @@ name: Historical Upbit Backtest
 on:
   workflow_dispatch:
     inputs:
-      market:
-        description: "KRW market to replay, for example KRW-BTC"
+      markets:
+        description: "Comma-separated KRW markets for independent comparison"
         required: true
-        default: "KRW-BTC"
+        default: "KRW-BTC,KRW-ETH,KRW-XRP"
         type: string
       candles:
-        description: "Number of recent completed 5-minute candles (up to 10000)"
+        description: "Completed 5-minute candles per market (max 10000)"
         required: true
-        default: "3000"
+        default: "10000"
         type: string
-  schedule:
-    - cron: "17 1 * * 1"
 
 permissions:
   contents: read
@@ -22,10 +20,12 @@ permissions:
 jobs:
   historical-backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - name: Checkout
+      - name: Checkout development branch
         uses: actions/checkout@v4
+        with:
+          ref: design/always-on-ai-paper-live
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -34,11 +34,11 @@ jobs:
         run: pip install -r requirements.txt
       - name: Replay historical candles
         env:
-          MARKET: ${{ github.event.inputs.market || 'KRW-BTC' }}
-          CANDLE_COUNT: ${{ github.event.inputs.candles || '3000' }}
+          MARKETS: ${{ github.event.inputs.markets || 'KRW-BTC,KRW-ETH,KRW-XRP' }}
+          CANDLE_COUNT: ${{ github.event.inputs.candles || '10000' }}
         run: |
           mkdir -p reports
-          python historical_backtest.py --market "$MARKET" --candles "$CANDLE_COUNT" --json-out "reports/historical_backtest_$MARKET.json" | tee reports/historical_backtest_$MARKET.txt
+          python historical_backtest.py --markets "$MARKETS" --candles "$CANDLE_COUNT" --json-out reports/historical_backtest.json | tee reports/historical_backtest.txt
       - name: Upload backtest report
         uses: actions/upload-artifact@v4
         with:
