@@ -7,6 +7,7 @@ from historical_backtest import (
     normalize_candles,
     run_historical_replay,
     run_multi_market_replay,
+    run_walk_forward_replay,
     format_multi_market_report,
     TURNOVER_LOOKBACK,
 )
@@ -153,6 +154,20 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertAlmostEqual(result["equal_weight_average_return_pct"], expected)
         self.assertIn("독립 가상계정", result["capital_model"])
         self.assertIn("해석 주의", format_multi_market_report(result))
+
+    def test_walk_forward_reports_train_and_later_test_segments(self):
+        btc = make_candles(600)
+        eth = make_candles(600)
+        result = run_walk_forward_replay({"KRW-BTC": btc, "KRW-ETH": eth})
+        self.assertEqual(set(result["thresholds"]), {"-2.0", "0.0", "1.0", "2.0"})
+        for item in result["thresholds"].values():
+            self.assertIn("average_train_return_pct", item)
+            self.assertIn("average_test_return_pct", item)
+            for market in ("KRW-BTC", "KRW-ETH"):
+                self.assertLess(
+                    item["markets"][market]["train"]["last_candle"],
+                    item["markets"][market]["test"]["first_candle"]
+                )
 
     def test_multi_market_replay_rejects_empty_or_invalid_market_input(self):
         with self.assertRaises(ValueError):
