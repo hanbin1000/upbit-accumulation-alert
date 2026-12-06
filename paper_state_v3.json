@@ -1,5 +1,5 @@
 {
-  "cash": 790873.2598115997,
+  "cash": 640873.2598115997,
   "positions": {
     "KRW-RLUSD": {
       "entry": 1378.377,
@@ -16,6 +16,26 @@
       "pattern": 82,
       "entry_score": 80,
       "strategy": "강한 매집 후보"
+    },
+    "KRW-MNT": {
+      "entry": 368.36799999999994,
+      "requested_entry": 368.0,
+      "quantity": 406.99789341093697,
+      "cost_remaining": 150000,
+      "entry_fee": 75.0,
+      "stop": 361.0006399999999,
+      "target1": 379.41903999999994,
+      "target2": 390.47007999999994,
+      "target1_done": false,
+      "opened_at": "2026-12-06T03:42:53.834289+00:00",
+      "trade_id": "KRW-MNT|2026-12-06T03:42:53.834289+00:00",
+      "pattern": 94,
+      "entry_score": 100,
+      "strategy": "강한 매집 후보",
+      "risk_profile": "보수",
+      "risk_multiplier": 0.75,
+      "base_budget": 200000,
+      "initial_budget": 150000
     }
   },
   "closed_trades": [
@@ -486,6 +506,11 @@
       "timestamp": "2026-12-06T11:44:05.091613+09:00",
       "equity": 990708.53,
       "unrealized_pnl": -164.73
+    },
+    {
+      "timestamp": "2026-12-06T12:42:53.834575+09:00",
+      "equity": 990838.4,
+      "unrealized_pnl": -34.86
     }
   ],
   "daily_pnl_date": "2026-12-06",
@@ -497,7 +522,7 @@
   },
   "shadow_accounts": {
     "dynamic": {
-      "cash": 790873.2598115997,
+      "cash": 640873.2598115997,
       "starting_cash": 1000000.0,
       "positions": {
         "KRW-RLUSD": {
@@ -511,6 +536,18 @@
           "trade_id": "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00",
           "cost_remaining": 200000.0,
           "legacy_seeded": true
+        },
+        "KRW-MNT": {
+          "entry": 368.36799999999994,
+          "quantity": 406.99789341093697,
+          "cost_remaining": 150000,
+          "stop": 361.0006399999999,
+          "target1": 379.41903999999994,
+          "target2": 390.47007999999994,
+          "target1_done": false,
+          "opened_at": "2026-12-06T03:42:53.834289+00:00",
+          "trade_id": "KRW-MNT|2026-12-06T03:42:53.834289+00:00",
+          "risk_multiplier": 0.75
         }
       },
       "closed_trades": [
@@ -831,9 +868,13 @@
         {
           "timestamp": "2026-12-06T02:44:05.091662+00:00",
           "equity": 990708.53
+        },
+        {
+          "timestamp": "2026-12-06T03:42:53.834612+00:00",
+          "equity": 990838.4
         }
       ],
-      "entries_opened": 3,
+      "entries_opened": 4,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
         "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00"
@@ -842,7 +883,7 @@
       "max_drawdown_pct": 1.030512
     },
     "fixed": {
-      "cash": 781746.5196231995,
+      "cash": 581746.5196231995,
       "starting_cash": 1000000.0,
       "positions": {
         "KRW-RLUSD": {
@@ -856,6 +897,18 @@
           "trade_id": "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00",
           "cost_remaining": 200000.0,
           "legacy_seeded": true
+        },
+        "KRW-MNT": {
+          "entry": 368.36799999999994,
+          "quantity": 542.6638578812493,
+          "cost_remaining": 200000,
+          "stop": 361.0006399999999,
+          "target1": 379.41903999999994,
+          "target2": 390.47007999999994,
+          "target1_done": false,
+          "opened_at": "2026-12-06T03:42:53.834289+00:00",
+          "trade_id": "KRW-MNT|2026-12-06T03:42:53.834289+00:00",
+          "risk_multiplier": 0.75
         }
       },
       "closed_trades": [
@@ -1176,9 +1229,13 @@
         {
           "timestamp": "2026-12-06T02:44:05.091662+00:00",
           "equity": 981581.79
+        },
+        {
+          "timestamp": "2026-12-06T03:42:53.834612+00:00",
+          "equity": 981561.88
         }
       ],
-      "entries_opened": 3,
+      "entries_opened": 4,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
         "KRW-RLUSD|2026-12-05T10:58:58.142452+00:00"
