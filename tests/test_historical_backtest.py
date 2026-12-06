@@ -160,9 +160,15 @@ class HistoricalBacktestTests(unittest.TestCase):
         eth = make_candles(600)
         result = run_walk_forward_replay({"KRW-BTC": btc, "KRW-ETH": eth})
         self.assertEqual(set(result["thresholds"]), {"-2.0", "0.0", "1.0", "2.0"})
+        self.assertIn("research_gate_policy", result)
         for item in result["thresholds"].values():
             self.assertIn("average_train_return_pct", item)
             self.assertIn("average_test_return_pct", item)
+            self.assertFalse(item["research_gate"]["passed"])
+            self.assertEqual(
+                item["research_gate"]["decision"],
+                "REJECT_INSUFFICIENT_OR_UNPROFITABLE_EVIDENCE"
+            )
             for market in ("KRW-BTC", "KRW-ETH"):
                 self.assertLess(
                     item["markets"][market]["train"]["last_candle"],
