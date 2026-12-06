@@ -51,7 +51,7 @@ def create_pending_approval(state, market, candidate, now=None, ttl_seconds=600)
         "expires_at": expires_at.isoformat(),
         "candidate": {
             key: candidate[key]
-            for key in ("market", "price", "entry_score", "pattern", "stop", "target1", "target2")
+            for key in ("market", "price", "entry_score", "pattern", "stop", "target1", "target2", "budget")
             if key in candidate
         },
     }

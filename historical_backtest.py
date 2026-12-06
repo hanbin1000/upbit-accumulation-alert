@@ -134,8 +134,27 @@ def scanner_scores(volume_ratio, close_position, change_pct, turnover_24h, bulli
     return pattern, round(min(100, entry))
 
 
+def validate_candle_order(candles):
+    """Reject duplicate or out-of-order bars before any rolling-window replay."""
+    previous = None
+    for index, row in enumerate(candles):
+        if not isinstance(row, dict) or not isinstance(row.get("timestamp"), str):
+            raise ValueError(f"candle {index} is missing a timestamp")
+        try:
+            current = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(f"candle {index} has an invalid timestamp") from exc
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=timezone.utc)
+        current = current.astimezone(timezone.utc)
+        if previous is not None and current <= previous:
+            raise ValueError("candles must have strictly increasing timestamps with no duplicates")
+        previous = current
+
+
 def build_signals(candles, min_turnover=MIN_TURNOVER_KRW):
     """Build close-of-bar signals; run_backtest fills them at the next bar's open."""
+    validate_candle_order(candles)
     signals = [False] * len(candles)
     signal_details = []
     for index in range(max(VOLUME_LOOKBACK, TURNOVER_LOOKBACK), len(candles)):
@@ -184,6 +203,33 @@ def build_signals(candles, min_turnover=MIN_TURNOVER_KRW):
     return signals, signal_details
 
 
+def calculate_buy_and_hold_benchmark(candles, starting_cash, fee_rate=FEE_RATE, slippage_rate=SLIPPAGE_RATE):
+    """Return a fully-invested first-open to last-close benchmark after costs."""
+    if not candles:
+        raise ValueError("candles cannot be empty")
+    cash = float(starting_cash)
+    fee = float(fee_rate)
+    slippage = float(slippage_rate)
+    if not math.isfinite(cash) or cash <= 0:
+        raise ValueError("starting_cash must be positive and finite")
+    if not 0 <= fee < 1 or not 0 <= slippage < 1:
+        raise ValueError("fee_rate and slippage_rate must be in [0, 1)")
+    entry_fill = float(candles[0]["open"]) * (1 + slippage)
+    exit_fill = float(candles[-1]["close"]) * (1 - slippage)
+    if not math.isfinite(entry_fill) or not math.isfinite(exit_fill) or entry_fill <= 0 or exit_fill <= 0:
+        raise ValueError("benchmark prices must be positive and finite")
+    quantity = cash * (1 - fee) / entry_fill
+    final_equity = quantity * exit_fill * (1 - fee)
+    return {
+        "starting_cash": cash,
+        "final_equity": final_equity,
+        "net_pnl": final_equity - cash,
+        "return_pct": (final_equity / cash - 1) * 100,
+        "entry_price": entry_fill,
+        "exit_price": exit_fill,
+        "fully_invested": True,
+    }
+
 def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20):
     if len(candles) <= TURNOVER_LOOKBACK + 1:
         raise ValueError(
@@ -206,6 +252,12 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
         fee_rate=FEE_RATE,
         slippage_rate=SLIPPAGE_RATE,
     )
+    result["benchmark_buy_and_hold"] = calculate_buy_and_hold_benchmark(
+        candles, starting_cash, FEE_RATE, SLIPPAGE_RATE
+    )
+    result["excess_return_vs_buy_and_hold_pct"] = (
+        result["return_pct"] - result["benchmark_buy_and_hold"]["return_pct"]
+    )
     result["signal_count"] = len(details)
     result["signal_details"] = details
     result["first_candle"] = candles[0]["timestamp"]
@@ -223,6 +275,72 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
     return result
 
 
+
+def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, position_fraction=0.20):
+    """Replay each market independently with identical capital and execution assumptions.
+
+    Returns per-market results plus an equal-weight average return. Capital is
+    NOT shared between markets; this is a comparison harness, not a portfolio
+    simulation and must not be interpreted as combined deployable equity.
+    """
+    if not isinstance(candles_by_market, dict) or not candles_by_market:
+        raise ValueError("candles_by_market must be a non-empty mapping")
+    results = {}
+    for market in sorted(candles_by_market):
+        candles = candles_by_market[market]
+        if not isinstance(market, str) or not market.startswith("KRW-"):
+            raise ValueError(f"invalid market: {market!r}")
+        result = run_historical_replay(
+            candles, starting_cash=starting_cash, position_fraction=position_fraction
+        )
+        result["candle_count"] = len(candles)
+        results[market] = result
+    returns = [item["return_pct"] for item in results.values()]
+    benchmark_returns = [
+        item["benchmark_buy_and_hold"]["return_pct"] for item in results.values()
+    ]
+    return {
+        "starting_cash_per_market": float(starting_cash),
+        "market_count": len(results),
+        "markets": results,
+        "equal_weight_average_return_pct": sum(returns) / len(returns),
+        "equal_weight_average_buy_and_hold_return_pct": sum(benchmark_returns) / len(benchmark_returns),
+        "equal_weight_average_excess_return_pct": (
+            sum(returns) / len(returns) - sum(benchmark_returns) / len(benchmark_returns)
+        ),
+        "capital_model": "각 종목 독립 가상계정, 종목별 동일 초기자금; 합산 포트폴리오 아님",
+    }
+
+
+def format_multi_market_report(result):
+    lines = [
+        "【업비트 다종목 동일조건 백테스트 비교】",
+        f"종목 수: {result['market_count']}개",
+        f"종목별 초기자금: {result['starting_cash_per_market']:,.0f}원",
+        f"동일가중 평균 전략 수익률: {result['equal_weight_average_return_pct']:+.2f}%",
+        f"동일가중 평균 단순보유 수익률: {result['equal_weight_average_buy_and_hold_return_pct']:+.2f}%",
+        f"평균 초과수익률: {result['equal_weight_average_excess_return_pct']:+.2f}%p",
+        "",
+    ]
+    for market, item in result["markets"].items():
+        factor = "산출 불가" if item["profit_factor"] is None else f"{item['profit_factor']:.2f}"
+        lines.extend([
+            f"[{market}] {item['first_candle']} ~ {item['last_candle']}",
+            f"봉 {item['candle_count']:,}개 · 신호 {item['signal_count']}회 · 완료 거래 {item['closed_trade_count']}회",
+            f"전략 {item['return_pct']:+.2f}% · 단순보유 {item['benchmark_buy_and_hold']['return_pct']:+.2f}% · 초과 {item['excess_return_vs_buy_and_hold_pct']:+.2f}%p",
+            f"승률 {item['win_rate_pct']:.1f}% · 수익팩터 {factor} · MDD {item['max_drawdown_pct']:.2f}%",
+            f"미청산 포지션: {'있음' if item['open_position'] else '없음'}",
+            "",
+        ])
+    lines.extend([
+        "【해석 주의】",
+        "- 종목별 독립 가상계정 결과이며 자금을 공유하는 동시 포트폴리오 백테스트가 아닙니다.",
+        "- 동일가중 평균은 종목별 수익률의 산술평균이며, 실제 계좌 수익률이 아닙니다.",
+        "- 시장 국면 필터, 호가 스프레드, AI 판단, 다종목 간 자금경쟁은 반영하지 않습니다.",
+        "- 과거 결과는 미래 수익을 보장하지 않으며 실전 주문은 실행하지 않습니다.",
+    ])
+    return "\\n".join(lines)
+
 def format_report(market, result):
     factor = result["profit_factor"]
     factor_text = "산출 불가" if factor is None else f"{factor:.2f}"
@@ -237,6 +355,8 @@ def format_report(market, result):
         f"순손익: {result['net_pnl']:+,.0f}원 ({result['return_pct']:+.2f}%)",
         f"승률: {result['win_rate_pct']:.1f}% · 수익팩터: {factor_text}",
         f"최대낙폭(MDD): {result['max_drawdown_pct']:.2f}%",
+        f"단순 보유 수익률(전액 투자·비용 반영): {result['benchmark_buy_and_hold']['return_pct']:+.2f}%",
+        f"전략 초과수익률: {result['excess_return_vs_buy_and_hold_pct']:+.2f}%p",
         f"미청산 포지션: {'있음' if result['open_position'] else '없음'}",
         "",
         "【검증 한계】",
@@ -247,21 +367,35 @@ def format_report(market, result):
 
 def main():
     parser = argparse.ArgumentParser(description="Upbit 5-minute historical paper backtest")
-    parser.add_argument("--market", default="KRW-BTC", help="KRW market, e.g. KRW-BTC")
+    parser.add_argument("--market", default="", help="single KRW market; overrides --markets")
+    parser.add_argument("--markets", default="KRW-BTC,KRW-ETH,KRW-XRP", help="comma-separated KRW markets for independent comparison")
     parser.add_argument("--candles", type=int, default=3000, help="number of recent completed 5m candles (max API page size 200)")
     parser.add_argument("--cash", type=float, default=1_000_000)
     parser.add_argument("--position-fraction", type=float, default=0.20)
     parser.add_argument("--json-out", default="", help="optional JSON report path")
     args = parser.parse_args()
 
-    candles = fetch_historical_candles(args.market, args.candles)
-    if len(candles) <= TURNOVER_LOOKBACK + 1:
-        raise SystemExit(
-            f"Not enough completed candles: got {len(candles)}; need at least {TURNOVER_LOOKBACK + 2}"
-        )
-    result = run_historical_replay(candles, args.cash, args.position_fraction)
-    result["candle_count"] = len(candles)
-    print(format_report(args.market, result))
+    markets = [args.market] if args.market else list(dict.fromkeys(
+        value.strip().upper() for value in args.markets.split(",") if value.strip()
+    ))
+    if not markets:
+        raise SystemExit("At least one KRW market is required")
+    candles_by_market = {}
+    for market in markets:
+        rows = fetch_historical_candles(market, args.candles)
+        if len(rows) <= TURNOVER_LOOKBACK + 1:
+            raise SystemExit(
+                f"Not enough completed candles for {market}: got {len(rows)}; need at least {TURNOVER_LOOKBACK + 2}"
+            )
+        candles_by_market[market] = rows
+    if len(candles_by_market) == 1:
+        market, candles = next(iter(candles_by_market.items()))
+        result = run_historical_replay(candles, args.cash, args.position_fraction)
+        result["candle_count"] = len(candles)
+        print(format_report(market, result))
+    else:
+        result = run_multi_market_replay(candles_by_market, args.cash, args.position_fraction)
+        print(format_multi_market_report(result))
     if args.json_out:
         Path(args.json_out).write_text(
             json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"

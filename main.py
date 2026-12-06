@@ -1,3 +1,4 @@
+import copy
 import json
 import os
 import time
@@ -10,6 +11,8 @@ from execution import PaperBroker
 from performance import mark_to_market, calculate_metrics, record_equity_snapshot, format_metrics, post_stop_reentry_warning
 from periodic_reports import collect_periodic_reports
 from shadow_portfolio import create_shadow_accounts, manage_shadow_accounts, mirror_shadow_entries, record_shadow_snapshots, format_shadow_comparison, seed_shadow_accounts_from_primary
+from approval_queue import create_pending_approval, expire_pending_approvals
+from telegram_approval import process_telegram_updates
 
 # Upbit accumulation scanner v2
 # Paper trading only: this program NEVER places real orders.
@@ -129,6 +132,111 @@ def send(message):
         print("TELEGRAM_SENT message_id=" + str(result.get("result", {}).get("message_id")))
 
 
+def poll_telegram_approval_callbacks(state):
+    """Poll Telegram callbacks; persist the update offset before acknowledging."""
+    if not TOKEN or not CHAT_ID:
+        print("APPROVAL_POLL_BLOCKED: Telegram secrets unavailable")
+        return
+    response = SESSION.get(
+        f"https://api.telegram.org/bot{TOKEN}/getUpdates",
+        params={
+            "offset": int(state.get("telegram_update_offset", 0)),
+            "timeout": 0,
+            "allowed_updates": '["callback_query"]',
+        },
+        timeout=20,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not payload.get("ok"):
+        raise RuntimeError("텔레그램 승인 확인 실패: " + payload.get("description", "unknown"))
+    updates = payload.get("result", [])
+    # Stage callback mutations on an isolated copy. If durable persistence
+    # fails, the live in-memory state must remain unapproved so the scanner
+    # cannot open a PAPER position later in this same process.
+    staged_state = copy.deepcopy(state)
+    processed = process_telegram_updates(staged_state, updates, CHAT_ID, now_utc())
+    if updates:
+        save_state(staged_state)
+        state.clear()
+        state.update(staged_state)
+    for acknowledgement in processed["acknowledgements"]:
+        ack = SESSION.post(
+            f"https://api.telegram.org/bot{TOKEN}/answerCallbackQuery",
+            json=acknowledgement,
+            timeout=20,
+        )
+        ack.raise_for_status()
+    print(f"APPROVAL_UPDATES: {len(updates)} received")
+
+
+def send_paper_approval_request(state, item, budget):
+    """Persist an expiring approval before sending its Telegram buttons."""
+    if not TOKEN or not CHAT_ID:
+        print(f"APPROVAL_BLOCKED {item['market']}: Telegram secrets unavailable")
+        return False
+    market = item["market"]
+    pending = state.setdefault("pending_approvals", {})
+    entry = pending.get(market)
+    if isinstance(entry, dict) and entry.get("status") == "rejected":
+        try:
+            rejected_until = datetime.fromisoformat(entry["expires_at"].replace("Z", "+00:00"))
+            if rejected_until.tzinfo is not None and now_utc() < rejected_until:
+                print(f"APPROVAL_REJECTED_COOLDOWN {market}: 재요청 대기")
+                return False
+        except (KeyError, TypeError, ValueError):
+            print(f"APPROVAL_REJECTED_COOLDOWN {market}: 만료정보 오류로 재요청 차단")
+            return False
+    if not isinstance(entry, dict) or entry.get("status") != "pending":
+        candidate = dict(item)
+        candidate["budget"] = int(budget)
+        request = create_pending_approval(
+            state, market, candidate, now_utc(), ttl_seconds=600
+        )
+        if request is None:
+            return False
+        entry = request["entry"]
+        save_state(state)
+        reply_markup = request["reply_markup"]
+    elif entry.get("notification_sent"):
+        return False
+    else:
+        reply_markup = {
+            "inline_keyboard": [[
+                {"text": "가상매수 승인", "callback_data": f"paper:approve:{market}:{entry['nonce']}"},
+                {"text": "거절", "callback_data": f"paper:reject:{market}:{entry['nonce']}"},
+            ]]
+        }
+
+    candidate = entry.get("candidate", {})
+    message = (
+        "🛡️ 업비트 가상매매 승인 요청\n"
+        f"종목: {market}\n"
+        f"기준가: {float(candidate.get('price', item['price'])):,.8g}원\n"
+        f"가상 예산: {int(candidate.get('budget', budget)):,}원\n"
+        f"진입 점수: {int(candidate.get('entry_score', item['entry_score']))}/100 · "
+        f"패턴: {int(candidate.get('pattern', item['pattern']))}/100\n"
+        f"손절: {fmt(float(candidate.get('stop', item.get('stop', 0))))}원 · "
+        f"목표: {fmt(float(candidate.get('target1', item.get('target1', 0))))}/"
+        f"{fmt(float(candidate.get('target2', item.get('target2', 0))))}원\n"
+        "유효시간 10분. 승인 후 다음 스캔에서 모든 조건을 재검증합니다."
+    )
+    response = SESSION.post(
+        f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+        json={"chat_id": CHAT_ID, "text": message, "reply_markup": reply_markup},
+        timeout=20,
+    )
+    response.raise_for_status()
+    result = response.json()
+    if not result.get("ok"):
+        raise RuntimeError("텔레그램 승인 요청 전송 실패: " + result.get("description", "unknown"))
+    entry["notification_sent"] = True
+    entry["message_id"] = result.get("result", {}).get("message_id")
+    save_state(state)
+    print(f"APPROVAL_REQUEST_SENT {market}")
+    return True
+
+
 def flush_pending_notifications(state):
     """Send the durable outbox in order; failed messages remain for the next run."""
     pending = state.setdefault("pending_notifications", [])
@@ -151,6 +259,8 @@ def empty_state():
         "closed_trades": [],
         "cooldowns": {},
         "pending_notifications": [],
+        "pending_approvals": {},
+        "telegram_update_offset": 0,
         "realized_pnl": 0.0,
         "daily_pnl_date": datetime.now(KST).date().isoformat(),
         "daily_realized_pnl": 0.0,
@@ -501,11 +611,34 @@ def daily_pnl_including_open_positions(state, ticker_by_market=None):
     return float(state.get("daily_realized_pnl", 0.0))
 
 
+def consume_paper_approval_before_fill(state, market, now=None):
+    """Durably consume an approved request before the simulated broker is called.
+
+    If persistence fails, the caller must not create a PAPER fill. This favors
+    a missed simulated entry over a duplicate entry after a runner interruption.
+    """
+    approval = state.get("pending_approvals", {}).get(market)
+    if not isinstance(approval, dict) or approval.get("status") != "approved":
+        return False
+    staged_state = copy.deepcopy(state)
+    staged_approval = staged_state["pending_approvals"][market]
+    staged_approval["status"] = "consumed"
+    staged_approval["consumed_at"] = (now or now_utc()).isoformat()
+    save_state(staged_state)
+    state.clear()
+    state.update(staged_state)
+    return True
+
+
 def open_paper_positions(state, groups, ticker_by_market=None, market_context_by_market=None, dynamic_risk_profile=None):
     opened = []
     candidates = groups["강한 매집 후보"] + groups["초기 매집 의심 후보"]
     candidates.sort(key=lambda x: (x["entry_score"], x["pattern"]), reverse=True)
     now = now_utc()
+    state.setdefault("pending_approvals", {})
+    expired = expire_pending_approvals(state, now)
+    if expired:
+        print("APPROVALS_EXPIRED:", ", ".join(expired))
 
     # Evaluate every candidate first, using measured market trend and spread.
     market_context_by_market = market_context_by_market or {}
@@ -558,7 +691,44 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
         if budget < 5000:
             break
 
+        # No new virtual position without an explicit Telegram callback.
+        # Advisor BUY and risk checks above are repeated on this fresh scan.
+        if not TOKEN or not CHAT_ID:
+            print(f"APPROVAL_BLOCKED {market}: Telegram secrets unavailable")
+            continue
+        approval = state.setdefault("pending_approvals", {}).get(market)
+        if not isinstance(approval, dict) or approval.get("status") != "approved":
+            send_paper_approval_request(state, item, budget)
+            continue
+        try:
+            expires_at = datetime.fromisoformat(approval["expires_at"].replace("Z", "+00:00"))
+            requested_price = float(approval["candidate"]["price"])
+            approved_budget = int(approval["candidate"].get("budget", 0))
+            approved_score = int(approval["candidate"].get("entry_score", 0))
+        except (KeyError, TypeError, ValueError):
+            approval["status"] = "stale"
+            print(f"APPROVAL_INVALID {market}: malformed approval state")
+            continue
+        price_drift_pct = abs(float(item["price"]) / requested_price - 1) * 100 if requested_price > 0 else 999
+        if expires_at.tzinfo is None or now >= expires_at or price_drift_pct > 1.5:
+            approval["status"] = "stale"
+            print(f"APPROVAL_STALE {market}: expiry or price drift {price_drift_pct:.2f}%")
+            continue
+        if budget > approved_budget:
+            approval["status"] = "stale"
+            print(f"APPROVAL_BUDGET_REJECT {market}: current budget exceeds approved budget")
+            continue
+        if int(item["entry_score"]) < max(80, approved_score - 5):
+            approval["status"] = "stale"
+            print(f"APPROVAL_SCORE_REJECT {market}: current entry score fell materially")
+            continue
+
         entry = item["price"]
+        # Commit the one-time approval consumption before creating the PAPER
+        # fill. A persistence error aborts this scan without opening a position.
+        if not consume_paper_approval_before_fill(state, market, now):
+            print(f"APPROVAL_CONSUME_REJECT {market}: approval is no longer available")
+            continue
         fill = PAPER_BROKER.buy(market, entry, budget)
         effective_entry = fill["fill_price"]
         position = {
@@ -764,6 +934,11 @@ def main():
     started = time.monotonic()
     print("SCAN_START:", datetime.now(KST).isoformat())
     state = load_state()
+    try:
+        poll_telegram_approval_callbacks(state)
+    except Exception as exc:
+        # Polling failures never create implicit approvals; pending entries stay blocked.
+        print(f"APPROVAL_POLL_ERROR: {type(exc).__name__}: {exc}")
 
     markets = api("/market/all", {"isDetails": "false"})
     krw_markets = [m["market"] for m in markets if m["market"].startswith("KRW-")]

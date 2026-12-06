@@ -1,26 +1,38 @@
-# Telegram paper-approval integration notes
+# Telegram paper-approval integration
 
-The V3 scanner currently opens a virtual position automatically when its local
-advisor returns BUY and the risk gate approves it. Telegram messages are reports;
-there is no approval/rejection callback loop yet.
+The V3 scanner now uses Telegram inline buttons as a human approval gate for
+new PAPER entries on the `feature/telegram-approval-gate` branch.
 
-telegram_approval.py adds a fail-closed foundation for that next step:
-- Inline keyboard data is restricted to PAPER actions and validated market/nonce formats.
-- Callbacks are accepted only from the configured private chat, with sender ID equal
-  to that chat ID. Group chats are rejected.
-- Only a currently pending request with a matching nonce and unexpired timestamp
-  can be approved or rejected. Replays are rejected.
-- The module does not place orders and is not yet called by main.py.
+## Flow
 
-Required integration before advertising this feature as active:
-1. Create and persist expiring pending_approvals entries for advisor-BUY candidates.
-2. Include approval_keyboard() markup in the Telegram outbox message.
-3. Poll Telegram getUpdates on scheduled runs, process callback queries, answer
-   each callback, and persist the update offset atomically with paper state.
-4. Execute only a still-valid, freshly re-evaluated PAPER candidate after approval;
-   re-run the risk gate at execution time. A stale approval must never bypass current
-   market/advisor/risk checks.
-5. Add end-to-end tests for duplicate updates, polling failures, offset persistence,
-   and restart recovery.
+1. A candidate must first pass the local advisor's BUY decision and the current
+   risk gate.
+2. The scanner stores a 10-minute pending request, then sends an inline
+   approve/reject keyboard to the configured Telegram private chat.
+3. Scheduled scans poll `getUpdates`. Callback handling requires the configured
+   private chat ID, matching sender ID, a valid market/nonce pair, pending status,
+   and an unexpired request.
+4. The Telegram update offset and decision are persisted before callback
+   acknowledgements are sent.
+5. An approved request is not itself an order. On a later scan, the candidate
+   must still pass the advisor, risk gate, cooldown, price-drift (<=1.5%),
+   score-stability, expiry, and approved-budget checks before the PAPER broker
+   can create a simulated position.
+6. Rejections are not re-prompted until the original 10-minute request expires.
 
-The live broker remains hard-locked. These callback decisions must never unlock it.
+## Safety
+
+- No Telegram secrets means no new entries.
+- Polling errors never create implicit approvals.
+- Replayed, malformed, expired, wrong-chat, wrong-sender, and wrong-nonce
+  callbacks are rejected.
+- The approval queue only accepts PAPER callback actions.
+- The LIVE broker remains hard-locked. This feature cannot unlock live trading.
+- The feature branch is under a draft pull request and is not active on the
+  development scanner branch until that pull request is reviewed and merged.
+
+## Verification
+
+The pull request runs the full paper-engine unit suite and the focused approval
+suite, including callback identity, nonce, expiry, replay, budget snapshot,
+and fail-closed scanner tests.
