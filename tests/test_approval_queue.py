@@ -24,6 +24,7 @@ class ApprovalQueueTests(unittest.TestCase):
         self.assertEqual(entry["status"], "pending")
         self.assertEqual(len(entry["nonce"]), 12)
         self.assertNotIn("private_extra", entry["candidate"])
+        self.assertEqual(entry["candidate"]["budget"], 100000)
         buttons = result["reply_markup"]["inline_keyboard"][0]
         self.assertTrue(all(b["callback_data"].startswith("paper:") for b in buttons))
 
