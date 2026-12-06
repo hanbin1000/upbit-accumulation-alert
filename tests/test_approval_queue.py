@@ -9,7 +9,7 @@ class ApprovalQueueTests(unittest.TestCase):
         self.now = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
         self.candidate = {
             "market": "KRW-BTC", "price": 100_000_000,
-            "entry_score": 91, "pattern": 84,
+            "entry_score": 91, "pattern": 84, "budget": 100000,
             "stop": 98_000_000, "target1": 103_000_000,
             "target2": 106_000_000, "private_extra": "must not persist",
         }
@@ -24,6 +24,7 @@ class ApprovalQueueTests(unittest.TestCase):
         self.assertEqual(entry["status"], "pending")
         self.assertEqual(len(entry["nonce"]), 12)
         self.assertNotIn("private_extra", entry["candidate"])
+        self.assertEqual(entry["candidate"]["budget"], 100000)
         buttons = result["reply_markup"]["inline_keyboard"][0]
         self.assertTrue(all(b["callback_data"].startswith("paper:") for b in buttons))
 
