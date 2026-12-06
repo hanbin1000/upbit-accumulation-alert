@@ -517,6 +517,38 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(approve_entry(candidate, 500000, {}, 0, consecutive_losses=3)["approved"])
         self.assertTrue(approve_entry(candidate, 500000, {}, 0, consecutive_losses=2)["approved"])
 
+    def test_scanner_blocks_buy_after_three_consecutive_losing_lifecycles(self):
+        state = main.empty_state()
+        state["closed_trades"] = [
+            {"trade_id": "loss-1", "pnl": -1000.0},
+            {"trade_id": "loss-2", "pnl": -1200.0},
+            {"trade_id": "loss-3", "pnl": -800.0},
+        ]
+        candidate = {
+            "market": "KRW-BTC", "price": 100.0, "stop": 98.0,
+            "target1": 103.0, "target2": 106.0, "ratio": 2.2,
+            "change": 1.2, "pattern": 90, "entry_score": 95,
+            "category": "강한 매집 후보",
+        }
+        groups = {
+            "강한 매집 후보": [candidate],
+            "초기 매집 의심 후보": [],
+            "거래량 급증 후보": [],
+        }
+        buy = Opinion("BUY", 95, ["통합 테스트"], [])
+        with patch.object(main, "advise", return_value=buy):
+            with patch("builtins.print") as output:
+                opened = main.open_paper_positions(
+                    state, groups, dynamic_risk_profile={"level": "정상", "multiplier": 1.0}
+                )
+
+        self.assertEqual(opened, [])
+        self.assertEqual(state["positions"], {})
+        self.assertEqual(state["cash"], main.STARTING_CASH)
+        printed = " ".join(str(call.args[0]) for call in output.call_args_list if call.args)
+        self.assertIn("RISK_REJECT KRW-BTC", printed)
+        self.assertIn("연속 손실 한도 도달", printed)
+
     def test_loss_streak_counts_lifecycles_not_partial_exit_legs(self):
         trades = [
             {"trade_id": "a", "pnl": 10},
