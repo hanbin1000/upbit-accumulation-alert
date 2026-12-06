@@ -51,6 +51,12 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertGreaterEqual(details[0]["pattern_score"], 60)
         self.assertGreaterEqual(details[0]["entry_score"], 80)
 
+    def test_positive_momentum_filter_removes_negative_24h_signals(self):
+        rows = make_candles()
+        signals, details = build_signals(rows, min_change_pct=0.0)
+        self.assertFalse(any(signals))
+        self.assertEqual(details, [])
+
     def test_signal_builder_rejects_out_of_order_candles(self):
         rows = make_candles()
         rows[10], rows[11] = rows[11], rows[10]
