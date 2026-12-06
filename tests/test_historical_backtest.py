@@ -48,6 +48,17 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertGreaterEqual(details[0]["pattern_score"], 60)
         self.assertGreaterEqual(details[0]["entry_score"], 80)
 
+    def test_signal_builder_rejects_out_of_order_candles(self):
+        rows = make_candles()
+        rows[10], rows[11] = rows[11], rows[10]
+        with self.assertRaisesRegex(ValueError, "strictly increasing"):
+            build_signals(rows)
+
+    def test_signal_builder_rejects_duplicate_timestamps(self):
+        rows = make_candles()
+        rows[11]["timestamp"] = rows[10]["timestamp"]
+        with self.assertRaisesRegex(ValueError, "strictly increasing"):
+            build_signals(rows)
     def test_low_24h_turnover_does_not_create_signal(self):
         rows = make_candles()
         for row in rows:
