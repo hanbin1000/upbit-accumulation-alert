@@ -53,6 +53,7 @@ class HistoricalBacktestTests(unittest.TestCase):
 
     def test_positive_momentum_filter_removes_negative_24h_signals(self):
         rows = make_candles()
+        rows[0].update({"open": 104.0, "high": 105.0, "low": 99.0, "close": 104.0})
         signals, details = build_signals(rows, min_change_pct=0.0)
         self.assertFalse(any(signals))
         self.assertEqual(details, [])
