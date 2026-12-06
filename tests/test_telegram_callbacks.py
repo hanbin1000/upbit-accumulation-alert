@@ -40,19 +40,23 @@ class TelegramCallbackTests(unittest.TestCase):
         self.assertEqual(result["acknowledgements"][0]["callback_query_id"], "callback-1")
 
     def test_other_sender_and_group_chat_are_rejected(self):
-        process_telegram_updates(self.state, [self.callback(sender_id=999)], "123", self.now)
+        wrong_sender = self.callback(sender_id=999)
+        wrong_sender["update_id"] = 10
+        process_telegram_updates(self.state, [wrong_sender], "123", self.now)
         self.assertEqual(self.state["pending_approvals"]["KRW-BTC"]["status"], "pending")
-        process_telegram_updates(self.state, [self.callback(chat_type="group")], "123", self.now)
+        group = self.callback(chat_type="group")
+        group["update_id"] = 11
+        process_telegram_updates(self.state, [group], "123", self.now)
         self.assertEqual(self.state["pending_approvals"]["KRW-BTC"]["status"], "pending")
 
     def test_wrong_nonce_and_replayed_callback_cannot_approve(self):
-        process_telegram_updates(
-            self.state, [self.callback(data="paper:approve:KRW-BTC:000000000000")],
-            "123", self.now
-        )
+        wrong_nonce = self.callback(data="paper:approve:KRW-BTC:000000000000")
+        process_telegram_updates(self.state, [wrong_nonce], "123", self.now)
         self.assertEqual(self.state["pending_approvals"]["KRW-BTC"]["status"], "pending")
-        process_telegram_updates(self.state, [self.callback()], "123", self.now)
-        replay = process_telegram_updates(self.state, [self.callback()], "123", self.now)
+        valid = self.callback()
+        valid["update_id"] = 11
+        process_telegram_updates(self.state, [valid], "123", self.now)
+        replay = process_telegram_updates(self.state, [valid], "123", self.now)
         self.assertEqual(self.state["pending_approvals"]["KRW-BTC"]["status"], "approved")
         self.assertEqual(replay["approved_markets"], [])
 
