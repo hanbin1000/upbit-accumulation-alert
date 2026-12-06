@@ -18,6 +18,7 @@ class RiskLimits:
     max_daily_loss_krw: int = 30_000
     min_entry_score: int = 80
     min_pattern_score: int = 60
+    max_consecutive_losses: int = 3
 
 
 def _finite_number(value):
@@ -28,7 +29,47 @@ def _finite_number(value):
     return number if math.isfinite(number) else None
 
 
-def approve_entry(candidate, cash, open_positions, daily_realized_pnl, limits=None):
+def count_consecutive_losing_lifecycles(closed_trades, open_positions=None):
+    """Count trailing completed losing position lifecycles, not partial exit legs."""
+    if not isinstance(closed_trades, list):
+        return 0
+    open_positions = open_positions if isinstance(open_positions, dict) else {}
+    open_ids = {
+        str(position.get("trade_id"))
+        for position in open_positions.values()
+        if isinstance(position, dict) and position.get("trade_id")
+    }
+    lifecycles = {}
+    order = []
+    for index, trade in enumerate(closed_trades):
+        if not isinstance(trade, dict):
+            continue
+        trade_id = trade.get("trade_id")
+        key = str(trade_id) if trade_id else f"legacy-{index}"
+        if key not in lifecycles:
+            lifecycles[key] = 0.0
+            order.append(key)
+        try:
+            pnl = float(trade.get("pnl", 0))
+        except (TypeError, ValueError, OverflowError):
+            return 0
+        if not math.isfinite(pnl):
+            return 0
+        lifecycles[key] += pnl
+
+    losses = 0
+    for key in reversed(order):
+        if key in open_ids:
+            continue
+        pnl = lifecycles[key]
+        if pnl < 0:
+            losses += 1
+        else:
+            break
+    return losses
+
+
+def approve_entry(candidate, cash, open_positions, daily_realized_pnl, limits=None, consecutive_losses=0):
     """Fail closed on malformed/non-finite inputs before approving a paper entry."""
     limits = limits or RiskLimits()
     reasons = []
@@ -51,6 +92,11 @@ def approve_entry(candidate, cash, open_positions, daily_realized_pnl, limits=No
         reasons.append("일일 손익 데이터 오류")
     elif daily_pnl <= -limits.max_daily_loss_krw:
         reasons.append("일일 손실 한도 도달")
+    loss_streak = _finite_number(consecutive_losses)
+    if loss_streak is None or loss_streak < 0:
+        reasons.append("연속 손실 데이터 오류")
+    elif loss_streak >= limits.max_consecutive_losses:
+        reasons.append("연속 손실 한도 도달")
     if len(open_positions) >= limits.max_positions:
         reasons.append("최대 보유 종목 수 도달")
     if entry_score is None or entry_score < limits.min_entry_score:
