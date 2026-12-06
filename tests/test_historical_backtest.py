@@ -1,0 +1,83 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from historical_backtest import (
+    build_signals,
+    normalize_candles,
+    run_historical_replay,
+    TURNOVER_LOOKBACK,
+)
+
+
+def make_candles(count=290):
+    rows = []
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    for index in range(count):
+        rows.append({
+            "timestamp": (start + timedelta(minutes=5 * index)).isoformat(),
+            "open": 100.0,
+            "high": 101.0,
+            "low": 99.0,
+            "close": 100.0,
+            "volume": 10.0,
+            "turnover": 5_000_000.0,
+        })
+    # A high-volume bullish close with a strong close location and 24h rise.
+    rows[TURNOVER_LOOKBACK].update({
+        "open": 101.0,
+        "high": 102.0,
+        "low": 100.0,
+        "close": 102.0,
+        "volume": 30.0,
+    })
+    return rows
+
+
+class HistoricalBacktestTests(unittest.TestCase):
+    def test_signal_uses_only_prior_volume_and_rolling_turnover(self):
+        rows = make_candles()
+        signals, details = build_signals(rows)
+        self.assertEqual([i for i, active in enumerate(signals) if active], [TURNOVER_LOOKBACK])
+        self.assertEqual(len(details), 1)
+        self.assertEqual(details[0]["category"], "강한 매집 후보")
+        self.assertGreaterEqual(details[0]["pattern_score"], 60)
+        self.assertGreaterEqual(details[0]["entry_score"], 80)
+
+    def test_low_24h_turnover_does_not_create_signal(self):
+        rows = make_candles()
+        for row in rows:
+            row["turnover"] = 1_000.0
+        signals, details = build_signals(rows)
+        self.assertFalse(any(signals))
+        self.assertEqual(details, [])
+
+    def test_historical_replay_uses_shared_costed_staged_exit_engine(self):
+        rows = make_candles()
+        result = run_historical_replay(rows)
+        self.assertEqual(result["signal_count"], 1)
+        self.assertEqual(result["closed_trade_count"], 0)
+        self.assertTrue(result["open_position"])
+        self.assertEqual(result["exit_leg_count"], 0)
+        self.assertIn("BTC/시장 국면 필터", " ".join(result["assumptions"]))
+
+    def test_normalize_candles_sorts_deduplicates_and_rejects_bad_ohlc(self):
+        base = {
+            "opening_price": 100,
+            "high_price": 102,
+            "low_price": 99,
+            "trade_price": 101,
+            "candle_acc_trade_volume": 10,
+            "candle_acc_trade_price": 1000,
+        }
+        newer = dict(base, candle_date_time_utc="2026-01-01T00:05:00")
+        older = dict(base, candle_date_time_utc="2026-01-01T00:00:00")
+        duplicate = dict(base, candle_date_time_utc="2026-01-01T00:00:00", trade_price=101.5)
+        invalid = dict(base, candle_date_time_utc="2026-01-01T00:10:00", high_price=90)
+        result = normalize_candles([newer, older, duplicate, invalid, None])
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0]["close"], 101.5)
+        self.assertLess(result[0]["timestamp"], result[1]["timestamp"])
+
+
+if __name__ == "__main__":
+    unittest.main()
