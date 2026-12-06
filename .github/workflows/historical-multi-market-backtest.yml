@@ -11,7 +11,7 @@ on:
       candles:
         description: "Completed 5-minute candles per market (3000 ~= 10 days; 10000 ~= 34 days)"
         required: true
-        default: "3000"
+        default: "10000"
         type: choice
         options:
           - "3000"
@@ -45,7 +45,7 @@ jobs:
 
       - name: Run BTC ETH XRP historical replay
         env:
-          CANDLE_COUNT: ${{ inputs.candles || '3000' }}
+          CANDLE_COUNT: ${{ inputs.candles || '10000' }}
         run: |
           python historical_backtest.py \
             --markets KRW-BTC,KRW-ETH,KRW-XRP \
