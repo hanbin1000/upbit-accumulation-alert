@@ -286,7 +286,8 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
         "진입 예산은 매 진입 시점 현금의 20%로 단순화",
         "수수료 0.05%, 불리한 슬리피지 0.10%를 진입·청산마다 반영",
         "1차 +3%에서 절반 청산, 2차 +6%에서 잔량 청산, 손절 -2%",
-        "BTC/시장 국면 필터, 호가 스프레드, AI 판단, 동적 예산, 다종목 동시 운용은 미포함",
+        "BTC 24시간 수익률 프록시 필터: " + (f"{min_btc_change_pct:+.1f}% 이상" if min_btc_change_pct is not None else "미적용"),
+        "완전한 시장 국면 판단, 호가 스프레드, AI 판단, 동적 예산, 다종목 동시 운용은 미포함",
         "동일 봉에서 손절과 목표가가 함께 닿으면 보수적으로 손절 우선 처리",
     ]
     return result
