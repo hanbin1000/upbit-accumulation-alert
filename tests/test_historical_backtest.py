@@ -58,6 +58,19 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertFalse(any(signals))
         self.assertEqual(details, [])
 
+    def test_btc_regime_filter_uses_aligned_completed_btc_candles(self):
+        rows = make_candles()
+        btc = make_candles()
+        allowed, _ = build_signals(rows, btc_candles=btc, min_btc_change_pct=1.0)
+        blocked, details = build_signals(rows, btc_candles=btc, min_btc_change_pct=3.0)
+        self.assertTrue(allowed[TURNOVER_LOOKBACK])
+        self.assertFalse(any(blocked))
+        self.assertEqual(details, [])
+
+    def test_btc_regime_filter_requires_btc_history(self):
+        with self.assertRaisesRegex(ValueError, "BTC candles are required"):
+            build_signals(make_candles(), min_btc_change_pct=0.0)
+
     def test_signal_builder_rejects_out_of_order_candles(self):
         rows = make_candles()
         rows[10], rows[11] = rows[11], rows[10]
