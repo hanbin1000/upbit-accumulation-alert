@@ -171,6 +171,15 @@ def send_paper_approval_request(state, item, budget):
     market = item["market"]
     pending = state.setdefault("pending_approvals", {})
     entry = pending.get(market)
+    if isinstance(entry, dict) and entry.get("status") == "rejected":
+        try:
+            rejected_until = datetime.fromisoformat(entry["expires_at"].replace("Z", "+00:00"))
+            if rejected_until.tzinfo is not None and now_utc() < rejected_until:
+                print(f"APPROVAL_REJECTED_COOLDOWN {market}: 재요청 대기")
+                return False
+        except (KeyError, TypeError, ValueError):
+            print(f"APPROVAL_REJECTED_COOLDOWN {market}: 만료정보 오류로 재요청 차단")
+            return False
     if not isinstance(entry, dict) or entry.get("status") != "pending":
         candidate = dict(item)
         candidate["budget"] = int(budget)
