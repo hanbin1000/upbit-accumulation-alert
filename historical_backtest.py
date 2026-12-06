@@ -403,6 +403,32 @@ def run_walk_forward_replay(candles_by_market, btc_thresholds=(-2.0, 0.0, 1.0, 2
             "average_test_return_pct": sum(test_returns) / len(test_returns),
             "markets": market_results,
         }
+
+    # Conservative research-only acceptance gate. A threshold is not promoted
+    # merely because it is the least-bad candidate in a losing sample.
+    for threshold_key, item in output["thresholds"].items():
+        test_markets = [market["test"] for market in item["markets"].values()]
+        enough_trades = all(market["closed_trade_count"] >= 30 for market in test_markets)
+        positive_test_return = item["average_test_return_pct"] > 0
+        profitable_each_market = all(
+            market["profit_factor"] is not None and market["profit_factor"] >= 1.0
+            for market in test_markets
+        )
+        item["research_gate"] = {
+            "passed": bool(enough_trades and positive_test_return and profitable_each_market),
+            "minimum_test_trades_per_market": 30,
+            "enough_test_trades": enough_trades,
+            "positive_average_test_return": positive_test_return,
+            "profit_factor_at_least_one_each_market": profitable_each_market,
+            "decision": "ELIGIBLE_FOR_FURTHER_PAPER_TESTING" if (
+                enough_trades and positive_test_return and profitable_each_market
+            ) else "REJECT_INSUFFICIENT_OR_UNPROFITABLE_EVIDENCE",
+        }
+    output["research_gate_policy"] = (
+        "Research-only: each market needs >=30 closed out-of-sample trades, "
+        "positive average test return, and profit factor >=1.0 in every market. "
+        "Passing permits more paper testing only; it never unlocks live orders."
+    )
     return output
 
 
