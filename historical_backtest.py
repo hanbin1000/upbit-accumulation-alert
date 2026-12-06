@@ -152,9 +152,15 @@ def validate_candle_order(candles):
         previous = current
 
 
-def build_signals(candles, min_turnover=MIN_TURNOVER_KRW, min_change_pct=None):
+def build_signals(candles, min_turnover=MIN_TURNOVER_KRW, min_change_pct=None, btc_candles=None, min_btc_change_pct=None):
     """Build close-of-bar signals; run_backtest fills them at the next bar's open."""
     validate_candle_order(candles)
+    btc_index_by_timestamp = {}
+    if min_btc_change_pct is not None:
+        if btc_candles is None:
+            raise ValueError("BTC candles are required for the BTC regime filter")
+        validate_candle_order(btc_candles)
+        btc_index_by_timestamp = {row["timestamp"]: i for i, row in enumerate(btc_candles)}
     signals = [False] * len(candles)
     signal_details = []
     for index in range(max(VOLUME_LOOKBACK, TURNOVER_LOOKBACK), len(candles)):
@@ -177,6 +183,13 @@ def build_signals(candles, min_turnover=MIN_TURNOVER_KRW, min_change_pct=None):
             continue
         if min_change_pct is not None and change_pct < float(min_change_pct):
             continue
+        if min_btc_change_pct is not None:
+            btc_index = btc_index_by_timestamp.get(current["timestamp"])
+            if btc_index is None or btc_index < TURNOVER_LOOKBACK:
+                continue
+            btc_change = (btc_candles[btc_index]["close"] / btc_candles[btc_index - TURNOVER_LOOKBACK]["close"] - 1) * 100
+            if btc_change < float(min_btc_change_pct):
+                continue
 
         pattern, entry_score = scanner_scores(
             volume_ratio, close_position, change_pct, turnover_24h, bullish
@@ -232,12 +245,12 @@ def calculate_buy_and_hold_benchmark(candles, starting_cash, fee_rate=FEE_RATE, 
         "fully_invested": True,
     }
 
-def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None):
+def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None, btc_candles=None, min_btc_change_pct=None):
     if len(candles) <= TURNOVER_LOOKBACK + 1:
         raise ValueError(
             f"at least {TURNOVER_LOOKBACK + 2} completed candles are required; got {len(candles)}"
         )
-    signals, details = build_signals(candles, min_change_pct=min_change_pct)
+    signals, details = build_signals(candles, min_change_pct=min_change_pct, btc_candles=btc_candles, min_btc_change_pct=min_btc_change_pct)
     ohlc = [
         {"open": row["open"], "high": row["high"], "low": row["low"], "close": row["close"]}
         for row in candles
@@ -262,6 +275,7 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
     )
     result["signal_count"] = len(details)
     result["min_change_pct_filter"] = min_change_pct
+    result["min_btc_change_pct_filter"] = min_btc_change_pct
     result["signal_details"] = details
     result["first_candle"] = candles[0]["timestamp"]
     result["last_candle"] = candles[-1]["timestamp"]
@@ -279,7 +293,7 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
 
 
 
-def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None):
+def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None, min_btc_change_pct=None):
     """Replay each market independently with identical capital and execution assumptions.
 
     Returns per-market results plus an equal-weight average return. Capital is
@@ -288,6 +302,9 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
     """
     if not isinstance(candles_by_market, dict) or not candles_by_market:
         raise ValueError("candles_by_market must be a non-empty mapping")
+    btc_candles = candles_by_market.get("KRW-BTC")
+    if min_btc_change_pct is not None and btc_candles is None:
+        raise ValueError("KRW-BTC candles are required for the BTC regime filter")
     results = {}
     for market in sorted(candles_by_market):
         candles = candles_by_market[market]
@@ -295,7 +312,8 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
             raise ValueError(f"invalid market: {market!r}")
         result = run_historical_replay(
             candles, starting_cash=starting_cash, position_fraction=position_fraction,
-            min_change_pct=min_change_pct
+            min_change_pct=min_change_pct, btc_candles=btc_candles,
+            min_btc_change_pct=min_btc_change_pct
         )
         result["candle_count"] = len(candles)
         results[market] = result
@@ -314,6 +332,7 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
         ),
         "capital_model": "각 종목 독립 가상계정, 종목별 동일 초기자금; 합산 포트폴리오 아님",
         "min_change_pct_filter": min_change_pct,
+        "min_btc_change_pct_filter": min_btc_change_pct,
     }
 
 
@@ -378,7 +397,8 @@ def main():
     parser.add_argument("--cash", type=float, default=1_000_000)
     parser.add_argument("--position-fraction", type=float, default=0.20)
     parser.add_argument("--json-out", default="", help="optional JSON report path")
-    parser.add_argument("--momentum-sensitivity", action="store_true", help="compare 24h momentum filters -2%, 0%, +1%, +2%")
+    parser.add_argument("--momentum-sensitivity", action="store_true", help="compare market 24h momentum filters -2%, 0%, +1%, +2%")
+    parser.add_argument("--btc-regime-sensitivity", action="store_true", help="compare BTC 24h regime filters -2%, 0%, +1%, +2%")
     args = parser.parse_args()
 
     markets = [args.market] if args.market else list(dict.fromkeys(
