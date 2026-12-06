@@ -586,11 +586,28 @@ def main():
         result["walk_forward"] = walk_forward
         print("\\n【시간순 70/30 워크포워드 검증】")
         for threshold, item in walk_forward["thresholds"].items():
+            gate = item["research_gate"]
             print(
                 f"BTC 24h >= {float(threshold):+.1f}% · "
                 f"학습구간 평균 {item['average_train_return_pct']:+.2f}% · "
                 f"미래검증 구간 평균 {item['average_test_return_pct']:+.2f}%"
             )
+            print(
+                f"  연구 게이트: {'통과' if gate['passed'] else '탈락'} · "
+                f"미래 거래수 기준 {'충족' if gate['enough_test_trades'] else '미충족'} · "
+                f"미래 평균수익 {'양수' if gate['positive_average_test_return'] else '음수/0'} · "
+                f"전 종목 PF>=1 {'충족' if gate['profit_factor_at_least_one_each_market'] else '미충족'}"
+            )
+            for market, segments in item["markets"].items():
+                test = segments["test"]
+                factor = "산출 불가" if test["profit_factor"] is None else f"{test['profit_factor']:.2f}"
+                print(
+                    f"    {market}: 미래수익 {test['return_pct']:+.2f}% · "
+                    f"거래 {test['closed_trade_count']}회 · 승률 {test['win_rate_pct']:.1f}% · "
+                    f"PF {factor} · MDD {test['max_drawdown_pct']:.2f}%"
+                )
+        print("연구 게이트 기준: 종목별 미래검증 거래 30회 이상, 평균 미래수익 양수, 모든 종목 PF 1.0 이상.")
+        print("게이트 통과는 추가 가상매매 검토만 허용하며 실전 주문 잠금과 무관합니다.")
     if args.json_out:
         Path(args.json_out).write_text(
             json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
