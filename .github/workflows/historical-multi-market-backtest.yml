@@ -1,6 +1,11 @@
 name: Historical Multi-Market Backtest
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/historical-multi-market-backtest.yml"
   workflow_dispatch:
     inputs:
       candles:
@@ -40,7 +45,7 @@ jobs:
 
       - name: Run BTC ETH XRP historical replay
         env:
-          CANDLE_COUNT: ${{ inputs.candles }}
+          CANDLE_COUNT: ${{ inputs.candles || '3000' }}
         run: |
           python historical_backtest.py \
             --markets KRW-BTC,KRW-ETH,KRW-XRP \
