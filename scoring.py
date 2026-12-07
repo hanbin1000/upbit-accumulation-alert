@@ -31,3 +31,14 @@ def score_candidate(volume_ratio, close_position, change_pct, turnover, bullish)
         entry += 10
 
     return pattern, round(min(100, entry))
+
+
+def classify_candidate(volume_ratio, close_position, bullish):
+    """Match live scanner candidate categories using the completed candle."""
+    if volume_ratio >= 2 and close_position >= 0.65 and bullish:
+        return "강한 매집 후보"
+    if volume_ratio >= 1.5 and close_position >= 0.55 and bullish:
+        return "초기 매집 의심 후보"
+    if volume_ratio >= 2:
+        return "거래량 급증 후보"
+    return None
