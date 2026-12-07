@@ -31,6 +31,9 @@ jobs:
         run: |
           git fetch origin paper-state:refs/remotes/origin/paper-state
           git show origin/paper-state:paper_state_v3.json > paper_state_v3.json
+          if git cat-file -e origin/paper-state:scan_audit_v3.jsonl 2>/dev/null; then
+            git show origin/paper-state:scan_audit_v3.jsonl > scan_audit_v3.jsonl
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -50,6 +53,15 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
+
+      - name: Upload V3 scan audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v3-scan-audit-${{ github.run_id }}
+          path: scan_audit_v3.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Write run diagnostics to GitHub summary
         if: always()
@@ -77,12 +89,21 @@ jobs:
             exit 0
           fi
           cp paper_state_v3.json "$RUNNER_TEMP/paper_state_v3.json"
+          if [ -f scan_audit_v3.jsonl ]; then
+            cp scan_audit_v3.jsonl "$RUNNER_TEMP/scan_audit_v3.jsonl"
+          fi
           git fetch origin paper-state:refs/remotes/origin/paper-state
           git checkout -f -B paper-state origin/paper-state
           cp "$RUNNER_TEMP/paper_state_v3.json" paper_state_v3.json
+          if [ -f "$RUNNER_TEMP/scan_audit_v3.jsonl" ]; then
+            cp "$RUNNER_TEMP/scan_audit_v3.jsonl" scan_audit_v3.jsonl
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add paper_state_v3.json
+          if [ -f scan_audit_v3.jsonl ]; then
+            git add scan_audit_v3.jsonl
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "Update isolated V3 paper trading state"
             git push origin HEAD:paper-state
