@@ -39,10 +39,10 @@ def make_candles(count=290):
 
 
 class HistoricalBacktestTests(unittest.TestCase):
-    def test_historical_download_rejects_more_than_ten_thousand_candles(self):
+    def test_historical_download_rejects_more_than_fifty_thousand_candles(self):
         from historical_backtest import fetch_historical_candles
         with self.assertRaises(ValueError):
-            fetch_historical_candles("KRW-BTC", 10001)
+            fetch_historical_candles("KRW-BTC", 50001)
 
     def test_signal_uses_only_prior_volume_and_rolling_turnover(self):
         rows = make_candles()
