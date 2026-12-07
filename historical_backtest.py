@@ -410,6 +410,31 @@ def run_shared_capital_multi_market_replay(
         position_fraction=position_fraction, fee_rate=fee_rate,
         slippage_rate=slippage_rate,
     )
+    # Diagnostic sizing sweep: these are in-sample sensitivity results, not
+    # an optimization rule or permission to promote a losing strategy.
+    sizing_sensitivity = {}
+    for fraction in (0.05, 0.10, 0.15, 0.20, 0.25):
+        sized = run_shared_capital_portfolio(
+            aligned, signals_by_market, starting_cash=starting_cash,
+            position_fraction=fraction, fee_rate=fee_rate,
+            slippage_rate=slippage_rate,
+        )
+        sizing_sensitivity[f"{fraction:.2f}"] = {
+            "position_fraction": fraction,
+            "return_pct": sized["return_pct"],
+            "max_drawdown_pct": sized["max_drawdown_pct"],
+            "closed_trade_count": sized["closed_trade_count"],
+            "win_rate_pct": (
+                sized["wins"] / sized["closed_trade_count"] * 100
+                if sized["closed_trade_count"] else 0.0
+            ),
+            "profit_factor": sized["profit_factor"],
+            "final_equity": sized["final_equity"],
+        }
+    replay["position_sizing_sensitivity"] = {
+        "purpose": "in-sample risk-sizing diagnostic only; not a strategy optimization or deployment signal",
+        "configurations": sizing_sensitivity,
+    }
     replay.update({
         "market_count": len(aligned),
         "synchronized_candle_count": len(common_timestamps),
