@@ -119,6 +119,13 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertEqual(result["exit_leg_count"], 0)
         self.assertIn("BTC 24시간 수익률 프록시 필터", " ".join(result["assumptions"]))
 
+    def test_higher_transaction_costs_reduce_replay_equity(self):
+        rows = make_candles()
+        baseline = run_historical_replay(rows, fee_rate=0.0005, slippage_rate=0.001)
+        stressed = run_historical_replay(rows, fee_rate=0.0015, slippage_rate=0.003)
+        self.assertLess(stressed["final_equity"], baseline["final_equity"])
+        self.assertEqual(stressed["fee_rate"], 0.0015)
+        self.assertEqual(stressed["slippage_rate"], 0.003)
     def test_normalize_candles_sorts_deduplicates_and_rejects_bad_ohlc(self):
         base = {
             "opening_price": 100,
