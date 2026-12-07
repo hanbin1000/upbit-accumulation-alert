@@ -640,6 +640,18 @@ def run_repeated_shared_capital_walk_forward(
                 position_fraction=position_fraction, fee_rate=fee_rate,
                 slippage_rate=slippage_rate,
             )
+            # Equal-weight, fully-invested buy-and-hold benchmark per market.
+            # Exclude the context candle so benchmark exposure begins on the
+            # first candle of the untouched test fold, matching the test window.
+            benchmark_by_market = {
+                market: calculate_buy_and_hold_benchmark(
+                    fold_candles[market][1:], starting_cash, fee_rate, slippage_rate
+                )["return_pct"]
+                for market in sorted(fold_candles)
+            }
+            average_benchmark_return = (
+                sum(benchmark_by_market.values()) / len(benchmark_by_market)
+            )
             fold_results.append({
                 "fold": fold_index + 1,
                 "train_last_candle": common_timestamps[start - 1],
@@ -653,6 +665,11 @@ def run_repeated_shared_capital_walk_forward(
                 "losses": tested["losses"],
                 "profit_factor": tested["profit_factor"],
                 "final_equity": tested["final_equity"],
+                "equal_weight_buy_and_hold_return_pct": average_benchmark_return,
+                "excess_return_vs_equal_weight_buy_and_hold_pct": (
+                    tested["return_pct"] - average_benchmark_return
+                ),
+                "buy_and_hold_return_by_market_pct": benchmark_by_market,
                 "market_attribution": tested["market_attribution"],
             })
         returns = [item["return_pct"] for item in fold_results]
