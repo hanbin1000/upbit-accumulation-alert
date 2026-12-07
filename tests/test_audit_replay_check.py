@@ -20,7 +20,7 @@ def candidate_record():
         "eligible": True,
         "reason": "candidate",
         "features": features,
-        "closed_candle": {"high": 104.0, "low": 100.0, "close": 103.0, "open": 101.0},
+        "closed_candle": {"high": 104.0, "low": 100.0, "close": 103.0, "open": 101.0, "volume": 20.0},
         "scores": {"pattern": pattern, "entry_score": entry},
         "category": classify_candidate(2.0, 0.75, True),
     }
@@ -37,6 +37,9 @@ class AuditReplayCheckTests(unittest.TestCase):
         issues = check_record(row)
         self.assertIn("score_mismatch", issues)
         self.assertIn("close_position_mismatch", issues)
+        row = candidate_record()
+        row["closed_candle"]["volume"] = 30.0
+        self.assertIn("volume_ratio_mismatch", check_record(row))
 
     def test_jsonl_summary_and_exit_status_signal(self):
         with tempfile.TemporaryDirectory() as directory:
