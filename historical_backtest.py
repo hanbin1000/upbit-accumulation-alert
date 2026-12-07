@@ -968,6 +968,34 @@ def main():
                 f"최종 평가액 {item['final_equity']:,.0f}원"
             )
         print("※ 동일 공유자금·동일 미래구간 비교이며 자동 전략선정 및 실전주문은 하지 않습니다.")
+
+        repeated = run_repeated_shared_capital_walk_forward(
+            candles_by_market, starting_cash=args.cash,
+            position_fraction=args.position_fraction,
+        )
+        result["repeated_shared_capital_walk_forward"] = repeated
+        print("\\n【반복형 공유자금 워크포워드 검증】")
+        print(
+            f"초기 학습 {repeated['initial_train_fraction']:.0%} · "
+            f"미래 구간 {repeated['fold_count']}개 × {repeated['test_fraction']:.0%}"
+        )
+        for name, item in repeated["configurations"].items():
+            gate = item["research_gate"]
+            print(
+                f"{name}: 구간 평균 {item['average_fold_return_pct']:+.2f}% · "
+                f"최악 구간 {item['worst_fold_return_pct']:+.2f}% · "
+                f"양수 구간 {item['positive_folds']}/{repeated['fold_count']} · "
+                f"완료 거래 {item['total_closed_trade_count']}회 · "
+                f"연구 게이트 {'통과' if gate['passed'] else '탈락'}"
+            )
+            for fold in item["folds"]:
+                factor = "산출 불가" if fold["profit_factor"] is None else f"{fold['profit_factor']:.2f}"
+                print(
+                    f"  F{fold['fold']}: {fold['return_pct']:+.2f}% · "
+                    f"MDD {fold['max_drawdown_pct']:.2f}% · "
+                    f"거래 {fold['closed_trade_count']}회 · PF {factor}"
+                )
+        print("※ 반복 구간 모두 통과해도 추가 가상매매만 허용하며 실전 주문은 잠금 유지.")
     if args.momentum_sensitivity:
         sensitivity = {}
         for threshold in (-2.0, 0.0, 1.0, 2.0):
