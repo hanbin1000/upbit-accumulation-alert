@@ -8,7 +8,11 @@ class ScannerSafetyTests(unittest.TestCase):
     def test_stablecoin_markets_are_excluded(self):
         self.assertFalse(main.is_candidate_market("KRW-USDT"))
         self.assertFalse(main.is_candidate_market("KRW-USDC"))
+        self.assertFalse(main.is_candidate_market("KRW-USDS"))
+        self.assertFalse(main.is_candidate_market("KRW-USD1"))
         self.assertTrue(main.is_candidate_market("KRW-BTC"))
+        # STABLE is a separate volatile token, not a USD-pegged stablecoin.
+        self.assertTrue(main.is_candidate_market("KRW-STABLE"))
 
     def test_scanner_uses_latest_closed_candle_not_forming_candle(self):
         candles = [
