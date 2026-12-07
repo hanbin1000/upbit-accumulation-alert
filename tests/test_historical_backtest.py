@@ -11,6 +11,7 @@ from historical_backtest import (
     run_shared_capital_multi_market_replay,
     run_walk_forward_replay,
     run_trend_filter_walk_forward,
+    run_repeated_shared_capital_walk_forward,
     format_multi_market_report,
     TURNOVER_LOOKBACK,
 )
@@ -144,6 +145,44 @@ class HistoricalBacktestTests(unittest.TestCase):
                     item["markets"][market]["first_candle"],
                     btc[int(len(btc) * 0.7)]["timestamp"]
                 )
+
+    def test_repeated_shared_capital_walk_forward_uses_sequential_untouched_folds(self):
+        btc = make_candles(1000)
+        eth = make_candles(1000)
+        configs = [
+            {"name": "base", "min_1h_change_pct": None, "min_4h_change_pct": None},
+            {"name": "strict", "min_1h_change_pct": 0.5, "min_4h_change_pct": 1.0},
+        ]
+        result = run_repeated_shared_capital_walk_forward(
+            {"KRW-BTC": btc, "KRW-ETH": eth},
+            configurations=configs,
+            initial_train_fraction=0.4,
+            test_fraction=0.2,
+            fold_count=3,
+        )
+        self.assertEqual(result["fold_count"], 3)
+        self.assertEqual(set(result["configurations"]), {"base", "strict"})
+        for item in result["configurations"].values():
+            self.assertEqual(len(item["folds"]), 3)
+            for index, fold in enumerate(item["folds"]):
+                self.assertEqual(fold["test_candle_count"], 200)
+                self.assertLess(fold["train_last_candle"], fold["test_first_candle"])
+                if index:
+                    self.assertLess(
+                        item["folds"][index - 1]["test_last_candle"],
+                        fold["test_first_candle"],
+                    )
+            self.assertIn("research_gate", item)
+            self.assertFalse(item["research_gate"]["passed"])
+
+    def test_repeated_shared_capital_walk_forward_rejects_overlapping_schedule(self):
+        with self.assertRaisesRegex(ValueError, "exceed available history"):
+            run_repeated_shared_capital_walk_forward(
+                {"KRW-BTC": make_candles(700), "KRW-ETH": make_candles(700)},
+                initial_train_fraction=0.5,
+                test_fraction=0.3,
+                fold_count=2,
+            )
 
     def test_btc_regime_filter_requires_btc_history(self):
         with self.assertRaisesRegex(ValueError, "BTC candles are required"):
