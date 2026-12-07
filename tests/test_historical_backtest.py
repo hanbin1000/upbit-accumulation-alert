@@ -8,6 +8,7 @@ from historical_backtest import (
     run_historical_replay,
     run_multi_market_replay,
     run_walk_forward_replay,
+    run_trend_filter_walk_forward,
     format_multi_market_report,
     TURNOVER_LOOKBACK,
 )
@@ -67,6 +68,36 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertTrue(allowed[TURNOVER_LOOKBACK])
         self.assertFalse(any(blocked))
         self.assertEqual(details, [])
+
+    def test_short_and_medium_momentum_filters_use_completed_candles(self):
+        rows = make_candles(350)
+        # A strong volume candle with flat prior 1h/4h momentum remains eligible.
+        allowed, _ = build_signals(rows, min_1h_change_pct=0.0, min_4h_change_pct=0.0)
+        self.assertTrue(allowed[TURNOVER_LOOKBACK])
+        # Make the close before the 1h window materially higher: the signal is blocked.
+        rows[TURNOVER_LOOKBACK - 12]["close"] = 110.0
+        blocked, details = build_signals(rows, min_1h_change_pct=0.0)
+        self.assertFalse(blocked[TURNOVER_LOOKBACK])
+        self.assertEqual(details, [])
+
+    def test_trend_filter_walk_forward_reports_later_segment_and_rejects_weak_evidence(self):
+        btc = make_candles(600)
+        eth = make_candles(600)
+        configs = [
+            {"name": "base", "min_1h_change_pct": None, "min_4h_change_pct": None},
+            {"name": "strict", "min_1h_change_pct": 0.5, "min_4h_change_pct": 1.0},
+        ]
+        result = run_trend_filter_walk_forward({"KRW-BTC": btc, "KRW-ETH": eth}, configs)
+        self.assertEqual(set(result["configurations"]), {"base", "strict"})
+        for item in result["configurations"].values():
+            self.assertIn("average_test_return_pct", item)
+            self.assertIn("research_gate", item)
+            self.assertFalse(item["research_gate"]["passed"])
+            for market in ("KRW-BTC", "KRW-ETH"):
+                self.assertGreaterEqual(
+                    item["markets"][market]["first_candle"],
+                    btc[int(len(btc) * 0.7)]["timestamp"]
+                )
 
     def test_btc_regime_filter_requires_btc_history(self):
         with self.assertRaisesRegex(ValueError, "BTC candles are required"):
