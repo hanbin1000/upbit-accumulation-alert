@@ -17,6 +17,7 @@ from pathlib import Path
 import requests
 
 from backtest import run_backtest
+from portfolio_simulation import run_shared_capital_portfolio
 
 UPBIT_CANDLES_URL = "https://api.upbit.com/v1/candles/minutes/5"
 CANDLE_MINUTES = 5
@@ -379,6 +380,56 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
     }
 
 
+def run_shared_capital_multi_market_replay(
+    candles_by_market, starting_cash=1_000_000.0, position_fraction=0.20,
+    fee_rate=FEE_RATE, slippage_rate=SLIPPAGE_RATE,
+):
+    """Align all markets to common completed bars and replay with one shared cash pool."""
+    if not isinstance(candles_by_market, dict) or len(candles_by_market) < 2:
+        raise ValueError("at least two markets are required for shared-capital replay")
+    common = None
+    for candles in candles_by_market.values():
+        times = {row["timestamp"] for row in candles}
+        common = times if common is None else common.intersection(times)
+    common_timestamps = sorted(common or [])
+    if len(common_timestamps) <= TURNOVER_LOOKBACK + 1:
+        raise ValueError("not enough synchronized candles across markets")
+    aligned = {
+        market: [row for row in candles if row["timestamp"] in set(common_timestamps)]
+        for market, candles in candles_by_market.items()
+    }
+    signals_by_market = {}
+    signal_counts = {}
+    for market, candles in aligned.items():
+        signals, details = build_signals(candles)
+        signals_by_market[market] = signals
+        signal_counts[market] = len(details)
+    replay = run_shared_capital_portfolio(
+        aligned, signals_by_market, starting_cash=starting_cash,
+        position_fraction=position_fraction, fee_rate=fee_rate,
+        slippage_rate=slippage_rate,
+    )
+    replay.update({
+        "market_count": len(aligned),
+        "synchronized_candle_count": len(common_timestamps),
+        "first_candle": common_timestamps[0],
+        "last_candle": common_timestamps[-1],
+        "signal_counts": signal_counts,
+        "fee_rate": float(fee_rate),
+        "slippage_rate": float(slippage_rate),
+        "assumptions": [
+            "모든 종목에서 공통으로 존재하는 완성 5분봉 타임스탬프만 사용",
+            "하나의 현금 잔고를 공유하고 종목별 신호는 같은 시각에 경쟁",
+            "동시 진입은 종목 코드 오름차순으로 처리해 재현성 확보",
+            "신호 확정 다음 봉 시가 진입, 진입 봉에서도 손절/익절 검사",
+            "동일 봉에서 손절과 목표가가 함께 닿으면 손절 우선",
+            "미청산 포지션은 마지막 종가에서 예상 청산 비용을 반영해 평가",
+            "호가 스프레드, 시장 충격, AI 판단 및 실전 주문은 미포함",
+        ],
+    })
+    return replay
+
+
 def run_walk_forward_replay(candles_by_market, btc_thresholds=(-2.0, 0.0, 1.0, 2.0), train_fraction=0.70):
     """Chronological 70/30 split; evaluate fixed BTC filters on untouched later candles."""
     if "KRW-BTC" not in candles_by_market:
@@ -626,6 +677,22 @@ def main():
     else:
         result = run_multi_market_replay(candles_by_market, args.cash, args.position_fraction)
         print(format_multi_market_report(result))
+    if len(candles_by_market) > 1:
+        shared = run_shared_capital_multi_market_replay(
+            candles_by_market, args.cash, args.position_fraction
+        )
+        result["shared_capital_portfolio"] = shared
+        print("\\n【공유자금 통합 포트폴리오 시뮬레이션】")
+        print(
+            f"공통 5분봉 {shared['synchronized_candle_count']:,}개 · "
+            f"진입 {shared['entry_count']}회 · 완료 거래 {shared['closed_trade_count']}회"
+        )
+        print(
+            f"최종 평가액 {shared['final_equity']:,.0f}원 · "
+            f"수익률 {shared['return_pct']:+.2f}% · "
+            f"MDD {shared['max_drawdown_pct']:.2f}% · "
+            f"동시 보유 {len(shared['open_positions'])}종목"
+        )
     if args.momentum_sensitivity:
         sensitivity = {}
         for threshold in (-2.0, 0.0, 1.0, 2.0):
