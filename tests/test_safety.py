@@ -1,5 +1,7 @@
+import tempfile
 import unittest
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import patch
 import main
 from ai_advisor import Opinion
@@ -104,10 +106,16 @@ class SafetyTests(unittest.TestCase):
             "expires_at": (main.now_utc() + timedelta(minutes=5)).isoformat(),
             "candidate": {"price": 100, "budget": 200000},
         }
-        with patch.object(main, "advise", return_value=buy):
-            with patch.object(main, "TOKEN", "test-token"):
-                with patch.object(main, "CHAT_ID", "123"):
-                    opened = main.open_paper_positions(state, groups)
+        # A successful simulated entry persists state. Keep this unit test's
+        # persistence inside a temporary directory so test fixtures can never
+        # overwrite the scheduled scanner's durable paper account.
+        with tempfile.TemporaryDirectory() as directory:
+            test_state_file = str(Path(directory) / "paper_state_v3.json")
+            with patch.object(main, "STATE_FILE", test_state_file):
+                with patch.object(main, "advise", return_value=buy):
+                    with patch.object(main, "TOKEN", "test-token"):
+                        with patch.object(main, "CHAT_ID", "123"):
+                            opened = main.open_paper_positions(state, groups)
         self.assertEqual(len(opened), 1)
         position = state["positions"]["KRW-BTC"]
         self.assertAlmostEqual(position["stop"], position["entry"] * 0.98)
