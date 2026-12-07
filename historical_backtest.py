@@ -459,7 +459,7 @@ def format_multi_market_report(result):
         "- 시장 국면 필터, 호가 스프레드, AI 판단, 다종목 간 자금경쟁은 반영하지 않습니다.",
         "- 과거 결과는 미래 수익을 보장하지 않으며 실전 주문은 실행하지 않습니다.",
     ])
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def format_report(market, result):
     factor = result["profit_factor"]
@@ -574,7 +574,7 @@ def main():
                 },
             }
         result["btc_regime_sensitivity"] = btc_sensitivity
-        print("\\n【BTC 24시간 추세 필터 민감도 분석】")
+        print("\n【BTC 24시간 추세 필터 민감도 분석】")
         for threshold, item in btc_sensitivity.items():
             print(
                 f"BTC 24h 변화율 >= {float(threshold):+.1f}% · "
@@ -584,7 +584,7 @@ def main():
     if args.walk_forward:
         walk_forward = run_walk_forward_replay(candles_by_market)
         result["walk_forward"] = walk_forward
-        print("\\n【시간순 70/30 워크포워드 검증】")
+        print("\n【시간순 70/30 워크포워드 검증】")
         for threshold, item in walk_forward["thresholds"].items():
             gate = item["research_gate"]
             print(
