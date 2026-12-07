@@ -1,44 +1,71 @@
 # Scanner / Historical Replay Parity
 
-## Purpose
+## Purpose and current implementation
 
-Keep the duplicated candidate-score formula in `main.py` and
-`historical_backtest.py` from silently drifting. The automated parity test
-runs both implementations over boundary values for volume ratio, candle close
-location, momentum, turnover, and bullish/bearish candles.
+The live scanner and historical replay import the same canonical helpers from
+`scoring.py`:
 
-## Verified parity scope
+- `score_candidate(...)` is the single source for pattern and entry scores.
+- `classify_candidate(...)` is the single source for candidate categories,
+  including the volume-spike fallback category.
 
-- Pattern score and entry score use the same formula and Python rounding.
-- Tested values include the 1.5x / 2.0x volume boundaries, 0.55 / 0.65
-  candle-location boundaries, momentum band boundaries, turnover score cap,
-  and bullish/bearish cases.
-- This is formula parity only. It does not establish that historical inputs
-  reproduce every live market-data input or that the strategy is profitable.
+This prevents the two paths from silently drifting on the scoring formula or
+the category boundaries. It does **not** make the complete live and historical
+decision pipelines identical.
 
-## Known live-versus-replay differences
+## Automated checks
 
-1. **24-hour momentum:** the live scanner uses Upbit ticker
-   `signed_change_rate`; historical replay estimates the same concept from
-   the close 288 five-minute candles apart. These can differ around candle
-   boundaries and during missing-bar periods.
-2. **24-hour turnover:** live uses ticker `acc_trade_price_24h`; replay sums
-   candle turnover over its rolling 288-bar window. The values are an
-   approximation, not guaranteed byte-for-byte identical.
-3. **Market context:** live entry decisions additionally use current order-book
+- The score parity test compares the live and replay wrappers against the
+  canonical helper over 1,800 combinations of volume ratio, candle close
+  position, momentum, turnover, and bullish/bearish candle state.
+- Category tests cover the 1.5x and 2.0x volume thresholds, 0.55 and 0.65
+  close-position boundaries, bullish classifications, and the bearish /
+  lower-close-position volume-spike fallback.
+- Historical feature tests verify the documented 288-bar turnover window:
+  the signal candle and preceding 287 candles are included; the close from
+  288 bars earlier is the 24-hour momentum reference.
+- A future-mutation test changes all candles after a signal candle and checks
+  that the earlier signal details remain unchanged.
+- The replay validates strictly increasing, unique candle timestamps.
+
+These are deterministic unit tests. They are not evidence that the strategy
+has positive expected returns.
+
+## Remaining live-versus-replay differences
+
+1. **24-hour momentum input:** live uses the current Upbit ticker
+   `signed_change_rate`; replay estimates it from the close 288 five-minute
+   candles apart. The ticker is a rolling exchange statistic, while the replay
+   proxy is candle-close based. They can differ at candle boundaries and when
+   candles are missing.
+2. **24-hour turnover input:** live uses ticker
+   `acc_trade_price_24h`; replay sums candle turnover over its rolling
+   288-bar window. The aggregation windows and update timing are not guaranteed
+   to match exactly.
+3. **Volume baseline:** live requests 22 five-minute candles, ignores the
+   still-forming newest candle, and compares the latest closed candle with the
+   20 preceding closed candles. Replay uses the same 20-prior-bar concept on
+   its normalized completed-candle series; data gaps can still make the
+   effective wall-clock interval differ.
+4. **Market context and approval:** live additionally applies current order-book
    spread, broad-market regime, BTC multi-timeframe context, advisor output,
-   cooldowns, current portfolio state, and Telegram approval. Historical
-   signal replay does not reproduce all of these gates.
-4. **Execution timing:** replay confirms a signal at a completed candle close
-   and fills at the next candle open. Live scans use the latest closed 5-minute
-   candle for the signal, but the subsequent approval/revalidation and actual
-   paper fill happen on a later scheduled scan, not necessarily the immediate
-   next candle open.
+   cooldowns, portfolio state, risk limits, and Telegram approval. Historical
+   signal replay does not reproduce all these gates.
+5. **Execution timing:** replay confirms a signal at a completed candle close
+   and fills at the next candle open. Live paper entries occur only after the
+   approval is received and a later scheduled scan revalidates the candidate;
+   the fill therefore need not be at the immediate next candle open.
 
-## Research interpretation
+## Research decision
 
-A passing parity test only protects the score formula from drift. It does not
-validate the full live/replay pipeline, and it is not evidence of positive
-expected returns. Keep the strategy in paper-only mode and retain the live
-execution hard lock until separate, pre-registered out-of-sample evidence
-meets the research gate.
+The latest inspected historical report remains negative on absolute returns:
+the shared-capital replay returned -19.10% with 23.79% maximum drawdown. The
+independent-account equal-weight result was -9.45%; it is not a shared account
+return. The tested repeated walk-forward configurations also failed the
+research gate. Relative outperformance versus a falling buy-and-hold benchmark
+must not be described as profitability.
+
+Keep the engine in paper-only mode. A passing parity test only protects the
+specific behavior it tests. Do not promote parameters or enable live execution
+without pre-registered, sufficiently large, untouched out-of-sample evidence
+that meets every market-level research criterion.
