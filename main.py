@@ -565,19 +565,40 @@ def daily_pnl_including_open_positions(state, ticker_by_market=None):
     return float(state.get("daily_realized_pnl", 0.0))
 
 
-def consume_paper_approval_before_fill(state, market, now=None):
-    """Durably consume an approved request before the simulated broker is called.
+def commit_paper_entry(state, market, position, budget, now=None):
+    """Atomically persist approval consumption, cash debit, and PAPER position.
 
-    If persistence fails, the caller must not create a PAPER fill. This favors
-    a missed simulated entry over a duplicate entry after a runner interruption.
+    PaperBroker.buy is a local calculation with no external side effect, so the
+    fill can be prepared first. One durable state replacement then records the
+    consumed approval and matching position together. If persistence fails,
+    the caller's state remains untouched and no position is considered opened.
     """
     approval = state.get("pending_approvals", {}).get(market)
+    positions = state.get("positions", {})
     if not isinstance(approval, dict) or approval.get("status") != "approved":
         return False
+    if not isinstance(positions, dict) or market in positions:
+        return False
+    if not isinstance(position, dict) or position.get("trade_id") is None:
+        return False
+    if isinstance(budget, bool):
+        return False
+    try:
+        budget_value = float(budget)
+        cash_value = float(state.get("cash"))
+    except (TypeError, ValueError, OverflowError):
+        return False
+    if not math.isfinite(budget_value) or budget_value <= 0:
+        return False
+    if not math.isfinite(cash_value) or cash_value < budget_value:
+        return False
+
     staged_state = copy.deepcopy(state)
     staged_approval = staged_state["pending_approvals"][market]
     staged_approval["status"] = "consumed"
     staged_approval["consumed_at"] = (now or now_utc()).isoformat()
+    staged_state["cash"] = round(cash_value - budget_value, 2)
+    staged_state["positions"][market] = copy.deepcopy(position)
     save_state(staged_state)
     state.clear()
     state.update(staged_state)
@@ -678,11 +699,9 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
             continue
 
         entry = item["price"]
-        # Commit the one-time approval consumption before creating the PAPER
-        # fill. A persistence error aborts this scan without opening a position.
-        if not consume_paper_approval_before_fill(state, market, now):
-            print(f"APPROVAL_CONSUME_REJECT {market}: approval is no longer available")
-            continue
+        # The broker fill is a local calculation, not an external side effect.
+        # Persist its position, cash debit, and one-time approval consumption
+        # together so a restart cannot leave a consumed approval without a fill.
         fill = PAPER_BROKER.buy(market, entry, budget)
         effective_entry = fill["fill_price"]
         position = {
@@ -707,8 +726,9 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
             "base_budget": base_budget,
             "initial_budget": budget,
         }
-        state["cash"] -= budget
-        state["positions"][market] = position
+        if not commit_paper_entry(state, market, position, budget, now):
+            print(f"APPROVAL_COMMIT_REJECT {market}: approval or account state changed")
+            continue
         opened.append((market, position))
 
     return opened
