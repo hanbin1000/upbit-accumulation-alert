@@ -263,6 +263,18 @@ class HistoricalBacktestTests(unittest.TestCase):
             result["position_sizing_sensitivity"]["purpose"],
             "in-sample risk-sizing diagnostic only; not a strategy optimization or deployment signal",
         )
+        holdout = result["position_sizing_walk_forward"]
+        self.assertEqual(holdout["test_candle_count"], 299 - int(299 * 0.70))
+        self.assertLess(holdout["train_last_candle"], holdout["test_first_candle"])
+        self.assertEqual(
+            set(holdout["configurations"]),
+            {"0.05", "0.10", "0.15", "0.20", "0.25"},
+        )
+        self.assertIn("holdout", holdout["purpose"])
+        for item in holdout["configurations"].values():
+            self.assertIn("return_pct", item)
+            self.assertIn("max_drawdown_pct", item)
+            self.assertIn("market_attribution", item)
 
     def test_walk_forward_reports_train_and_later_test_segments(self):
         btc = make_candles(600)
