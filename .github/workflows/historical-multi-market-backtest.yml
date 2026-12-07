@@ -78,7 +78,7 @@ jobs:
           {
             echo "## Historical multi-market robustness backtest"
             echo "- Markets: KRW-BTC, KRW-ETH, KRW-XRP"
-            echo "- Source: public Upbit completed 5-minute candles"
+            echo "- Source: public Upbit completed 5-minute candles (transient API retries enabled)"
             echo "- Checks: unit tests, momentum/BTC regime sensitivity, cost stress, chronological 70/30 walk-forward"
             echo "- Mode: offline replay; no authenticated exchange trading keys"
             echo "- Live orders: LOCKED; passing research gates only permits further paper testing"
