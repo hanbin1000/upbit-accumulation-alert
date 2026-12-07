@@ -245,7 +245,7 @@ def calculate_buy_and_hold_benchmark(candles, starting_cash, fee_rate=FEE_RATE, 
         "fully_invested": True,
     }
 
-def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None, btc_candles=None, min_btc_change_pct=None):
+def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None, btc_candles=None, min_btc_change_pct=None, fee_rate=FEE_RATE, slippage_rate=SLIPPAGE_RATE):
     if len(candles) <= TURNOVER_LOOKBACK + 1:
         raise ValueError(
             f"at least {TURNOVER_LOOKBACK + 2} completed candles are required; got {len(candles)}"
@@ -264,11 +264,11 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
         target1_pct=0.03,
         target_pct=0.06,
         target1_fraction=0.5,
-        fee_rate=FEE_RATE,
-        slippage_rate=SLIPPAGE_RATE,
+        fee_rate=fee_rate,
+        slippage_rate=slippage_rate,
     )
     result["benchmark_buy_and_hold"] = calculate_buy_and_hold_benchmark(
-        candles, starting_cash, FEE_RATE, SLIPPAGE_RATE
+        candles, starting_cash, fee_rate, slippage_rate
     )
     result["excess_return_vs_buy_and_hold_pct"] = (
         result["return_pct"] - result["benchmark_buy_and_hold"]["return_pct"]
