@@ -61,3 +61,22 @@ mismatch. Early validation rejections that intentionally lack complete candle
 features are counted by reason but are not replayable. This is a consistency
 check of recorded derived values, not a historical price replay or a profitability
 assessment.
+
+## Per-run paper-account report
+
+Each scheduled or manual scanner run also executes `paper_run_report.py` and
+uploads `paper_run_report.json` as a 30-day Actions artifact. The workflow
+summary includes:
+
+- latest saved marked-to-market equity and return relative to starting equity
+- realized P&L summed from the exit ledger, exit-record count, and an estimated
+  completed-position count (open lifecycles with a trade ID are excluded)
+- open position symbols and Telegram approval status counts
+- candidate classifications from the newest scan batch, grouped by scan
+  timestamps within a 60-second window
+
+The report deliberately distinguishes the latest equity snapshot from realized
+P&L. It is a virtual-account operational summary, not a profitability claim or
+a substitute for the historical walk-forward research gate. A candidate in the
+audit is not an approved entry; Telegram approval and the downstream risk gates
+remain mandatory.
