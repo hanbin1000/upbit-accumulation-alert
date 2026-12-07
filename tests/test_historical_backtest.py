@@ -255,6 +255,14 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertIn("shared cash pool", result["capital_model"])
         self.assertIn("KRW-BTC", result["signal_counts"])
         self.assertIn("KRW-ETH", result["signal_counts"])
+        self.assertEqual(
+            set(result["position_sizing_sensitivity"]["configurations"]),
+            {"0.05", "0.10", "0.15", "0.20", "0.25"},
+        )
+        self.assertEqual(
+            result["position_sizing_sensitivity"]["purpose"],
+            "in-sample risk-sizing diagnostic only; not a strategy optimization or deployment signal",
+        )
 
     def test_walk_forward_reports_train_and_later_test_segments(self):
         btc = make_candles(600)
