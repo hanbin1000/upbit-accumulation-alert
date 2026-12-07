@@ -28,12 +28,12 @@ concurrency:
 jobs:
   replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
-      - name: Checkout paper research branch
+      - name: Checkout research and paper engine branch
         uses: actions/checkout@v4
         with:
-          ref: feature/telegram-approval-gate
+          ref: design/always-on-ai-paper-live
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -43,15 +43,22 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run BTC ETH XRP historical replay
+      - name: Run safety and research tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run BTC ETH XRP historical replay and robustness checks
         env:
           CANDLE_COUNT: ${{ inputs.candles || '10000' }}
         run: |
-          python historical_backtest.py \
-            --markets KRW-BTC,KRW-ETH,KRW-XRP \
-            --candles "$CANDLE_COUNT" \
-            --cash 1000000 \
-            --position-fraction 0.20 \
+          python historical_backtest.py \\
+            --markets KRW-BTC,KRW-ETH,KRW-XRP \\
+            --candles "$CANDLE_COUNT" \\
+            --cash 1000000 \\
+            --position-fraction 0.20 \\
+            --momentum-sensitivity \\
+            --btc-regime-sensitivity \\
+            --cost-sensitivity \\
+            --walk-forward \\
             --json-out historical_multi_market_report.json
 
       - name: Upload reproducible JSON report
@@ -66,10 +73,11 @@ jobs:
         if: always()
         run: |
           {
-            echo "## Historical multi-market backtest"
+            echo "## Historical multi-market robustness backtest"
             echo "- Markets: KRW-BTC, KRW-ETH, KRW-XRP"
-            echo "- Source: public Upbit 5-minute candles"
-            echo "- Mode: offline replay after data retrieval; no authenticated API keys"
-            echo "- Live orders: LOCKED; no exchange orders are sent"
+            echo "- Source: public Upbit completed 5-minute candles"
+            echo "- Checks: unit tests, momentum/BTC regime sensitivity, cost stress, chronological 70/30 walk-forward"
+            echo "- Mode: offline replay; no authenticated exchange trading keys"
+            echo "- Live orders: LOCKED; passing research gates only permits further paper testing"
             echo "- Result artifact: historical_multi_market_report.json (if replay succeeded)"
           } >> "$GITHUB_STEP_SUMMARY"
