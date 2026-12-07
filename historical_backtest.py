@@ -439,7 +439,7 @@ def run_shared_capital_multi_market_replay(
     # Chronological holdout: preserve the final training candle as signal context,
     # but start the shared account fresh at the first out-of-sample candle.
     split_index = int(len(common_timestamps) * 0.70)
-    if split_index < TURNOVER_LOOKBACK + 2 or split_index >= len(common_timestamps) - 1:
+    if split_index < 2 or split_index >= len(common_timestamps) - 1:
         raise ValueError("not enough synchronized candles for shared-capital holdout")
     oos_start = split_index - 1
     oos_candles = {
