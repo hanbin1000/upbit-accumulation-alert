@@ -10,6 +10,7 @@ from scoring import classify_candidate, score_candidate
 def candidate_record():
     features = {
         "volume_ratio": 2.0,
+        "average_previous_20_volume": 10.0,
         "close_position": 0.75,
         "ticker_change_24h_pct": 2.0,
         "ticker_turnover_24h_krw": 2_000_000_000,
