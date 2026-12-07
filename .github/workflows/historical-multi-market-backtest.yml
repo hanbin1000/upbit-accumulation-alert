@@ -50,15 +50,15 @@ jobs:
         env:
           CANDLE_COUNT: ${{ inputs.candles || '10000' }}
         run: |
-          python historical_backtest.py \\
-            --markets KRW-BTC,KRW-ETH,KRW-XRP \\
-            --candles "$CANDLE_COUNT" \\
-            --cash 1000000 \\
-            --position-fraction 0.20 \\
-            --momentum-sensitivity \\
-            --btc-regime-sensitivity \\
-            --cost-sensitivity \\
-            --walk-forward \\
+          python historical_backtest.py \
+            --markets KRW-BTC,KRW-ETH,KRW-XRP \
+            --candles "$CANDLE_COUNT" \
+            --cash 1000000 \
+            --position-fraction 0.20 \
+            --momentum-sensitivity \
+            --btc-regime-sensitivity \
+            --cost-sensitivity \
+            --walk-forward \
             --json-out historical_multi_market_report.json
 
       - name: Upload reproducible JSON report
