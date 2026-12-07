@@ -18,6 +18,12 @@ The audit deliberately stores only the fields needed to reproduce the scanner
 feature calculation. It does not store Telegram tokens, chat identifiers,
 approval nonces, credentials, or complete API responses.
 
+The first scheduled audit surfaced newly listed KRW-USDS and KRW-USD1 markets
+that were missing from the static stablecoin denylist. Both were added to the
+excluded-market set. KRW-STABLE is a separate volatile token and remains eligible
+for normal screening; it is not excluded merely because its ticker contains the
+word “STABLE”.
+
 ## Retention and retrieval
 
 - File: `scan_audit_v3.jsonl`
