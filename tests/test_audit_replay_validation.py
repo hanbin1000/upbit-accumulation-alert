@@ -45,6 +45,39 @@ class AuditReplayValidationTests(unittest.TestCase):
         self.assertEqual(check_record(valid_record()), [])
 
 
+    def test_accepts_well_formed_flat_candle_rejection(self):
+        record = valid_record()
+        record["reason"] = "flat_candle_range"
+        record["eligible"] = False
+        record["category"] = None
+        record["closed_candle"].update({
+            "high": 100.0, "low": 100.0, "open": 100.0, "close": 100.0
+        })
+        record["features"]["close_position"] = None
+        self.assertEqual(check_record(record), [])
+
+    def test_rejects_flat_candle_with_non_flat_evidence(self):
+        record = valid_record()
+        record["reason"] = "flat_candle_range"
+        record["eligible"] = False
+        record["category"] = None
+        record["closed_candle"].update({
+            "high": 100.0, "low": 100.0, "open": 99.0, "close": 100.0
+        })
+        record["features"]["close_position"] = None
+        self.assertIn("flat_candle_range_mismatch", check_record(record))
+
+    def test_rejects_non_finite_ohlc(self):
+        record = valid_record()
+        record["closed_candle"]["high"] = float("nan")
+        self.assertIn("non_finite_candle_field", check_record(record))
+
+    def test_rejects_high_below_low(self):
+        record = valid_record()
+        record["closed_candle"]["high"] = 97.0
+        self.assertIn("invalid_candle_range", check_record(record))
+
+
 if __name__ == "__main__":
     unittest.main()
 
