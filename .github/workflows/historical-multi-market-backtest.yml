@@ -58,6 +58,7 @@ jobs:
             --momentum-sensitivity \
             --btc-regime-sensitivity \
             --cost-sensitivity \
+            --trend-sensitivity \
             --walk-forward \
             --json-out historical_multi_market_report.json
 
