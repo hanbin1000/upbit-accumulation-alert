@@ -394,8 +394,9 @@ def run_shared_capital_multi_market_replay(
     common_timestamps = sorted(common or [])
     if len(common_timestamps) <= TURNOVER_LOOKBACK + 1:
         raise ValueError("not enough synchronized candles across markets")
+    common_set = set(common_timestamps)
     aligned = {
-        market: [row for row in candles if row["timestamp"] in set(common_timestamps)]
+        market: [row for row in candles if row["timestamp"] in common_set]
         for market, candles in candles_by_market.items()
     }
     signals_by_market = {}
