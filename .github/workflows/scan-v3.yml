@@ -40,7 +40,16 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
 
-      - name: Persist paper trading state
+      - name: Upload scan audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v3-scan-audit-${{ github.run_id }}
+          path: scan_audit_v3.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Persist paper trading state and scan audit
         if: always()
         run: |
           git config user.name "github-actions[bot]"
@@ -49,6 +58,11 @@ jobs:
             git add paper_state_v3.json
           else
             echo "No paper state file was produced; nothing to persist."
+          fi
+          if [ -f scan_audit_v3.jsonl ]; then
+            git add scan_audit_v3.jsonl
+          else
+            echo "No scan audit was produced; nothing to persist."
           fi
           if ! git diff --cached --quiet; then
             git commit -m "Update V3 virtual trading history"
