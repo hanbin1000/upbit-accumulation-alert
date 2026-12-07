@@ -44,11 +44,17 @@ class ScannerSafetyTests(unittest.TestCase):
             "signed_change_rate": 0.02,
             "acc_trade_price_24h": 2_000_000_000,
         }
-        with patch.object(main, "api", return_value=candles):
+        with patch.object(main, "api", return_value=candles), patch.object(
+            main, "append_scan_audit"
+        ) as audit_writer:
             result = main.scan_market(coin)
         self.assertIsNotNone(result)
         self.assertAlmostEqual(result["ratio"], 2.0)
         self.assertEqual(result["price"], 102.0)
+        audit_writer.assert_called_once()
+        audit_record = audit_writer.call_args.args[0]
+        self.assertTrue(audit_record["eligible"])
+        self.assertEqual(audit_record["market"], "KRW-BTC")
 
 
     def test_spread_calculation_uses_best_bid_and_ask(self):
