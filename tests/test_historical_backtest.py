@@ -153,7 +153,10 @@ class HistoricalBacktestTests(unittest.TestCase):
         expected = sum(x["return_pct"] for x in result["markets"].values()) / 2
         self.assertAlmostEqual(result["equal_weight_average_return_pct"], expected)
         self.assertIn("독립 가상계정", result["capital_model"])
-        self.assertIn("해석 주의", format_multi_market_report(result))
+        report = format_multi_market_report(result)
+        self.assertIn("해석 주의", report)
+        self.assertIn("\n[KRW-BTC]", report)
+        self.assertNotIn("\\n[KRW-BTC]", report)
 
     def test_walk_forward_reports_train_and_later_test_segments(self):
         btc = make_candles(600)
