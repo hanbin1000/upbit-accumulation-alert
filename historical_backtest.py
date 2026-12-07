@@ -82,8 +82,29 @@ def fetch_historical_candles(market, candle_count=3000, session=None, sleep_seco
         params = {"market": market, "count": page_size}
         if cursor:
             params["to"] = cursor
-        response = client.get(UPBIT_CANDLES_URL, params=params, timeout=20)
-        response.raise_for_status()
+        # Upbit may temporarily rate-limit or return transient gateway errors.
+        # Retry only transient failures; never silently skip a page.
+        response = None
+        for attempt in range(5):
+            try:
+                response = client.get(UPBIT_CANDLES_URL, params=params, timeout=20)
+                if response.status_code not in (429, 500, 502, 503, 504):
+                    response.raise_for_status()
+                    break
+                if attempt == 4:
+                    response.raise_for_status()
+                retry_after = response.headers.get("Retry-After", "")
+                try:
+                    wait_seconds = float(retry_after)
+                except (TypeError, ValueError):
+                    wait_seconds = 0.5 * (2 ** attempt)
+            except (requests.Timeout, requests.ConnectionError):
+                if attempt == 4:
+                    raise
+                wait_seconds = 0.5 * (2 ** attempt)
+            time.sleep(min(8.0, max(0.25, wait_seconds)))
+        if response is None:
+            raise RuntimeError(f"no candle response received for {market}")
         page = response.json()
         if not page:
             break
