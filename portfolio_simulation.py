@@ -176,6 +176,19 @@ def run_shared_capital_portfolio(
     closed_pnls = [trade["pnl"] for trade in trades]
     gross_profit = sum(p for p in closed_pnls if p > 0)
     gross_loss = abs(sum(p for p in closed_pnls if p < 0))
+    market_attribution = {}
+    for market in markets:
+        market_trades = [trade for trade in trades if trade["market"] == market]
+        market_pnls = [trade["pnl"] for trade in market_trades]
+        market_profit = sum(p for p in market_pnls if p > 0)
+        market_loss = abs(sum(p for p in market_pnls if p < 0))
+        market_attribution[market] = {
+            "closed_trade_count": len(market_trades),
+            "wins": sum(p > 0 for p in market_pnls),
+            "losses": sum(p < 0 for p in market_pnls),
+            "realized_pnl": sum(market_pnls),
+            "profit_factor": market_profit / market_loss if market_loss else None,
+        }
     return {
         "starting_cash": starting_cash,
         "final_equity": final_equity,
@@ -187,6 +200,7 @@ def run_shared_capital_portfolio(
         "wins": sum(p > 0 for p in closed_pnls),
         "losses": sum(p < 0 for p in closed_pnls),
         "profit_factor": gross_profit / gross_loss if gross_loss else None,
+        "market_attribution": market_attribution,
         "closed_trades": trades,
         "open_positions": {
             market: {"quantity": pos["quantity"], "remaining_cost": pos["remaining_cost"],
