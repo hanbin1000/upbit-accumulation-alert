@@ -50,3 +50,14 @@ decisions. Those remain separate live execution gates.
 The audit is evidence for comparing inputs and feature calculations, not a
 strategy performance claim. Continue paper-only operation; real exchange
 orders remain disabled.
+
+## Offline consistency replay
+
+Run `python audit_replay_check.py scan_audit_v3.jsonl` to re-calculate the
+shared score and candidate class from each row's stored features, verify the
+closed-candle close-position/bullish fields, and summarize rejection reasons.
+The command exits non-zero if it finds malformed JSON or a reproducibility
+mismatch. Early validation rejections that intentionally lack complete candle
+features are counted by reason but are not replayable. This is a consistency
+check of recorded derived values, not a historical price replay or a profitability
+assessment.
