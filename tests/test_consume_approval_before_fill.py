@@ -6,10 +6,11 @@ from unittest.mock import patch
 import main
 
 
-class ConsumeApprovalBeforeFillTests(unittest.TestCase):
+class AtomicPaperEntryCommitTests(unittest.TestCase):
     def setUp(self):
         self.state = {
             "cash": 1_000_000,
+            "positions": {},
             "pending_approvals": {
                 "KRW-BTC": {
                     "status": "approved",
@@ -17,30 +18,59 @@ class ConsumeApprovalBeforeFillTests(unittest.TestCase):
                 }
             },
         }
+        self.position = {
+            "trade_id": "KRW-BTC|2026-12-06T03:00:00+00:00",
+            "entry": 100.1,
+            "quantity": 1998.0,
+        }
+        self.now = main.datetime(2026, 12, 6, 3, 0, tzinfo=main.timezone.utc)
 
-    def test_consumption_is_persisted_before_state_is_updated(self):
+    def test_approval_cash_and_position_are_persisted_as_one_state(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "paper_state_v3.json"
             with patch.object(main, "STATE_FILE", str(path)):
-                result = main.consume_paper_approval_before_fill(
-                    self.state, "KRW-BTC",
-                    main.datetime(2026, 12, 6, 3, 0, tzinfo=main.timezone.utc),
+                result = main.commit_paper_entry(
+                    self.state, "KRW-BTC", self.position, 200_000, self.now
                 )
                 self.assertTrue(result)
                 self.assertEqual(self.state["pending_approvals"]["KRW-BTC"]["status"], "consumed")
+                self.assertEqual(self.state["cash"], 800_000)
+                self.assertEqual(self.state["positions"]["KRW-BTC"], self.position)
                 persisted = main.load_state()
                 self.assertEqual(persisted["pending_approvals"]["KRW-BTC"]["status"], "consumed")
+                self.assertEqual(persisted["cash"], 800_000)
+                self.assertEqual(persisted["positions"]["KRW-BTC"], self.position)
 
-    def test_failed_persistence_does_not_consume_live_approval(self):
+    def test_failed_persistence_leaves_approval_cash_and_positions_unchanged(self):
+        before = main.copy.deepcopy(self.state)
         with patch.object(main, "save_state", side_effect=OSError("disk full")):
             with self.assertRaises(OSError):
-                main.consume_paper_approval_before_fill(self.state, "KRW-BTC")
-        self.assertEqual(self.state["pending_approvals"]["KRW-BTC"]["status"], "approved")
+                main.commit_paper_entry(
+                    self.state, "KRW-BTC", self.position, 200_000, self.now
+                )
+        self.assertEqual(self.state, before)
 
-    def test_already_consumed_or_missing_approval_is_rejected(self):
+    def test_duplicate_consumed_or_existing_position_is_rejected(self):
         self.state["pending_approvals"]["KRW-BTC"]["status"] = "consumed"
-        self.assertFalse(main.consume_paper_approval_before_fill(self.state, "KRW-BTC"))
-        self.assertFalse(main.consume_paper_approval_before_fill(self.state, "KRW-ETH"))
+        self.assertFalse(main.commit_paper_entry(
+            self.state, "KRW-BTC", self.position, 200_000, self.now
+        ))
+        self.state["pending_approvals"]["KRW-BTC"]["status"] = "approved"
+        self.state["positions"]["KRW-BTC"] = self.position
+        self.assertFalse(main.commit_paper_entry(
+            self.state, "KRW-BTC", self.position, 200_000, self.now
+        ))
+
+    def test_invalid_budget_or_insufficient_cash_is_rejected(self):
+        self.assertFalse(main.commit_paper_entry(
+            self.state, "KRW-BTC", self.position, float("nan"), self.now
+        ))
+        self.assertFalse(main.commit_paper_entry(
+            self.state, "KRW-BTC", self.position, 1_000_001, self.now
+        ))
+        self.assertEqual(self.state["pending_approvals"]["KRW-BTC"]["status"], "approved")
+        self.assertEqual(self.state["cash"], 1_000_000)
+        self.assertEqual(self.state["positions"], {})
 
 
 if __name__ == "__main__":
