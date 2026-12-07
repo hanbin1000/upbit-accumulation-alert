@@ -808,6 +808,24 @@ def main():
             f"MDD {shared['max_drawdown_pct']:.2f}% · "
             f"동시 보유 {len(shared['open_positions'])}종목"
         )
+    if len(candles_by_market) > 1:
+        shared_trend = shared["shared_capital_trend_filter_walk_forward"]
+        result["shared_capital_trend_filter_walk_forward"] = shared_trend
+        print("\\n【공유자금 추세 필터 시간순 70/30 미래구간 검증】")
+        print(
+            f"검증 구간 {shared_trend['test_candle_count']:,}개 · "
+            f"{shared_trend['test_first_candle']} ~ {shared_trend['test_last_candle']}"
+        )
+        for name, item in shared_trend["configurations"].items():
+            factor = "산출 불가" if item["profit_factor"] is None else f"{item['profit_factor']:.2f}"
+            print(
+                f"{name}: 수익률 {item['return_pct']:+.2f}% · "
+                f"MDD {item['max_drawdown_pct']:.2f}% · "
+                f"거래 {item['closed_trade_count']}회 · "
+                f"승/패 {item['wins']}/{item['losses']} · PF {factor} · "
+                f"최종 평가액 {item['final_equity']:,.0f}원"
+            )
+        print("※ 동일 공유자금·동일 미래구간 비교이며 자동 전략선정 및 실전주문은 하지 않습니다.")
     if args.momentum_sensitivity:
         sensitivity = {}
         for threshold in (-2.0, 0.0, 1.0, 2.0):
