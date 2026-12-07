@@ -72,10 +72,11 @@ summary includes:
 - realized P&L summed from the exit ledger, exit-record count, and an estimated
   completed-position count (open lifecycles with a trade ID are excluded)
 - open position symbols and Telegram approval status counts
+- daily loss-limit usage and remaining allowance, consecutive completed losing lifecycles, recorded maximum drawdown, and remaining position slots
 - candidate classifications from the newest scan batch, grouped by scan
   timestamps within a 60-second window
 
-The report deliberately distinguishes the latest equity snapshot from realized
+The report also surfaces the configured deterministic risk limits as telemetry; it does not replace the engine's entry-time risk gate. Missing daily P&L is shown as unavailable rather than treated as zero. The report deliberately distinguishes the latest equity snapshot from realized
 P&L. It is a virtual-account operational summary, not a profitability claim or
 a substitute for the historical walk-forward research gate. A candidate in the
 audit is not an approved entry; Telegram approval and the downstream risk gates
