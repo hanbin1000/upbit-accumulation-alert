@@ -10,11 +10,11 @@ DEFAULT_MAX_BYTES = 2_000_000
 
 
 def build_scan_audit_record(coin, candles, scanned_at=None):
-    """Describe the exact ticker and latest-closed-candle inputs used by scan_market."""
+    """Describe exact ticker, closed-candle, and 20-bar volume-baseline inputs."""
     scanned_at = scanned_at or datetime.now(timezone.utc).isoformat()
     market = str(coin.get("market", "UNKNOWN"))
     record = {
-        "schema_version": 1,
+        "schema_version": 2,
         "scanned_at_utc": scanned_at,
         "market": market,
         "ticker": {
@@ -30,11 +30,18 @@ def build_scan_audit_record(coin, candles, scanned_at=None):
         record["candle_count"] = len(candles)
         return record
 
-    # Upbit's first row is the still-forming candle; never use it for the signal.
+    # Upbit's first row is forming; index 1 is the latest closed candle.
     last = candles[1]
     previous = candles[2:22]
     try:
-        average_volume = sum(float(row["candle_acc_trade_volume"]) for row in previous) / 20
+        previous_volumes = [
+            {
+                "timestamp_utc": row.get("candle_date_time_utc"),
+                "volume": float(row["candle_acc_trade_volume"]),
+            }
+            for row in previous
+        ]
+        average_volume = sum(row["volume"] for row in previous_volumes) / 20
         volume = float(last["candle_acc_trade_volume"])
         high = float(last["high_price"])
         low = float(last["low_price"])
@@ -55,6 +62,7 @@ def build_scan_audit_record(coin, candles, scanned_at=None):
         "close": close,
         "volume": volume,
     }
+    record["previous_20_closed_candle_volumes"] = previous_volumes
     record["features"] = {
         "average_previous_20_volume": average_volume,
         "volume_ratio": (volume / average_volume) if average_volume > 0 else None,
