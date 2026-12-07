@@ -1,149 +1,67 @@
 {
-  "cash": 90604019611.91924,
+  "cash": 1000000,
   "positions": {},
-  "closed_trades": [
-    {
-      "market": "KRW-BTC",
-      "entry": 100.1,
-      "exit": 64911000.0,
-      "pnl": 45301509805.96,
-      "reason": "1차 목표 부분매도",
-      "strategy": "강한 매집 후보",
-      "trade_id": "KRW-BTC|2026-12-07T22:48:53.331846+00:00",
-      "opened_at": "2026-12-07T22:48:53.331846+00:00",
-      "closed_at": "2026-12-07T22:48:56.113528+00:00",
-      "risk_multiplier": 0.7,
-      "risk_profile": "자료부족"
-    },
-    {
-      "market": "KRW-BTC",
-      "entry": 100.1,
-      "exit": 64911000.0,
-      "pnl": 45301509805.96,
-      "reason": "2차 목표",
-      "strategy": "강한 매집 후보",
-      "trade_id": "KRW-BTC|2026-12-07T22:48:53.331846+00:00",
-      "opened_at": "2026-12-07T22:48:53.331846+00:00",
-      "closed_at": "2026-12-07T22:48:56.113540+00:00",
-      "risk_multiplier": 0.7,
-      "risk_profile": "자료부족"
-    }
-  ],
-  "cooldowns": {
-    "KRW-BTC": "2026-12-07T22:48:56.113542+00:00"
-  },
+  "closed_trades": [],
+  "cooldowns": {},
   "pending_notifications": [],
-  "pending_approvals": {
-    "KRW-BTC": {
-      "status": "consumed",
-      "expires_at": "2026-12-07T22:53:53.331703+00:00",
-      "candidate": {
-        "price": 100,
-        "budget": 200000
-      },
-      "consumed_at": "2026-12-07T22:48:53.331846+00:00"
-    }
-  },
+  "pending_approvals": {},
   "telegram_update_offset": 0,
-  "realized_pnl": 90603019611.91924,
+  "realized_pnl": 0,
   "daily_pnl_date": "2026-12-08",
-  "daily_realized_pnl": 90603019611.92,
+  "daily_realized_pnl": 0,
   "daily_start_equity": 1000000,
   "starting_equity": 1000000,
-  "peak_equity": 90604019611.92,
-  "max_drawdown_pct": 0.0,
+  "peak_equity": 1000000,
+  "max_drawdown_pct": 0,
   "equity_snapshots": [
     {
-      "timestamp": "2026-12-07T22:48:53.331694+00:00",
+      "timestamp": "2026-12-08T08:17:00+09:00",
       "equity": 1000000,
-      "unrealized_pnl": 0.0
-    },
-    {
-      "timestamp": "2026-12-08T07:49:08.739100+09:00",
-      "equity": 90604019611.92,
-      "unrealized_pnl": 0.0
+      "unrealized_pnl": 0
     }
   ],
   "shadow_accounts": {
     "dynamic": {
-      "cash": 90604019611.91924,
-      "starting_cash": 1000000.0,
+      "cash": 1000000,
+      "starting_cash": 1000000,
       "positions": {},
-      "closed_trades": [
-        {
-          "market": "KRW-BTC",
-          "trade_id": "KRW-BTC|2026-12-07T22:48:53.331846+00:00",
-          "opened_at": "2026-12-07T22:48:53.331846+00:00",
-          "closed_at": "2026-12-07T22:48:56.113491+00:00",
-          "pnl": 45301509805.96,
-          "reason": "1차 목표 부분매도"
-        },
-        {
-          "market": "KRW-BTC",
-          "trade_id": "KRW-BTC|2026-12-07T22:48:53.331846+00:00",
-          "opened_at": "2026-12-07T22:48:53.331846+00:00",
-          "closed_at": "2026-12-07T22:48:56.113502+00:00",
-          "pnl": 45301509805.96,
-          "reason": "2차 목표"
-        }
-      ],
+      "closed_trades": [],
       "equity_snapshots": [
         {
           "timestamp": "initial",
-          "equity": 1000000.0
+          "equity": 1000000
         },
         {
-          "timestamp": "2026-12-07T22:49:08.739119+00:00",
-          "equity": 90604019611.92
+          "timestamp": "2026-12-08T08:17:00+09:00",
+          "equity": 1000000
         }
       ],
-      "peak_equity": 90604019611.92,
-      "max_drawdown_pct": 0.0,
+      "peak_equity": 1000000,
+      "max_drawdown_pct": 0,
       "entries_opened": 0,
       "entries_skipped": 0,
-      "seeded_primary_trade_ids": [
-        "KRW-BTC|2026-12-07T22:48:53.331846+00:00"
-      ]
+      "seeded_primary_trade_ids": []
     },
     "fixed": {
-      "cash": 90604019611.91924,
-      "starting_cash": 1000000.0,
+      "cash": 1000000,
+      "starting_cash": 1000000,
       "positions": {},
-      "closed_trades": [
-        {
-          "market": "KRW-BTC",
-          "trade_id": "KRW-BTC|2026-12-07T22:48:53.331846+00:00",
-          "opened_at": "2026-12-07T22:48:53.331846+00:00",
-          "closed_at": "2026-12-07T22:48:56.113510+00:00",
-          "pnl": 45301509805.96,
-          "reason": "1차 목표 부분매도"
-        },
-        {
-          "market": "KRW-BTC",
-          "trade_id": "KRW-BTC|2026-12-07T22:48:53.331846+00:00",
-          "opened_at": "2026-12-07T22:48:53.331846+00:00",
-          "closed_at": "2026-12-07T22:48:56.113514+00:00",
-          "pnl": 45301509805.96,
-          "reason": "2차 목표"
-        }
-      ],
+      "closed_trades": [],
       "equity_snapshots": [
         {
           "timestamp": "initial",
-          "equity": 1000000.0
+          "equity": 1000000
         },
         {
-          "timestamp": "2026-12-07T22:49:08.739119+00:00",
-          "equity": 90604019611.92
+          "timestamp": "2026-12-08T08:17:00+09:00",
+          "equity": 1000000
         }
       ],
-      "peak_equity": 90604019611.92,
-      "max_drawdown_pct": 0.0,
+      "peak_equity": 1000000,
+      "max_drawdown_pct": 0,
       "entries_opened": 0,
       "entries_skipped": 0,
-      "seeded_primary_trade_ids": [
-        "KRW-BTC|2026-12-07T22:48:53.331846+00:00"
-      ]
+      "seeded_primary_trade_ids": []
     }
   },
   "report_periods": {
