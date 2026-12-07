@@ -1,9 +1,4 @@
-"""Offline consistency checker for persisted V3 scan-audit JSONL records.
-
-This verifies that logged derived scores/classes can be reproduced from the
-features stored in each audit row. It does not recreate missing ticker/candle
-history or downstream advisor/approval decisions.
-"""
+"""Offline consistency checker for persisted V3 scan-audit JSONL records."""
 from __future__ import annotations
 
 import argparse
@@ -17,7 +12,6 @@ from scoring import classify_candidate, score_candidate
 
 def check_record(record):
     issues = []
-    # Early validation rejections intentionally lack enough fields for replay.
     if record.get("reason") in {
         "insufficient_candles", "malformed_market_or_candle_data",
         "non_positive_average_volume", "invalid_candle_range",
@@ -29,27 +23,27 @@ def check_record(record):
         return ["missing_features_or_closed_candle"]
 
     required = (
-        "volume_ratio",
-        "close_position",
-        "ticker_change_24h_pct",
-        "ticker_turnover_24h_krw",
-        "bullish",
+        "volume_ratio", "average_previous_20_volume", "close_position",
+        "ticker_change_24h_pct", "ticker_turnover_24h_krw", "bullish",
     )
     if any(key not in features or features[key] is None for key in required):
         return ["missing_required_feature"]
 
     try:
         volume_ratio = float(features["volume_ratio"])
+        average_volume = float(features["average_previous_20_volume"])
         close_position = float(features["close_position"])
         change_pct = float(features["ticker_change_24h_pct"])
         turnover = float(features["ticker_turnover_24h_krw"])
         bullish = features["bullish"]
         if not all(math.isfinite(x) for x in (
-            volume_ratio, close_position, change_pct, turnover
+            volume_ratio, average_volume, close_position, change_pct, turnover
         )):
             return ["non_finite_feature"]
         if not isinstance(bullish, bool):
             return ["invalid_bullish_flag"]
+        if average_volume <= 0:
+            return ["invalid_average_volume"]
         expected_scores = score_candidate(
             volume_ratio, close_position, change_pct, turnover, bullish
         )
@@ -59,6 +53,20 @@ def check_record(record):
     except (TypeError, ValueError, OverflowError):
         return ["invalid_feature_type"]
 
+    if record.get("schema_version", 1) >= 2:
+        baseline = record.get("previous_20_closed_candle_volumes")
+        if not isinstance(baseline, list) or len(baseline) != 20:
+            issues.append("invalid_volume_baseline_evidence")
+        else:
+            try:
+                volumes = [float(item["volume"]) for item in baseline]
+                if not all(math.isfinite(value) and value >= 0 for value in volumes):
+                    issues.append("invalid_volume_baseline_evidence")
+                elif abs(sum(volumes) / 20 - average_volume) > 1e-9:
+                    issues.append("volume_baseline_average_mismatch")
+            except (KeyError, TypeError, ValueError, OverflowError):
+                issues.append("invalid_volume_baseline_evidence")
+
     if volume_ratio < 1.5:
         expected_reason = "volume_ratio_below_1_5"
     elif expected_category is None:
@@ -67,7 +75,7 @@ def check_record(record):
         expected_reason = "candidate"
 
     actual_scores = record.get("scores")
-    if expected_reason == "candidate" or expected_reason == "classification_rejected":
+    if expected_reason in ("candidate", "classification_rejected"):
         if not isinstance(actual_scores, dict):
             issues.append("missing_scores")
         elif (actual_scores.get("pattern"), actual_scores.get("entry_score")) != expected_scores:
@@ -84,7 +92,9 @@ def check_record(record):
             float(candle["high"]), float(candle["low"]),
             float(candle["close"]), float(candle["open"])
         )
-        if high <= low:
+        if not all(math.isfinite(x) for x in (high, low, close, open_price)):
+            issues.append("non_finite_candle_field")
+        elif high <= low:
             issues.append("invalid_candle_range")
         else:
             derived_position = (close - low) / (high - low)
@@ -92,17 +102,11 @@ def check_record(record):
                 issues.append("close_position_mismatch")
         if (close > open_price) is not bullish:
             issues.append("bullish_flag_mismatch")
-        try:
-            volume = float(candle["volume"])
-            average_volume = float(features["average_previous_20_volume"])
-            if not math.isfinite(volume) or not math.isfinite(average_volume):
-                issues.append("non_finite_volume_input")
-            elif average_volume <= 0:
-                issues.append("invalid_average_volume")
-            elif abs(volume / average_volume - volume_ratio) > 1e-9:
-                issues.append("volume_ratio_mismatch")
-        except (KeyError, TypeError, ValueError, OverflowError):
-            issues.append("invalid_volume_fields")
+        volume = float(candle["volume"])
+        if not math.isfinite(volume) or volume < 0:
+            issues.append("invalid_closed_candle_volume")
+        elif abs(volume / average_volume - volume_ratio) > 1e-9:
+            issues.append("volume_ratio_mismatch")
     except (KeyError, TypeError, ValueError, OverflowError):
         issues.append("invalid_candle_fields")
     return issues
