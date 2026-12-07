@@ -24,13 +24,13 @@ def sample_candles():
         "opening_price": 100.0,
     })
     candles.extend([{
-        "candle_date_time_utc": "2026-12-06T23:55:00",
-        "candle_acc_trade_volume": 1.0,
+        "candle_date_time_utc": f"2026-12-06T23:{55-index:02d}:00",
+        "candle_acc_trade_volume": 1.0 + index,
         "high_price": 101.0,
         "low_price": 99.0,
         "trade_price": 100.0,
         "opening_price": 99.5,
-    } for _ in range(20)])
+    } for index in range(20)])
     return candles
 
 
@@ -47,11 +47,12 @@ class ScanAuditTests(unittest.TestCase):
         record = build_scan_audit_record(self.coin, sample_candles(), "2026-12-07T00:01:00+00:00")
         self.assertTrue(record["eligible"])
         self.assertEqual(record["reason"], "candidate")
+        self.assertEqual(record["schema_version"], 2)
         self.assertEqual(record["closed_candle"]["volume"], 30.0)
-        self.assertAlmostEqual(record["features"]["volume_ratio"], 30.0)
+        self.assertEqual(len(record["previous_20_closed_candle_volumes"]), 20)
+        self.assertAlmostEqual(record["features"]["volume_ratio"], 30.0 / 10.5)
         self.assertEqual(record["features"]["ticker_change_24h_pct"], 2.0)
         self.assertEqual(record["features"]["ticker_turnover_24h_krw"], 2_000_000_000)
-        # A deliberately extreme forming candle must never enter the audit feature.
         self.assertEqual(record["closed_candle"]["close"], 102.0)
 
     def test_audit_records_rejection_reasons_instead_of_dropping_scans(self):
