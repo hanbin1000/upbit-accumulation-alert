@@ -75,7 +75,7 @@ def build_scan_audit_record(coin, candles, scanned_at=None):
         record["reason"] = "non_positive_average_volume"
         return record
     if high <= low:
-        record["reason"] = "invalid_candle_range"
+        record["reason"] = "flat_candle_range"
         return record
 
     volume_ratio = volume / average_volume
