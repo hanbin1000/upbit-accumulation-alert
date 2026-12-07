@@ -545,6 +545,148 @@ def run_shared_capital_multi_market_replay(
     return replay
 
 
+
+def run_repeated_shared_capital_walk_forward(
+    candles_by_market, configurations=None, initial_train_fraction=0.40,
+    test_fraction=0.20, fold_count=3, starting_cash=1_000_000.0,
+    position_fraction=0.20, fee_rate=FEE_RATE, slippage_rate=SLIPPAGE_RATE,
+):
+    """Evaluate fixed signal configurations across sequential, non-overlapping future folds.
+
+    Each fold starts with fresh simulated cash. The candle immediately before a
+    test fold is retained only as execution context and its signal is disabled,
+    preventing a pre-test signal from creating a test-period position.
+    """
+    if not isinstance(candles_by_market, dict) or len(candles_by_market) < 2:
+        raise ValueError("at least two markets are required for repeated shared-capital walk-forward")
+    if isinstance(fold_count, bool) or not isinstance(fold_count, int) or fold_count < 2:
+        raise ValueError("fold_count must be an integer of at least 2")
+    if not 0.2 <= float(initial_train_fraction) < 0.8:
+        raise ValueError("initial_train_fraction must be between 0.2 and 0.8")
+    if not 0.05 <= float(test_fraction) <= 0.4:
+        raise ValueError("test_fraction must be between 0.05 and 0.4")
+    if float(initial_train_fraction) + float(test_fraction) * fold_count > 1.0:
+        raise ValueError("initial training and test folds exceed available history")
+    if configurations is None:
+        configurations = [
+            {"name": "baseline", "min_1h_change_pct": None, "min_4h_change_pct": None},
+            {"name": "1h_0.2_4h_0.5", "min_1h_change_pct": 0.2, "min_4h_change_pct": 0.5},
+            {"name": "1h_0.5_4h_1.0", "min_1h_change_pct": 0.5, "min_4h_change_pct": 1.0},
+            {"name": "1h_1.0_4h_2.0", "min_1h_change_pct": 1.0, "min_4h_change_pct": 2.0},
+        ]
+
+    common = None
+    for market, candles in candles_by_market.items():
+        if not isinstance(market, str) or not market.startswith("KRW-"):
+            raise ValueError(f"invalid market: {market!r}")
+        validate_candle_order(candles)
+        times = {row["timestamp"] for row in candles}
+        common = times if common is None else common.intersection(times)
+    common_timestamps = sorted(common or [])
+    if not common_timestamps:
+        raise ValueError("markets have no synchronized candles")
+    common_set = set(common_timestamps)
+    aligned = {
+        market: [row for row in candles if row["timestamp"] in common_set]
+        for market, candles in candles_by_market.items()
+    }
+    total = len(common_timestamps)
+    first_test = int(total * float(initial_train_fraction))
+    fold_size = int(total * float(test_fraction))
+    if first_test <= TURNOVER_LOOKBACK or fold_size < 2 or first_test + fold_size * fold_count > total:
+        raise ValueError("not enough synchronized candles for requested repeated walk-forward folds")
+
+    signals_by_config = {}
+    for config in configurations:
+        label = str(config["name"])
+        if label in signals_by_config:
+            raise ValueError(f"duplicate walk-forward configuration name: {label}")
+        signals_by_config[label] = {}
+        for market, candles in aligned.items():
+            signals, _ = build_signals(
+                candles,
+                min_1h_change_pct=config.get("min_1h_change_pct"),
+                min_4h_change_pct=config.get("min_4h_change_pct"),
+            )
+            signals_by_config[label][market] = signals
+
+    output = {
+        "purpose": "repeated chronological out-of-sample shared-capital validation; fixed configurations, fresh cash per fold, no automatic promotion",
+        "initial_train_fraction": float(initial_train_fraction),
+        "test_fraction": float(test_fraction),
+        "fold_count": fold_count,
+        "synchronized_candle_count": total,
+        "configurations": {},
+    }
+    for config in configurations:
+        label = str(config["name"])
+        fold_results = []
+        for fold_index in range(fold_count):
+            start = first_test + fold_index * fold_size
+            end = start + fold_size
+            context_start = start - 1
+            fold_candles = {
+                market: candles[context_start:end]
+                for market, candles in aligned.items()
+            }
+            fold_signals = {}
+            for market in aligned:
+                original = signals_by_config[label][market]
+                # Disable the context candle's signal: only test-period signals
+                # may initiate trades in this fold's fresh paper account.
+                fold_signals[market] = [False] + original[start:end]
+            tested = run_shared_capital_portfolio(
+                fold_candles, fold_signals, starting_cash=starting_cash,
+                position_fraction=position_fraction, fee_rate=fee_rate,
+                slippage_rate=slippage_rate,
+            )
+            fold_results.append({
+                "fold": fold_index + 1,
+                "train_last_candle": common_timestamps[start - 1],
+                "test_first_candle": common_timestamps[start],
+                "test_last_candle": common_timestamps[end - 1],
+                "test_candle_count": end - start,
+                "return_pct": tested["return_pct"],
+                "max_drawdown_pct": tested["max_drawdown_pct"],
+                "closed_trade_count": tested["closed_trade_count"],
+                "wins": tested["wins"],
+                "losses": tested["losses"],
+                "profit_factor": tested["profit_factor"],
+                "final_equity": tested["final_equity"],
+                "market_attribution": tested["market_attribution"],
+            })
+        returns = [item["return_pct"] for item in fold_results]
+        total_trades = sum(item["closed_trade_count"] for item in fold_results)
+        average_return = sum(returns) / len(returns)
+        all_folds_pf_ok = all(
+            item["profit_factor"] is not None and item["profit_factor"] >= 1.0
+            for item in fold_results
+        )
+        positive_all_folds = all(value > 0 for value in returns)
+        enough_trades = total_trades >= 30
+        output["configurations"][label] = {
+            "min_1h_change_pct": config.get("min_1h_change_pct"),
+            "min_4h_change_pct": config.get("min_4h_change_pct"),
+            "average_fold_return_pct": average_return,
+            "worst_fold_return_pct": min(returns),
+            "positive_folds": sum(value > 0 for value in returns),
+            "total_closed_trade_count": total_trades,
+            "folds": fold_results,
+            "research_gate": {
+                "passed": bool(enough_trades and positive_all_folds and all_folds_pf_ok),
+                "enough_total_trades": enough_trades,
+                "positive_return_in_every_fold": positive_all_folds,
+                "profit_factor_at_least_one_in_every_fold": all_folds_pf_ok,
+                "decision": "ELIGIBLE_FOR_EXTENDED_PAPER_TESTING" if enough_trades and positive_all_folds and all_folds_pf_ok else "REJECT_INSUFFICIENT_OR_UNPROFITABLE_EVIDENCE",
+            },
+        }
+    output["research_gate_policy"] = (
+        "At least 30 closed trades across folds, positive return in every untouched future fold, "
+        "and PF >=1.0 in every fold. Passing only permits extended paper testing."
+    )
+    return output
+
+
 def run_walk_forward_replay(candles_by_market, btc_thresholds=(-2.0, 0.0, 1.0, 2.0), train_fraction=0.70):
     """Chronological 70/30 split; evaluate fixed BTC filters on untouched later candles."""
     if "KRW-BTC" not in candles_by_market:
