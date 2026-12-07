@@ -112,6 +112,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+      - name: Enforce scan-audit consistency
+        if: always()
+        env:
+          AUDIT_EXIT_CODE: ${{ steps.audit_replay.outputs.exit_code }}
+        run: |
+          if [ "${AUDIT_EXIT_CODE}" != "0" ]; then
+            echo "Scan-audit consistency check failed (exit code: ${AUDIT_EXIT_CODE:-missing})." >&2
+            exit 1
+          fi
+
       - name: Write run diagnostics to GitHub summary
         if: always()
         env:
