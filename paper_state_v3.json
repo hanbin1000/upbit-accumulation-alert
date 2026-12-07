@@ -4,66 +4,112 @@
   "closed_trades": [],
   "cooldowns": {},
   "pending_notifications": [],
-  "pending_approvals": {},
+  "pending_approvals": {
+    "KRW-BTC": {
+      "status": "consumed",
+      "expires_at": "2026-12-07T00:23:33.970645+00:00",
+      "candidate": {
+        "price": 100,
+        "budget": 200000
+      },
+      "consumed_at": "2026-12-07T00:18:33.970766+00:00"
+    },
+    "KRW-STABLE": {
+      "nonce": "8c33f3b6835f",
+      "status": "pending",
+      "created_at": "2026-12-07T00:18:47.814618+00:00",
+      "expires_at": "2026-12-07T00:28:47.814618+00:00",
+      "candidate": {
+        "market": "KRW-STABLE",
+        "price": 22.3,
+        "entry_score": 100,
+        "pattern": 84,
+        "stop": 21.854,
+        "target1": 22.969,
+        "target2": 23.638,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 181
+    },
+    "KRW-DOGE": {
+      "nonce": "353db354deba",
+      "status": "pending",
+      "created_at": "2026-12-07T00:18:48.126544+00:00",
+      "expires_at": "2026-12-07T00:28:48.126544+00:00",
+      "candidate": {
+        "market": "KRW-DOGE",
+        "price": 67.3,
+        "entry_score": 100,
+        "pattern": 74,
+        "stop": 65.954,
+        "target1": 69.319,
+        "target2": 71.338,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 182
+    }
+  },
   "telegram_update_offset": 0,
-  "realized_pnl": 0,
+  "realized_pnl": 0.0,
   "daily_pnl_date": "2026-12-07",
-  "daily_realized_pnl": 0,
+  "daily_realized_pnl": 0.0,
   "daily_start_equity": 1000000,
   "starting_equity": 1000000,
-  "peak_equity": 1000000,
-  "max_drawdown_pct": 0,
+  "peak_equity": 1000000.0,
+  "max_drawdown_pct": 0.0,
   "equity_snapshots": [
     {
-      "timestamp": "2026-12-06T23:28:27.541877+00:00",
+      "timestamp": "2026-12-07T00:18:33.970637+00:00",
       "equity": 1000000,
-      "unrealized_pnl": 0
+      "unrealized_pnl": 0.0
     },
     {
-      "timestamp": "2026-12-07T08:28:43.263018+09:00",
-      "equity": 1000000,
-      "unrealized_pnl": 0
+      "timestamp": "2026-12-07T09:18:48.456816+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
     "dynamic": {
-      "cash": 1000000,
-      "starting_cash": 1000000,
+      "cash": 1000000.0,
+      "starting_cash": 1000000.0,
       "positions": {},
       "closed_trades": [],
       "equity_snapshots": [
         {
           "timestamp": "initial",
-          "equity": 1000000
+          "equity": 1000000.0
         },
         {
-          "timestamp": "2026-12-06T23:28:43.263060+00:00",
-          "equity": 1000000
+          "timestamp": "2026-12-07T00:18:48.456851+00:00",
+          "equity": 1000000.0
         }
       ],
-      "peak_equity": 1000000,
-      "max_drawdown_pct": 0,
+      "peak_equity": 1000000.0,
+      "max_drawdown_pct": 0.0,
       "entries_opened": 0,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": []
     },
     "fixed": {
-      "cash": 1000000,
-      "starting_cash": 1000000,
+      "cash": 1000000.0,
+      "starting_cash": 1000000.0,
       "positions": {},
       "closed_trades": [],
       "equity_snapshots": [
         {
           "timestamp": "initial",
-          "equity": 1000000
+          "equity": 1000000.0
         },
         {
-          "timestamp": "2026-12-06T23:28:43.263060+00:00",
-          "equity": 1000000
+          "timestamp": "2026-12-07T00:18:48.456851+00:00",
+          "equity": 1000000.0
         }
       ],
-      "peak_equity": 1000000,
-      "max_drawdown_pct": 0,
+      "peak_equity": 1000000.0,
+      "max_drawdown_pct": 0.0,
       "entries_opened": 0,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": []
