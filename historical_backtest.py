@@ -1,4 +1,4 @@
-"""Historical Upbit 5-minute replay for the scanner's candle-based accumulation signal.
+"""Research-only Upbit 5-minute replay with transaction cost stress scenarios for the scanner's candle-based accumulation signal.
 
 This is a deliberately limited research tool with chronological out-of-sample checks, not a full reproduction of the live
 scanner: it replays the candle/volume signal and the shared staged-exit engine,
