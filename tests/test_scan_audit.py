@@ -55,6 +55,20 @@ class ScanAuditTests(unittest.TestCase):
         self.assertEqual(record["features"]["ticker_turnover_24h_krw"], 2_000_000_000)
         self.assertEqual(record["closed_candle"]["close"], 102.0)
 
+    def test_flat_closed_candle_is_rejected_even_with_high_volume(self):
+        candles = sample_candles()
+        candles[1].update({
+            "high_price": 102.0,
+            "low_price": 102.0,
+            "trade_price": 102.0,
+            "opening_price": 102.0,
+            "candle_acc_trade_volume": 1000.0,
+        })
+        record = build_scan_audit_record(self.coin, candles)
+        self.assertFalse(record["eligible"])
+        self.assertEqual(record["reason"], "flat_candle_range")
+        self.assertIsNone(record["features"]["close_position"])
+
     def test_audit_records_rejection_reasons_instead_of_dropping_scans(self):
         record = build_scan_audit_record(self.coin, sample_candles()[:10])
         self.assertFalse(record["eligible"])
