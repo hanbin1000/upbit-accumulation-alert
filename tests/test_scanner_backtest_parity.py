@@ -4,10 +4,24 @@ import unittest
 
 from main import score_candidate as live_score_candidate
 from historical_backtest import scanner_scores as replay_score_candidate
-from scoring import score_candidate as canonical_score_candidate
+from scoring import classify_candidate, score_candidate as canonical_score_candidate
 
 
 class ScannerBacktestParityTests(unittest.TestCase):
+    def test_candidate_classification_matches_live_boundaries(self):
+        cases = [
+            (1.49, 0.90, True, None),
+            (1.50, 0.55, True, "초기 매집 의심 후보"),
+            (1.99, 0.64, True, "초기 매집 의심 후보"),
+            (2.00, 0.65, True, "강한 매집 후보"),
+            (2.00, 0.20, True, "거래량 급증 후보"),
+            (2.00, 0.90, False, "거래량 급증 후보"),
+            (1.99, 0.90, False, None),
+        ]
+        for volume, close_pos, bullish, expected in cases:
+            with self.subTest(volume=volume, close_pos=close_pos, bullish=bullish):
+                self.assertEqual(classify_candidate(volume, close_pos, bullish), expected)
+
     def test_score_formula_matches_across_boundary_and_extreme_inputs(self):
         # Include momentum boundaries, bullish/bearish candles, and score caps.
         volume_ratios = [1.5, 1.999, 2.0, 3.5, 8.0]
