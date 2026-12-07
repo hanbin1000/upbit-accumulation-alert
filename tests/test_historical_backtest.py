@@ -275,6 +275,17 @@ class HistoricalBacktestTests(unittest.TestCase):
             self.assertIn("return_pct", item)
             self.assertIn("max_drawdown_pct", item)
             self.assertIn("market_attribution", item)
+        trend_holdout = result["shared_capital_trend_filter_walk_forward"]
+        self.assertEqual(
+            set(trend_holdout["configurations"]),
+            {"baseline", "1h_0.2_4h_0.5", "1h_0.5_4h_1.0", "1h_1.0_4h_2.0"},
+        )
+        self.assertEqual(trend_holdout["test_candle_count"], 299 - int(299 * 0.70))
+        self.assertIn("untouched", trend_holdout["purpose"])
+        for item in trend_holdout["configurations"].values():
+            self.assertIn("return_pct", item)
+            self.assertIn("profit_factor", item)
+            self.assertIn("signal_counts", item)
 
     def test_walk_forward_reports_train_and_later_test_segments(self):
         btc = make_candles(600)
