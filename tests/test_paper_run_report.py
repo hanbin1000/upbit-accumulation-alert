@@ -40,6 +40,12 @@ class PaperRunReportTests(unittest.TestCase):
         self.assertEqual(report["risk_controls"]["max_drawdown_pct_recorded"], 4.25)
         self.assertEqual(report["risk_controls"]["position_slots_remaining"], 4)
         self.assertEqual(report["approval_status_counts"]["pending"], 1)
+        self.assertEqual(report["account_integrity"]["status"], "review_required")
+        self.assertEqual(report["account_integrity"]["unmatched_count"], 1)
+        self.assertEqual(
+            report["account_integrity"]["unmatched_consumed_approvals"][0]["market"],
+            "KRW-BTC",
+        )
         self.assertEqual(report["latest_scan"]["records"], 2)
         self.assertEqual(report["latest_scan"]["eligible"], 1)
         self.assertEqual(report["latest_scan"]["candidates"][0]["market"], "KRW-BTC")
@@ -63,6 +69,55 @@ class PaperRunReportTests(unittest.TestCase):
         state["closed_trades"].append({"trade_id": "latest-loss", "pnl": -50})
         report = build_paper_run_report(state, [])
         self.assertEqual(report["risk_controls"]["consecutive_losing_lifecycles"], 1)
+
+
+    def test_consumed_approval_links_to_open_or_recently_closed_lifecycle(self):
+        state = {
+            "positions": {
+                "KRW-BTC": {
+                    "trade_id": "btc-open",
+                    "opened_at": "2026-12-07T09:00:00+00:00",
+                }
+            },
+            "pending_approvals": {
+                "KRW-BTC": {
+                    "status": "consumed",
+                    "consumed_at": "2026-12-07T09:00:02+00:00",
+                },
+                "KRW-ETH": {
+                    "status": "consumed",
+                    "consumed_at": "2026-12-07T08:00:00+00:00",
+                },
+            },
+            "closed_trades": [
+                {
+                    "market": "KRW-ETH",
+                    "opened_at": "2026-12-07T08:00:03+00:00",
+                    "closed_at": "2026-12-07T08:10:00+00:00",
+                    "trade_id": "eth-closed",
+                    "pnl": 100,
+                }
+            ],
+        }
+        integrity = build_paper_run_report(state, [])["account_integrity"]
+        self.assertEqual(integrity["status"], "passed")
+        self.assertEqual(integrity["consumed_approvals_checked"], 2)
+        self.assertEqual(integrity["unmatched_count"], 0)
+
+    def test_consumed_approval_with_invalid_timestamp_is_flagged(self):
+        state = {
+            "positions": {},
+            "closed_trades": [],
+            "pending_approvals": {
+                "KRW-XRP": {"status": "consumed", "consumed_at": "not-a-timestamp"}
+            },
+        }
+        integrity = build_paper_run_report(state, [])["account_integrity"]
+        self.assertEqual(integrity["status"], "review_required")
+        self.assertEqual(
+            integrity["unmatched_consumed_approvals"][0]["reason"],
+            "missing_or_invalid_consumed_at",
+        )
 
     def test_empty_state_is_reported_without_inventing_equity_or_daily_pnl(self):
         report = build_paper_run_report({}, [])
