@@ -116,6 +116,8 @@ def check_record(record):
             issues.append("non_finite_candle_field")
         elif high <= low:
             issues.append("invalid_candle_range")
+        elif close > high or close < low or open_price > high or open_price < low:
+            issues.append("invalid_ohlc_bounds")
         else:
             derived_position = (close - low) / (high - low)
             if abs(derived_position - close_position) > 1e-9:
