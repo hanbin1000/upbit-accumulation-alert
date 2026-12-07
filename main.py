@@ -13,7 +13,7 @@ from periodic_reports import collect_periodic_reports
 from shadow_portfolio import create_shadow_accounts, manage_shadow_accounts, mirror_shadow_entries, record_shadow_snapshots, format_shadow_comparison, seed_shadow_accounts_from_primary
 from approval_queue import create_pending_approval, expire_pending_approvals
 from telegram_approval import process_telegram_updates
-from scoring import score_candidate as shared_score_candidate
+from scoring import classify_candidate, score_candidate as shared_score_candidate
 
 # Upbit accumulation scanner v2
 # Paper trading only: this program NEVER places real orders.
@@ -502,13 +502,8 @@ def scan_market(coin):
         volume_ratio, close_position, change_pct, turnover, bullish
     )
 
-    if volume_ratio >= 2 and close_position >= 0.65 and bullish:
-        category = "강한 매집 후보"
-    elif volume_ratio >= 1.5 and close_position >= 0.55 and bullish:
-        category = "초기 매집 의심 후보"
-    elif volume_ratio >= 2:
-        category = "거래량 급증 후보"
-    else:
+    category = classify_candidate(volume_ratio, close_position, bullish)
+    if category is None:
         return None
 
     price = coin["trade_price"]
