@@ -44,7 +44,7 @@ jobs:
           CANDLE_COUNT: ${{ github.event.inputs.candles || '10000' }}
         run: |
           mkdir -p reports
-          python historical_backtest.py --markets "$MARKETS" --candles "$CANDLE_COUNT" --momentum-sensitivity --btc-regime-sensitivity --walk-forward --json-out reports/historical_backtest.json | tee reports/historical_backtest.txt
+          python historical_backtest.py --markets "$MARKETS" --candles "$CANDLE_COUNT" --momentum-sensitivity --btc-regime-sensitivity --walk-forward --cost-sensitivity --json-out reports/historical_backtest.json | tee reports/historical_backtest.txt
       - name: Upload backtest report
         uses: actions/upload-artifact@v4
         with:
