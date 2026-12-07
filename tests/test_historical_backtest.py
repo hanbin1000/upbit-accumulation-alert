@@ -8,6 +8,7 @@ from historical_backtest import (
     normalize_candles,
     run_historical_replay,
     run_multi_market_replay,
+    run_shared_capital_multi_market_replay,
     run_walk_forward_replay,
     run_trend_filter_walk_forward,
     format_multi_market_report,
@@ -240,6 +241,20 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertIn("해석 주의", report)
         self.assertIn("\n[KRW-BTC]", report)
         self.assertNotIn("\\n[KRW-BTC]", report)
+
+    def test_shared_capital_replay_aligns_markets_and_uses_one_cash_pool(self):
+        btc = make_candles(300)
+        eth = make_candles(300)
+        eth[10]["timestamp"] = btc[10]["timestamp"]
+        result = run_shared_capital_multi_market_replay(
+            {"KRW-BTC": btc, "KRW-ETH": eth},
+            starting_cash=1_000_000, fee_rate=0, slippage_rate=0,
+        )
+        self.assertEqual(result["market_count"], 2)
+        self.assertEqual(result["synchronized_candle_count"], 299)
+        self.assertIn("shared cash pool", result["capital_model"])
+        self.assertIn("KRW-BTC", result["signal_counts"])
+        self.assertIn("KRW-ETH", result["signal_counts"])
 
     def test_walk_forward_reports_train_and_later_test_segments(self):
         btc = make_candles(600)
