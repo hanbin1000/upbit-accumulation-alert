@@ -18,7 +18,7 @@ import requests
 
 from backtest import run_backtest
 from portfolio_simulation import run_shared_capital_portfolio
-from scoring import score_candidate as shared_score_candidate
+from scoring import classify_candidate, score_candidate as shared_score_candidate
 
 UPBIT_CANDLES_URL = "https://api.upbit.com/v1/candles/minutes/5"
 CANDLE_MINUTES = 5
@@ -204,11 +204,8 @@ def build_signals(candles, min_turnover=MIN_TURNOVER_KRW, min_change_pct=None, b
         pattern, entry_score = scanner_scores(
             volume_ratio, close_position, change_pct, turnover_24h, bullish
         )
-        if volume_ratio >= 2 and close_position >= 0.65 and bullish:
-            category = "강한 매집 후보"
-        elif volume_ratio >= 1.5 and close_position >= 0.55 and bullish:
-            category = "초기 매집 의심 후보"
-        else:
+        category = classify_candidate(volume_ratio, close_position, bullish)
+        if category is None:
             continue
 
         # Shared risk-gate minimums from main.py; the advisor is not simulated here.
