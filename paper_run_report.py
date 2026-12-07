@@ -2,7 +2,7 @@
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from risk_gate import RiskLimits, count_consecutive_losing_lifecycles
 
@@ -41,6 +41,72 @@ def _finite_number(value):
     if number != number or number in (float("inf"), float("-inf")):
         return None
     return number
+
+
+def _parse_timestamp(value):
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            return None
+        return parsed.astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def audit_account_integrity(state):
+    """Check that every consumed approval can be linked to a nearby paper lifecycle.
+
+    Approval consumption and the paper position are committed together by the
+    current engine. Historical records created by older versions may not satisfy
+    this invariant; report them for review without rewriting account history.
+    """
+    positions = state.get("positions", {})
+    positions = positions if isinstance(positions, dict) else {}
+    closed = state.get("closed_trades", [])
+    closed = [row for row in closed if isinstance(row, dict)] if isinstance(closed, list) else []
+    approvals = state.get("pending_approvals", {})
+    approvals = approvals if isinstance(approvals, dict) else {}
+
+    unmatched = []
+    checked = 0
+    tolerance = timedelta(minutes=5)
+    for market, approval in approvals.items():
+        if not isinstance(approval, dict) or approval.get("status") != "consumed":
+            continue
+        checked += 1
+        consumed_at = _parse_timestamp(approval.get("consumed_at"))
+        if consumed_at is None:
+            unmatched.append({"market": market, "reason": "missing_or_invalid_consumed_at"})
+            continue
+
+        linked = False
+        position = positions.get(market)
+        if isinstance(position, dict):
+            opened_at = _parse_timestamp(position.get("opened_at"))
+            if opened_at is not None and abs(opened_at - consumed_at) <= tolerance:
+                linked = True
+
+        if not linked:
+            for trade in closed:
+                if trade.get("market") != market:
+                    continue
+                opened_at = _parse_timestamp(trade.get("opened_at"))
+                if opened_at is not None and abs(opened_at - consumed_at) <= tolerance:
+                    linked = True
+                    break
+
+        if not linked:
+            unmatched.append({"market": market, "reason": "no_matching_open_or_closed_lifecycle"})
+
+    return {
+        "status": "review_required" if unmatched else "passed",
+        "consumed_approvals_checked": checked,
+        "unmatched_consumed_approvals": unmatched,
+        "unmatched_count": len(unmatched),
+        "matching_window_minutes": int(tolerance.total_seconds() // 60),
+    }
 
 
 def build_paper_run_report(state, audit_rows):
@@ -145,6 +211,7 @@ def build_paper_run_report(state, audit_rows):
         "open_positions": sorted(positions.keys()),
         "risk_controls": risk_controls,
         "approval_status_counts": approval_counts,
+        "account_integrity": audit_account_integrity(state),
         "latest_scan": latest_scan,
         "snapshot_timestamp": latest_snapshot.get("timestamp") if latest_snapshot else None,
     }
@@ -165,6 +232,7 @@ def build_paper_run_report(state, audit_rows):
         f"- 보유 포지션: {len(positions)}개" + (f" ({', '.join(sorted(positions))})" if positions else ""),
         f"- 위험 한도: 일일 손실 잔여 {daily_remaining_text} · 연속 손실 {consecutive_losses}/{limits.max_consecutive_losses} · 기록 MDD {drawdown_text} · 보유 슬롯 {len(positions)}/{limits.max_positions}",
         f"- 승인 대기: {approval_counts['pending']}건 · 승인됨: {approval_counts['approved']}건 · 소비됨: {approval_counts['consumed']}건 · 만료: {approval_counts['expired']}건",
+        f"- 계좌 무결성: {result['account_integrity']['status']} · 소비 승인 연결 확인 {result['account_integrity']['consumed_approvals_checked']}건 · 연결 불명 {result['account_integrity']['unmatched_count']}건",
         f"- 최신 스캔 배치: {latest_scan['records']}개 기록 · 후보 {latest_scan['eligible']}개 · 후보 목록: {candidate_text}",
         "- 참고: 평가자산은 마지막 저장 스냅샷이며, 실현 손익은 청산 원장 합계입니다. 위험 수치는 저장된 상태 기준이며 후보는 매수 확정이 아닙니다.",
     ])
