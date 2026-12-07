@@ -167,6 +167,20 @@ class HistoricalBacktestTests(unittest.TestCase):
             for index, fold in enumerate(item["folds"]):
                 self.assertEqual(fold["test_candle_count"], 200)
                 self.assertLess(fold["train_last_candle"], fold["test_first_candle"])
+                self.assertEqual(
+                    set(fold["buy_and_hold_return_by_market_pct"]),
+                    {"KRW-BTC", "KRW-ETH"},
+                )
+                expected_benchmark = sum(
+                    fold["buy_and_hold_return_by_market_pct"].values()
+                ) / 2
+                self.assertAlmostEqual(
+                    fold["equal_weight_buy_and_hold_return_pct"], expected_benchmark
+                )
+                self.assertAlmostEqual(
+                    fold["excess_return_vs_equal_weight_buy_and_hold_pct"],
+                    fold["return_pct"] - expected_benchmark,
+                )
                 if index:
                     self.assertLess(
                         item["folds"][index - 1]["test_last_candle"],
