@@ -46,7 +46,9 @@ class PaperEntryConsumptionGateTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 main.open_paper_positions(state, groups)
 
-        broker_buy.assert_not_called()
+        # PaperBroker.buy only calculates a local fill; the atomic state commit
+        # is what makes it an opened position, and that commit must fail closed.
+        broker_buy.assert_called_once()
         self.assertEqual(state["positions"], {})
         self.assertEqual(state["cash"], main.STARTING_CASH)
         self.assertEqual(state["pending_approvals"][market]["status"], "approved")
