@@ -2,17 +2,17 @@
 
 ## Status (2026-12-07)
 
-The latest 50,000-candle research run is a rejection, not a strategy approval.
+The latest completed 50,000-candle research run is a rejection, not a strategy approval.
 
-Observed results:
-- Shared-capital portfolio: -19.31% return, 23.79% maximum drawdown.
-- Repeated shared-capital walk-forward: every tested configuration failed the research gate.
-- Best average fold return among the tested trend configurations was still negative (-0.90%).
-- The 70/30 future segment remained negative for every tested BTC 24h threshold.
-- Baseline per-market profit factors were below 1.0.
-- Higher transaction-cost scenarios materially worsened returns.
+Latest artifact results:
+- Three independent market accounts: equal-weight average strategy return -9.45%, versus buy-and-hold -33.90%; this is relative downside reduction, not profitability.
+- Shared-capital portfolio: -19.10% return, 23.79% maximum drawdown (final equity 808,955 KRW from 1,000,000 KRW).
+- Repeated shared-capital walk-forward: all tested configurations failed the research gate. The best average fold return was still negative (-0.82%).
+- The 70/30 future segment remained negative for every tested BTC 24h threshold; all per-market profit factors were below 1.0.
+- Baseline per-market profit factors were 0.48-0.59.
+- At 2x transaction costs, equal-weight strategy return deteriorated to -13.90%; at 3x, -19.77%.
 
-The separate live paper scanner run completed its safety tests and scan successfully. It checked 30 markets, reported zero scan errors, found two candidates, and held zero positions. This is operational health only; it is not evidence of strategy profitability.
+The latest candidate-classification parity change now shares one classifier between the live scanner and historical replay. The latest safety and paper-engine test runs completed successfully. Historical replay completed and its report artifact was reviewed.
 
 ## Decision
 
