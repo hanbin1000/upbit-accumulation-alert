@@ -14,6 +14,7 @@ from shadow_portfolio import create_shadow_accounts, manage_shadow_accounts, mir
 from approval_queue import create_pending_approval, expire_pending_approvals
 from telegram_approval import process_telegram_updates
 from scoring import classify_candidate, score_candidate as shared_score_candidate
+from scan_audit import append_scan_audit, build_scan_audit_record
 
 # Upbit accumulation scanner v2
 # Paper trading only: this program NEVER places real orders.
@@ -473,40 +474,22 @@ def manage_positions(state, ticker_by_market):
 def scan_market(coin):
     market = coin["market"]
     candles = api("/candles/minutes/5", {"market": market, "count": 22})
-    if len(candles) < 22:
+    audit = build_scan_audit_record(coin, candles)
+    try:
+        append_scan_audit(audit)
+    except OSError as exc:
+        # Audit I/O must never silently corrupt paper state; surface the loss
+        # while preserving the established scanner behavior.
+        print(f"SCAN_AUDIT_WRITE_ERROR {market}: {type(exc).__name__}: {exc}")
+    if not audit["eligible"]:
         return None
 
-    # Upbit returns newest first. candles[0] is still forming;
-    # candles[1] is the latest fully closed 5-minute candle.
-    last = candles[1]
-    previous = candles[2:22]
-    average_volume = sum(c["candle_acc_trade_volume"] for c in previous) / len(previous)
-    if average_volume <= 0:
-        return None
-
-    volume_ratio = last["candle_acc_trade_volume"] / average_volume
-    high = last["high_price"]
-    low = last["low_price"]
-    if high <= low:
-        return None
-
-    close_position = (last["trade_price"] - low) / (high - low)
-    bullish = last["trade_price"] > last["opening_price"]
-    change_pct = coin["signed_change_rate"] * 100
-    turnover = coin["acc_trade_price_24h"]
-
-    if volume_ratio < 1.5:
-        return None
-
-    pattern, entry_score = score_candidate(
-        volume_ratio, close_position, change_pct, turnover, bullish
-    )
-
-    category = classify_candidate(volume_ratio, close_position, bullish)
-    if category is None:
-        return None
-
-    price = coin["trade_price"]
+    volume_ratio = audit["features"]["volume_ratio"]
+    change_pct = audit["features"]["ticker_change_24h_pct"]
+    pattern = audit["scores"]["pattern"]
+    entry_score = audit["scores"]["entry_score"]
+    category = audit["category"]
+    price = float(coin["trade_price"])
     return {
         "market": market,
         "price": price,
