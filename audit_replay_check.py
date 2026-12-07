@@ -16,6 +16,12 @@ from scoring import classify_candidate, score_candidate
 
 def check_record(record):
     issues = []
+    # Early validation rejections intentionally lack enough fields for replay.
+    if record.get("reason") in {
+        "insufficient_candles", "malformed_market_or_candle_data",
+        "non_positive_average_volume", "invalid_candle_range",
+    }:
+        return []
     features = record.get("features")
     candle = record.get("closed_candle")
     if not isinstance(features, dict) or not isinstance(candle, dict):
