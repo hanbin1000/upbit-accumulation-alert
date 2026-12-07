@@ -123,6 +123,7 @@ def run_shared_capital_portfolio(
                 close_quantity(market, positions[market]["target"], "target", i, positions[market]["quantity"])
 
         # Signal from the previous completed bar enters at this bar's open.
+        new_entries = []
         if i > 0:
             for market in markets:
                 if market in positions or not bool(signals_by_market[market][i - 1]):
@@ -142,7 +143,24 @@ def run_shared_capital_portfolio(
                     "target": fill * (1 + target_pct),
                     "target1_done": False, "realized_pnl": 0.0, "legs": [],
                 }
+                new_entries.append(market)
                 entry_count += 1
+
+        # A new position can hit its stop/targets during its entry candle too.
+        for market in new_entries:
+            if market not in positions:
+                continue
+            candle = candles_by_market[market][i]
+            pos = positions[market]
+            if candle["open"] <= pos["stop"] or candle["low"] <= pos["stop"]:
+                close_quantity(market, min(candle["open"], pos["stop"]), "stop", i, pos["quantity"])
+                continue
+            if candle["high"] >= pos["target1"]:
+                close_quantity(market, pos["target1"], "target1", i, pos["quantity"] * target1_fraction)
+                if market in positions:
+                    positions[market]["target1_done"] = True
+            if market in positions and candle["high"] >= positions[market]["target"]:
+                close_quantity(market, positions[market]["target"], "target", i, positions[market]["quantity"])
 
         equity = cash
         for market, pos in positions.items():
