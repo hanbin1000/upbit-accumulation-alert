@@ -435,6 +435,47 @@ def run_shared_capital_multi_market_replay(
         "purpose": "in-sample risk-sizing diagnostic only; not a strategy optimization or deployment signal",
         "configurations": sizing_sensitivity,
     }
+
+    # Chronological holdout: preserve the final training candle as signal context,
+    # but start the shared account fresh at the first out-of-sample candle.
+    split_index = int(len(common_timestamps) * 0.70)
+    if split_index < TURNOVER_LOOKBACK + 2 or split_index >= len(common_timestamps) - 1:
+        raise ValueError("not enough synchronized candles for shared-capital holdout")
+    oos_start = split_index - 1
+    oos_candles = {
+        market: candles[oos_start:]
+        for market, candles in aligned.items()
+    }
+    oos_signals = {
+        market: signals[oos_start:]
+        for market, signals in signals_by_market.items()
+    }
+    oos_sizing = {}
+    for fraction in (0.05, 0.10, 0.15, 0.20, 0.25):
+        tested = run_shared_capital_portfolio(
+            oos_candles, oos_signals, starting_cash=starting_cash,
+            position_fraction=fraction, fee_rate=fee_rate,
+            slippage_rate=slippage_rate,
+        )
+        oos_sizing[f"{fraction:.2f}"] = {
+            "position_fraction": fraction,
+            "return_pct": tested["return_pct"],
+            "max_drawdown_pct": tested["max_drawdown_pct"],
+            "closed_trade_count": tested["closed_trade_count"],
+            "wins": tested["wins"],
+            "losses": tested["losses"],
+            "profit_factor": tested["profit_factor"],
+            "final_equity": tested["final_equity"],
+            "market_attribution": tested["market_attribution"],
+        }
+    replay["position_sizing_walk_forward"] = {
+        "purpose": "chronological 70/30 holdout risk-sizing diagnostic; fixed fractions, no parameter selection or deployment signal",
+        "train_last_candle": common_timestamps[split_index - 1],
+        "test_first_candle": common_timestamps[split_index],
+        "test_last_candle": common_timestamps[-1],
+        "test_candle_count": len(common_timestamps) - split_index,
+        "configurations": oos_sizing,
+    }
     replay.update({
         "market_count": len(aligned),
         "synchronized_candle_count": len(common_timestamps),
