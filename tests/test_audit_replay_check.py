@@ -18,9 +18,14 @@ def candidate_record():
     }
     pattern, entry = score_candidate(2.0, 0.75, 2.0, 2_000_000_000, True)
     return {
+        "schema_version": 2,
         "eligible": True,
         "reason": "candidate",
         "features": features,
+        "previous_20_closed_candle_volumes": [
+            {"timestamp_utc": f"2026-12-07T00:{index:02d}:00", "volume": 10.0}
+            for index in range(20)
+        ],
         "closed_candle": {"high": 104.0, "low": 100.0, "close": 103.0, "open": 101.0, "volume": 20.0},
         "scores": {"pattern": pattern, "entry_score": entry},
         "category": classify_candidate(2.0, 0.75, True),
@@ -41,6 +46,14 @@ class AuditReplayCheckTests(unittest.TestCase):
         row = candidate_record()
         row["closed_candle"]["volume"] = 30.0
         self.assertIn("volume_ratio_mismatch", check_record(row))
+
+    def test_volume_baseline_evidence_corruption_is_detected(self):
+        row = candidate_record()
+        row["previous_20_closed_candle_volumes"][0]["volume"] = 50.0
+        self.assertIn("volume_baseline_average_mismatch", check_record(row))
+        row = candidate_record()
+        row["previous_20_closed_candle_volumes"].pop()
+        self.assertIn("invalid_volume_baseline_evidence", check_record(row))
 
     def test_jsonl_summary_and_exit_status_signal(self):
         with tempfile.TemporaryDirectory() as directory:
