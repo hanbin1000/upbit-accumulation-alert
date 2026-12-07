@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 
 from historical_backtest import (
@@ -43,6 +44,50 @@ class HistoricalBacktestTests(unittest.TestCase):
         from historical_backtest import fetch_historical_candles
         with self.assertRaises(ValueError):
             fetch_historical_candles("KRW-BTC", 50001)
+
+    def test_historical_download_retries_rate_limit_before_returning_data(self):
+        from historical_backtest import fetch_historical_candles
+
+        class FakeResponse:
+            def __init__(self, status_code, rows):
+                self.status_code = status_code
+                self.headers = {"Retry-After": "0"}
+                self._rows = rows
+
+            def raise_for_status(self):
+                if self.status_code >= 400:
+                    import requests
+                    raise requests.HTTPError(f"HTTP {self.status_code}")
+
+            def json(self):
+                return self._rows
+
+        class FakeSession:
+            def __init__(self):
+                self.headers = {}
+                self.calls = 0
+
+            def get(self, *args, **kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    return FakeResponse(429, [])
+                row = {
+                    "candle_date_time_utc": "2026-01-01T00:00:00",
+                    "opening_price": 100,
+                    "high_price": 101,
+                    "low_price": 99,
+                    "trade_price": 100,
+                    "candle_acc_trade_volume": 10,
+                    "candle_acc_trade_price": 1000,
+                }
+                return FakeResponse(200, [row])
+
+        session = FakeSession()
+        with patch("historical_backtest.time.sleep"):
+            rows = fetch_historical_candles("KRW-BTC", 1, session=session, sleep_seconds=0)
+        self.assertEqual(session.calls, 2)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["close"], 100.0)
 
     def test_signal_uses_only_prior_volume_and_rolling_turnover(self):
         rows = make_candles()
