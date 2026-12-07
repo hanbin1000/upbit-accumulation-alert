@@ -152,7 +152,7 @@ def validate_candle_order(candles):
         previous = current
 
 
-def build_signals(candles, min_turnover=MIN_TURNOVER_KRW, min_change_pct=None, btc_candles=None, min_btc_change_pct=None):
+def build_signals(candles, min_turnover=MIN_TURNOVER_KRW, min_change_pct=None, btc_candles=None, min_btc_change_pct=None, min_1h_change_pct=None, min_4h_change_pct=None):
     """Build close-of-bar signals; run_backtest fills them at the next bar's open."""
     validate_candle_order(candles)
     btc_index_by_timestamp = {}
@@ -183,6 +183,16 @@ def build_signals(candles, min_turnover=MIN_TURNOVER_KRW, min_change_pct=None, b
             continue
         if min_change_pct is not None and change_pct < float(min_change_pct):
             continue
+        # Completed-bar momentum filters: 12 bars ~= 1h, 48 bars ~= 4h.
+        # These use only current/prior closes, so no future candle is observed.
+        if min_1h_change_pct is not None:
+            change_1h = (current["close"] / candles[index - 12]["close"] - 1) * 100
+            if change_1h < float(min_1h_change_pct):
+                continue
+        if min_4h_change_pct is not None:
+            change_4h = (current["close"] / candles[index - 48]["close"] - 1) * 100
+            if change_4h < float(min_4h_change_pct):
+                continue
         if min_btc_change_pct is not None:
             btc_index = btc_index_by_timestamp.get(current["timestamp"])
             if btc_index is None or btc_index < TURNOVER_LOOKBACK:
@@ -245,12 +255,12 @@ def calculate_buy_and_hold_benchmark(candles, starting_cash, fee_rate=FEE_RATE, 
         "fully_invested": True,
     }
 
-def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None, btc_candles=None, min_btc_change_pct=None, fee_rate=FEE_RATE, slippage_rate=SLIPPAGE_RATE):
+def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None, btc_candles=None, min_btc_change_pct=None, fee_rate=FEE_RATE, slippage_rate=SLIPPAGE_RATE, min_1h_change_pct=None, min_4h_change_pct=None):
     if len(candles) <= TURNOVER_LOOKBACK + 1:
         raise ValueError(
             f"at least {TURNOVER_LOOKBACK + 2} completed candles are required; got {len(candles)}"
         )
-    signals, details = build_signals(candles, min_change_pct=min_change_pct, btc_candles=btc_candles, min_btc_change_pct=min_btc_change_pct)
+    signals, details = build_signals(candles, min_change_pct=min_change_pct, btc_candles=btc_candles, min_btc_change_pct=min_btc_change_pct, min_1h_change_pct=min_1h_change_pct, min_4h_change_pct=min_4h_change_pct)
     ohlc = [
         {"open": row["open"], "high": row["high"], "low": row["low"], "close": row["close"]}
         for row in candles
@@ -276,6 +286,8 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
     result["signal_count"] = len(details)
     result["min_change_pct_filter"] = min_change_pct
     result["min_btc_change_pct_filter"] = min_btc_change_pct
+    result["min_1h_change_pct_filter"] = min_1h_change_pct
+    result["min_4h_change_pct_filter"] = min_4h_change_pct
     result["fee_rate"] = float(fee_rate)
     result["slippage_rate"] = float(slippage_rate)
     result["signal_details"] = details
@@ -296,7 +308,7 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
 
 
 
-def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None, min_btc_change_pct=None, fee_rate=FEE_RATE, slippage_rate=SLIPPAGE_RATE):
+def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None, min_btc_change_pct=None, fee_rate=FEE_RATE, slippage_rate=SLIPPAGE_RATE, min_1h_change_pct=None, min_4h_change_pct=None):
     """Replay each market independently with identical capital and execution assumptions.
 
     Returns per-market results plus an equal-weight average return. Capital is
@@ -317,7 +329,9 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
             candles, starting_cash=starting_cash, position_fraction=position_fraction,
             min_change_pct=min_change_pct, btc_candles=btc_candles,
             min_btc_change_pct=min_btc_change_pct,
-            fee_rate=fee_rate, slippage_rate=slippage_rate
+            fee_rate=fee_rate, slippage_rate=slippage_rate,
+            min_1h_change_pct=min_1h_change_pct,
+            min_4h_change_pct=min_4h_change_pct
         )
         result["candle_count"] = len(candles)
         results[market] = result
@@ -337,6 +351,8 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
         "capital_model": "각 종목 독립 가상계정, 종목별 동일 초기자금; 합산 포트폴리오 아님",
         "min_change_pct_filter": min_change_pct,
         "min_btc_change_pct_filter": min_btc_change_pct,
+        "min_1h_change_pct_filter": min_1h_change_pct,
+        "min_4h_change_pct_filter": min_4h_change_pct,
         "fee_rate": float(fee_rate),
         "slippage_rate": float(slippage_rate),
     }
@@ -437,6 +453,69 @@ def run_walk_forward_replay(candles_by_market, btc_thresholds=(-2.0, 0.0, 1.0, 2
     return output
 
 
+
+def run_trend_filter_walk_forward(candles_by_market, configurations, train_fraction=0.70):
+    """Evaluate predeclared 1h/4h momentum filters only on the later chronological segment."""
+    if "KRW-BTC" not in candles_by_market:
+        raise ValueError("KRW-BTC candles are required for trend-filter walk-forward")
+    if not 0.5 <= float(train_fraction) <= 0.9:
+        raise ValueError("train_fraction must be between 0.5 and 0.9")
+    output = {"train_fraction": float(train_fraction), "configurations": {}}
+    btc_candles = candles_by_market["KRW-BTC"]
+    for config in configurations:
+        label = str(config["name"])
+        market_results = {}
+        returns = []
+        for market, candles in sorted(candles_by_market.items()):
+            if len(candles) < TURNOVER_LOOKBACK + 20:
+                raise ValueError(f"not enough candles for trend walk-forward: {market}")
+            split = int(len(candles) * float(train_fraction))
+            signals, _ = build_signals(
+                candles,
+                min_1h_change_pct=config.get("min_1h_change_pct"),
+                min_4h_change_pct=config.get("min_4h_change_pct"),
+            )
+            segment = candles[split:]
+            segment_signals = signals[split:]
+            ohlc = [{key: row[key] for key in ("open", "high", "low", "close")} for row in segment]
+            replay = run_backtest(
+                ohlc, segment_signals, starting_cash=1_000_000.0,
+                position_fraction=0.20, stop_pct=0.02,
+                target1_pct=0.03, target_pct=0.06,
+                target1_fraction=0.5, fee_rate=FEE_RATE,
+                slippage_rate=SLIPPAGE_RATE,
+            )
+            market_results[market] = {
+                "return_pct": replay["return_pct"],
+                "closed_trade_count": replay["closed_trade_count"],
+                "win_rate_pct": replay["win_rate_pct"],
+                "profit_factor": replay["profit_factor"],
+                "max_drawdown_pct": replay["max_drawdown_pct"],
+                "signal_count": sum(segment_signals),
+                "first_candle": segment[0]["timestamp"],
+                "last_candle": segment[-1]["timestamp"],
+            }
+            returns.append(replay["return_pct"])
+        enough = all(item["closed_trade_count"] >= 30 for item in market_results.values())
+        positive = sum(returns) / len(returns) > 0
+        pf_ok = all(item["profit_factor"] is not None and item["profit_factor"] >= 1.0 for item in market_results.values())
+        output["configurations"][label] = {
+            "min_1h_change_pct": config.get("min_1h_change_pct"),
+            "min_4h_change_pct": config.get("min_4h_change_pct"),
+            "average_test_return_pct": sum(returns) / len(returns),
+            "markets": market_results,
+            "research_gate": {
+                "passed": bool(enough and positive and pf_ok),
+                "enough_test_trades": enough,
+                "positive_average_test_return": positive,
+                "profit_factor_at_least_one_each_market": pf_ok,
+                "decision": "ELIGIBLE_FOR_FURTHER_PAPER_TESTING" if enough and positive and pf_ok else "REJECT_INSUFFICIENT_OR_UNPROFITABLE_EVIDENCE",
+            },
+        }
+    output["research_gate_policy"] = "Each market requires >=30 later-segment closed trades, positive average later-segment return, and PF >=1.0 in every market. Passing only permits more paper testing."
+    return output
+
+
 def format_multi_market_report(result):
     lines = [
         "【업비트 다종목 동일조건 백테스트 비교】",
@@ -502,6 +581,7 @@ def main():
     parser.add_argument("--btc-regime-sensitivity", action="store_true", help="compare BTC 24h regime filters -2%, 0%, +1%, +2%")
     parser.add_argument("--walk-forward", action="store_true", help="run chronological 70/30 out-of-sample BTC regime validation")
     parser.add_argument("--cost-sensitivity", action="store_true", help="compare baseline, 2x, and 3x fee/slippage assumptions")
+    parser.add_argument("--trend-sensitivity", action="store_true", help="compare completed 1h/4h momentum filters with a chronological 70/30 later-segment test")
     args = parser.parse_args()
 
     markets = [args.market] if args.market else list(dict.fromkeys(
@@ -587,6 +667,45 @@ def main():
                 f"전략 평균 {item['average_strategy_return_pct']:+.2f}% · "
                 f"단순보유 평균 {item['average_buy_and_hold_return_pct']:+.2f}%"
             )
+    if args.trend_sensitivity:
+        configurations = [
+            {"name": "baseline", "min_1h_change_pct": None, "min_4h_change_pct": None},
+            {"name": "1h_nonnegative", "min_1h_change_pct": 0.0, "min_4h_change_pct": None},
+            {"name": "4h_nonnegative", "min_1h_change_pct": None, "min_4h_change_pct": 0.0},
+            {"name": "1h_0p2_4h_0p5", "min_1h_change_pct": 0.2, "min_4h_change_pct": 0.5},
+            {"name": "1h_0p5_4h_1p0", "min_1h_change_pct": 0.5, "min_4h_change_pct": 1.0},
+        ]
+        trend_results = {}
+        for config in configurations:
+            comparison = run_multi_market_replay(
+                candles_by_market, args.cash, args.position_fraction,
+                min_1h_change_pct=config["min_1h_change_pct"],
+                min_4h_change_pct=config["min_4h_change_pct"],
+            )
+            trend_results[config["name"]] = {
+                "min_1h_change_pct": config["min_1h_change_pct"],
+                "min_4h_change_pct": config["min_4h_change_pct"],
+                "average_strategy_return_pct": comparison["equal_weight_average_return_pct"],
+                "markets": {
+                    market: {
+                        "return_pct": item["return_pct"],
+                        "closed_trade_count": item["closed_trade_count"],
+                        "win_rate_pct": item["win_rate_pct"],
+                        "profit_factor": item["profit_factor"],
+                        "max_drawdown_pct": item["max_drawdown_pct"],
+                    } for market, item in comparison["markets"].items()
+                },
+            }
+        oos = run_trend_filter_walk_forward(candles_by_market, configurations)
+        result["trend_sensitivity"] = trend_results
+        result["trend_filter_walk_forward"] = oos
+        print("\\n【1시간/4시간 추세 필터 민감도 및 미래구간 검증】")
+        for name, item in trend_results.items():
+            gate = oos["configurations"][name]["research_gate"]
+            print(f"{name}: 전체 평균 {item['average_strategy_return_pct']:+.2f}% · 미래구간 {oos['configurations'][name]['average_test_return_pct']:+.2f}% · 연구 게이트 {'통과' if gate['passed'] else '탈락'}")
+            for market, metrics in item["markets"].items():
+                factor = "산출 불가" if metrics["profit_factor"] is None else f"{metrics['profit_factor']:.2f}"
+                print(f"  {market}: {metrics['return_pct']:+.2f}% · 거래 {metrics['closed_trade_count']}회 · PF {factor} · MDD {metrics['max_drawdown_pct']:.2f}%")
     if args.cost_sensitivity:
         cost_scenarios = [
             ("baseline", FEE_RATE, SLIPPAGE_RATE),
