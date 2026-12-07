@@ -276,6 +276,8 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
     result["signal_count"] = len(details)
     result["min_change_pct_filter"] = min_change_pct
     result["min_btc_change_pct_filter"] = min_btc_change_pct
+    result["fee_rate"] = float(fee_rate)
+    result["slippage_rate"] = float(slippage_rate)
     result["signal_details"] = details
     result["first_candle"] = candles[0]["timestamp"]
     result["last_candle"] = candles[-1]["timestamp"]
@@ -294,7 +296,7 @@ def run_historical_replay(candles, starting_cash=1_000_000.0, position_fraction=
 
 
 
-def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None, min_btc_change_pct=None):
+def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, position_fraction=0.20, min_change_pct=None, min_btc_change_pct=None, fee_rate=FEE_RATE, slippage_rate=SLIPPAGE_RATE):
     """Replay each market independently with identical capital and execution assumptions.
 
     Returns per-market results plus an equal-weight average return. Capital is
@@ -314,7 +316,8 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
         result = run_historical_replay(
             candles, starting_cash=starting_cash, position_fraction=position_fraction,
             min_change_pct=min_change_pct, btc_candles=btc_candles,
-            min_btc_change_pct=min_btc_change_pct
+            min_btc_change_pct=min_btc_change_pct,
+            fee_rate=fee_rate, slippage_rate=slippage_rate
         )
         result["candle_count"] = len(candles)
         results[market] = result
@@ -334,6 +337,8 @@ def run_multi_market_replay(candles_by_market, starting_cash=1_000_000.0, positi
         "capital_model": "각 종목 독립 가상계정, 종목별 동일 초기자금; 합산 포트폴리오 아님",
         "min_change_pct_filter": min_change_pct,
         "min_btc_change_pct_filter": min_btc_change_pct,
+        "fee_rate": float(fee_rate),
+        "slippage_rate": float(slippage_rate),
     }
 
 
