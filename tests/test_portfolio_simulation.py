@@ -28,6 +28,8 @@ class SharedCapitalPortfolioTests(unittest.TestCase):
         self.assertEqual(result["entry_count"], 2)
         self.assertAlmostEqual(result["equity_curve"][1]["cash"], 640_000)
         self.assertEqual(result["equity_curve"][1]["open_positions"], 2)
+        self.assertEqual(result["market_attribution"]["KRW-BTC"]["closed_trade_count"], 0)
+        self.assertEqual(result["market_attribution"]["KRW-ETH"]["closed_trade_count"], 0)
         self.assertEqual(result["capital_model"].split(";")[0], "one shared cash pool")
 
     def test_stop_exit_is_recorded_and_cash_returns_to_pool(self):
