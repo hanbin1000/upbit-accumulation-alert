@@ -100,6 +100,39 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertGreaterEqual(details[0]["pattern_score"], 60)
         self.assertGreaterEqual(details[0]["entry_score"], 80)
 
+    def test_24h_features_use_the_documented_288_bar_window(self):
+        rows = make_candles()
+        rows[0]["turnover"] = 999_000_000_000  # outside the turnover sum
+        rows[1]["turnover"] += 1234            # first included turnover bar
+        signals, details = build_signals(rows)
+        self.assertTrue(signals[TURNOVER_LOOKBACK])
+        self.assertAlmostEqual(
+            details[0]["turnover_24h_krw"],
+            288 * 5_000_000 + 1234,
+            places=2,
+        )
+        self.assertAlmostEqual(details[0]["change_24h_pct"], 2.0, places=6)
+
+    def test_future_candle_mutations_cannot_change_an_earlier_signal(self):
+        rows = make_candles(350)
+        _, original_details = build_signals(rows)
+        future_changed = [dict(row) for row in rows]
+        for row in future_changed[TURNOVER_LOOKBACK + 1:]:
+            row["open"] = 200.0
+            row["high"] = 250.0
+            row["low"] = 190.0
+            row["close"] = 240.0
+            row["volume"] = 1_000_000.0
+            row["turnover"] = 9_000_000_000.0
+        _, changed_details = build_signals(future_changed)
+        original_at_signal = next(
+            item for item in original_details if item["index"] == TURNOVER_LOOKBACK
+        )
+        changed_at_signal = next(
+            item for item in changed_details if item["index"] == TURNOVER_LOOKBACK
+        )
+        self.assertEqual(original_at_signal, changed_at_signal)
+
     def test_positive_momentum_filter_removes_negative_24h_signals(self):
         rows = make_candles()
         rows[0].update({"open": 104.0, "high": 105.0, "low": 99.0, "close": 104.0})
