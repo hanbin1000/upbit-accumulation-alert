@@ -69,8 +69,8 @@ def fetch_historical_candles(market, candle_count=3000, session=None, sleep_seco
         raise ValueError("market must be a KRW-quoted Upbit market, e.g. KRW-BTC")
     if isinstance(candle_count, bool) or not isinstance(candle_count, int) or candle_count < 1:
         raise ValueError("candle_count must be a positive integer")
-    if candle_count > 10000:
-        raise ValueError("candle_count cannot exceed 10000")
+    if candle_count > 50000:
+        raise ValueError("candle_count cannot exceed 50000")
     client = session or requests.Session()
     client.headers.update({"User-Agent": "Upbit-Historical-Paper-Backtest/1.0"})
     raw_rows = []
