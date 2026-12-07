@@ -7,12 +7,66 @@
   "pending_approvals": {
     "KRW-BTC": {
       "status": "consumed",
-      "expires_at": "2026-12-07T05:03:31.545385+00:00",
+      "expires_at": "2026-12-07T06:15:45.495771+00:00",
       "candidate": {
         "price": 100,
         "budget": 200000
       },
-      "consumed_at": "2026-12-07T04:58:31.545526+00:00"
+      "consumed_at": "2026-12-07T06:10:45.495958+00:00"
+    },
+    "KRW-DOGE": {
+      "nonce": "f3fc2a0762aa",
+      "status": "pending",
+      "created_at": "2026-12-07T06:11:04.465162+00:00",
+      "expires_at": "2026-12-07T06:21:04.465162+00:00",
+      "candidate": {
+        "market": "KRW-DOGE",
+        "price": 67.9,
+        "entry_score": 100,
+        "pattern": 76,
+        "stop": 66.542,
+        "target1": 69.93700000000001,
+        "target2": 71.974,
+        "budget": 200000
+      },
+      "notification_sent": true,
+      "message_id": 201
+    },
+    "KRW-XRP": {
+      "nonce": "2b2375a15e79",
+      "status": "pending",
+      "created_at": "2026-12-07T06:11:04.843833+00:00",
+      "expires_at": "2026-12-07T06:21:04.843833+00:00",
+      "candidate": {
+        "market": "KRW-XRP",
+        "price": 1069.0,
+        "entry_score": 90,
+        "pattern": 71,
+        "stop": 1047.62,
+        "target1": 1101.07,
+        "target2": 1133.14,
+        "budget": 200000
+      },
+      "notification_sent": true,
+      "message_id": 202
+    },
+    "KRW-HBAR": {
+      "nonce": "5d64b132dedd",
+      "status": "pending",
+      "created_at": "2026-12-07T06:11:05.226831+00:00",
+      "expires_at": "2026-12-07T06:21:05.226831+00:00",
+      "candidate": {
+        "market": "KRW-HBAR",
+        "price": 68.2,
+        "entry_score": 80,
+        "pattern": 74,
+        "stop": 66.836,
+        "target1": 70.24600000000001,
+        "target2": 72.292,
+        "budget": 200000
+      },
+      "notification_sent": true,
+      "message_id": 203
     }
   },
   "telegram_update_offset": 0,
@@ -25,12 +79,12 @@
   "max_drawdown_pct": 0.0,
   "equity_snapshots": [
     {
-      "timestamp": "2026-12-07T04:58:31.545378+00:00",
+      "timestamp": "2026-12-07T06:10:45.495759+00:00",
       "equity": 1000000,
       "unrealized_pnl": 0.0
     },
     {
-      "timestamp": "2026-12-07T13:58:46.177192+09:00",
+      "timestamp": "2026-12-07T15:11:05.567376+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
     }
@@ -47,7 +101,7 @@
           "equity": 1000000.0
         },
         {
-          "timestamp": "2026-12-07T04:58:46.177220+00:00",
+          "timestamp": "2026-12-07T06:11:05.567414+00:00",
           "equity": 1000000.0
         }
       ],
@@ -68,7 +122,7 @@
           "equity": 1000000.0
         },
         {
-          "timestamp": "2026-12-07T04:58:46.177220+00:00",
+          "timestamp": "2026-12-07T06:11:05.567414+00:00",
           "equity": 1000000.0
         }
       ],
