@@ -7,48 +7,48 @@
   "pending_approvals": {
     "KRW-BTC": {
       "status": "consumed",
-      "expires_at": "2026-12-07T00:49:54.125992+00:00",
+      "expires_at": "2026-12-07T00:54:54.271252+00:00",
       "candidate": {
         "price": 100,
         "budget": 200000
       },
-      "consumed_at": "2026-12-07T00:44:54.126201+00:00"
+      "consumed_at": "2026-12-07T00:49:54.271422+00:00"
     },
-    "KRW-SUI": {
-      "nonce": "acd31f3a9b69",
+    "KRW-XRP": {
+      "nonce": "51d570d0d7ed",
       "status": "pending",
-      "created_at": "2026-12-07T00:45:10.851374+00:00",
-      "expires_at": "2026-12-07T00:55:10.851374+00:00",
+      "created_at": "2026-12-07T00:50:08.930711+00:00",
+      "expires_at": "2026-12-07T01:00:08.930711+00:00",
       "candidate": {
-        "market": "KRW-SUI",
-        "price": 804.0,
-        "entry_score": 87,
-        "pattern": 80,
-        "stop": 787.92,
-        "target1": 828.12,
-        "target2": 852.24,
+        "market": "KRW-XRP",
+        "price": 1057.0,
+        "entry_score": 100,
+        "pattern": 75,
+        "stop": 1035.86,
+        "target1": 1088.71,
+        "target2": 1120.42,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 189
+      "message_id": 192
     },
-    "KRW-XEC": {
-      "nonce": "3ce57477eb7c",
+    "KRW-MEME2": {
+      "nonce": "46f00f9fbdc0",
       "status": "pending",
-      "created_at": "2026-12-07T00:45:11.202869+00:00",
-      "expires_at": "2026-12-07T00:55:11.202869+00:00",
+      "created_at": "2026-12-07T00:50:09.223406+00:00",
+      "expires_at": "2026-12-07T01:00:09.223406+00:00",
       "candidate": {
-        "market": "KRW-XEC",
-        "price": 0.00729,
-        "entry_score": 86,
-        "pattern": 74,
-        "stop": 0.0071442,
-        "target1": 0.0075087,
-        "target2": 0.0077274,
+        "market": "KRW-MEME2",
+        "price": 0.593,
+        "entry_score": 90,
+        "pattern": 76,
+        "stop": 0.58114,
+        "target1": 0.6107899999999999,
+        "target2": 0.62858,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 190
+      "message_id": 193
     }
   },
   "telegram_update_offset": 0,
@@ -61,12 +61,12 @@
   "max_drawdown_pct": 0.0,
   "equity_snapshots": [
     {
-      "timestamp": "2026-12-07T00:44:54.125981+00:00",
+      "timestamp": "2026-12-07T00:49:54.271241+00:00",
       "equity": 1000000,
       "unrealized_pnl": 0.0
     },
     {
-      "timestamp": "2026-12-07T09:45:11.542018+09:00",
+      "timestamp": "2026-12-07T09:50:09.505360+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
     }
@@ -83,7 +83,7 @@
           "equity": 1000000.0
         },
         {
-          "timestamp": "2026-12-07T00:45:11.542058+00:00",
+          "timestamp": "2026-12-07T00:50:09.505398+00:00",
           "equity": 1000000.0
         }
       ],
@@ -104,7 +104,7 @@
           "equity": 1000000.0
         },
         {
-          "timestamp": "2026-12-07T00:45:11.542058+00:00",
+          "timestamp": "2026-12-07T00:50:09.505398+00:00",
           "equity": 1000000.0
         }
       ],
