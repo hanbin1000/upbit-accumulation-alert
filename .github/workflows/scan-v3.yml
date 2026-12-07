@@ -54,6 +54,36 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
 
+      - name: Check scan-audit consistency
+        id: audit_replay
+        if: always()
+        run: |
+          set +e
+          if [ -f scan_audit_v3.jsonl ]; then
+            python audit_replay_check.py scan_audit_v3.jsonl > audit_replay_report.json
+            audit_status=$?
+          else
+            printf '%s\\n' '{"passed":false,"error":"scan_audit_v3.jsonl not found"}' > audit_replay_report.json
+            audit_status=2
+          fi
+          cat audit_replay_report.json
+          echo "exit_code=$audit_status" >> "$GITHUB_OUTPUT"
+          {
+            echo
+            echo "### Scan-audit consistency check"
+            echo "- Checker exit code: $audit_status"
+            echo "- Report: audit_replay_report.json (artifact)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload scan-audit replay report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v3-scan-audit-check-${{ github.run_id }}
+          path: audit_replay_report.json
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Upload V3 scan audit evidence
         if: always()
         uses: actions/upload-artifact@v4
