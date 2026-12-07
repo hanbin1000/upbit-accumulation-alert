@@ -1,0 +1,46 @@
+# V3 Live Scan Audit Trail
+
+## What is recorded
+
+The V3 paper scanner appends one JSON Lines record for each market passed to
+`scan_market` (the scanner's earlier universe, turnover, and 24-hour-change
+filters run before this point). Each record contains:
+
+- UTC scan time and market code
+- the ticker's trade price, 24-hour signed change, and 24-hour traded value
+- the latest fully closed five-minute candle (never the still-forming candle)
+- average volume over the preceding 20 completed candles and the resulting
+  volume ratio
+- candle close position, bullish/bearish flag, shared scores, candidate class,
+  eligibility, and a machine-readable rejection reason
+
+The audit deliberately stores only the fields needed to reproduce the scanner
+feature calculation. It does not store Telegram tokens, chat identifiers,
+approval nonces, credentials, or complete API responses.
+
+## Retention and retrieval
+
+- File: `scan_audit_v3.jsonl`
+- Format: one UTF-8 JSON object per line
+- Maximum local file size: 2,000,000 bytes; oldest complete lines are discarded
+  when the limit is exceeded.
+- The V3 manual workflow uploads the file as a 30-day Actions artifact and also
+  persists the bounded rolling file to the development branch alongside paper
+  state.
+
+A workflow run with no eligible candidates can still produce audit rows because
+rejected scans are recorded with reasons. A market filtered out before the
+five-minute candle request is not represented; that universe-level exclusion
+must be considered when interpreting the sample.
+
+## Reproduction limits
+
+The record captures the ticker values and closed candle used by the scanner at
+scan time. It does not claim those ticker statistics equal a rolling sum over
+exactly 288 historical candles. It also does not reconstruct later advisor,
+order-book, market-regime, Telegram approval, portfolio, or delayed-fill
+decisions. Those remain separate live execution gates.
+
+The audit is evidence for comparing inputs and feature calculations, not a
+strategy performance claim. Continue paper-only operation; real exchange
+orders remain disabled.
