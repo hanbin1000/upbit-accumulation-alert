@@ -14,9 +14,29 @@ def check_record(record):
     issues = []
     if record.get("reason") in {
         "insufficient_candles", "malformed_market_or_candle_data",
-        "non_positive_average_volume", "invalid_candle_range",
+        "non_positive_average_volume",
     }:
         return []
+    if record.get("reason") == "flat_candle_range":
+        candle = record.get("closed_candle")
+        if not isinstance(candle, dict):
+            return ["missing_flat_candle_evidence"]
+        try:
+            high, low, close, open_price = (
+                float(candle["high"]), float(candle["low"]),
+                float(candle["close"]), float(candle["open"])
+            )
+            if not all(math.isfinite(x) for x in (high, low, close, open_price)):
+                return ["non_finite_flat_candle_field"]
+            if high != low or close != high or open_price != high:
+                return ["flat_candle_range_mismatch"]
+            if record.get("eligible") is not False or record.get("category") is not None:
+                return ["flat_candle_incorrectly_eligible"]
+            if record.get("features", {}).get("close_position") is not None:
+                return ["flat_candle_close_position_must_be_null"]
+            return []
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return ["invalid_flat_candle_fields"]
     features = record.get("features")
     candle = record.get("closed_candle")
     if not isinstance(features, dict) or not isinstance(candle, dict):
