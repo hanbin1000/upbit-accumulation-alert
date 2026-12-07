@@ -9,14 +9,16 @@ on:
   workflow_dispatch:
     inputs:
       candles:
-        description: "Completed 5-minute candles per market (3000 ~= 10 days; 10000 ~= 34 days)"
+        description: "Completed 5-minute candles per market (50000 ~= 174 days)"
         required: true
-        default: "10000"
+        default: "50000"
         type: choice
         options:
           - "3000"
           - "5000"
           - "10000"
+          - "30000"
+          - "50000"
 
 permissions:
   contents: read
@@ -48,7 +50,7 @@ jobs:
 
       - name: Run BTC ETH XRP historical replay and robustness checks
         env:
-          CANDLE_COUNT: ${{ inputs.candles || '10000' }}
+          CANDLE_COUNT: ${{ inputs.candles || '50000' }}
         run: |
           python historical_backtest.py \
             --markets KRW-BTC,KRW-ETH,KRW-XRP \
