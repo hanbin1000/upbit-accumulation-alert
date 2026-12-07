@@ -15,9 +15,9 @@ on:
         default: "KRW-BTC,KRW-ETH,KRW-XRP"
         type: string
       candles:
-        description: "Completed 5-minute candles per market (max 10000)"
+        description: "Completed 5-minute candles per market (max 50000)"
         required: true
-        default: "10000"
+        default: "50000"
         type: string
 
 permissions:
@@ -41,7 +41,7 @@ jobs:
       - name: Replay historical candles
         env:
           MARKETS: ${{ github.event.inputs.markets || 'KRW-BTC,KRW-ETH,KRW-XRP' }}
-          CANDLE_COUNT: ${{ github.event.inputs.candles || '10000' }}
+          CANDLE_COUNT: ${{ github.event.inputs.candles || '50000' }}
         run: |
           mkdir -p reports
           python historical_backtest.py --markets "$MARKETS" --candles "$CANDLE_COUNT" --momentum-sensitivity --btc-regime-sensitivity --walk-forward --cost-sensitivity --json-out reports/historical_backtest.json | tee reports/historical_backtest.txt
