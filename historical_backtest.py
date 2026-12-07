@@ -501,6 +501,7 @@ def main():
     parser.add_argument("--momentum-sensitivity", action="store_true", help="compare market 24h momentum filters -2%, 0%, +1%, +2%")
     parser.add_argument("--btc-regime-sensitivity", action="store_true", help="compare BTC 24h regime filters -2%, 0%, +1%, +2%")
     parser.add_argument("--walk-forward", action="store_true", help="run chronological 70/30 out-of-sample BTC regime validation")
+    parser.add_argument("--cost-sensitivity", action="store_true", help="compare baseline, 2x, and 3x fee/slippage assumptions")
     args = parser.parse_args()
 
     markets = [args.market] if args.market else list(dict.fromkeys(
@@ -586,6 +587,50 @@ def main():
                 f"전략 평균 {item['average_strategy_return_pct']:+.2f}% · "
                 f"단순보유 평균 {item['average_buy_and_hold_return_pct']:+.2f}%"
             )
+    if args.cost_sensitivity:
+        cost_scenarios = [
+            ("baseline", FEE_RATE, SLIPPAGE_RATE),
+            ("2x_cost", FEE_RATE * 2, SLIPPAGE_RATE * 2),
+            ("3x_cost", FEE_RATE * 3, SLIPPAGE_RATE * 3),
+        ]
+        cost_results = {}
+        for label, fee, slippage in cost_scenarios:
+            comparison = run_multi_market_replay(
+                candles_by_market, args.cash, args.position_fraction,
+                fee_rate=fee, slippage_rate=slippage
+            )
+            cost_results[label] = {
+                "fee_rate": fee,
+                "slippage_rate": slippage,
+                "average_strategy_return_pct": comparison["equal_weight_average_return_pct"],
+                "average_buy_and_hold_return_pct": comparison["equal_weight_average_buy_and_hold_return_pct"],
+                "markets": {
+                    market: {
+                        "return_pct": item["return_pct"],
+                        "closed_trade_count": item["closed_trade_count"],
+                        "win_rate_pct": item["win_rate_pct"],
+                        "profit_factor": item["profit_factor"],
+                        "max_drawdown_pct": item["max_drawdown_pct"],
+                    }
+                    for market, item in comparison["markets"].items()
+                },
+            }
+        result["cost_sensitivity"] = cost_results
+        print("\\n【거래비용 스트레스 테스트】")
+        for label, item in cost_results.items():
+            print(
+                f"{label}: 수수료 {item['fee_rate'] * 100:.3f}% · "
+                f"슬리피지 {item['slippage_rate'] * 100:.3f}% · "
+                f"전략 평균 {item['average_strategy_return_pct']:+.2f}% · "
+                f"단순보유 평균 {item['average_buy_and_hold_return_pct']:+.2f}%"
+            )
+            for market, metrics in item["markets"].items():
+                factor = "산출 불가" if metrics["profit_factor"] is None else f"{metrics['profit_factor']:.2f}"
+                print(
+                    f"  {market}: {metrics['return_pct']:+.2f}% · "
+                    f"거래 {metrics['closed_trade_count']}회 · PF {factor} · "
+                    f"MDD {metrics['max_drawdown_pct']:.2f}%"
+                )
     if args.walk_forward:
         walk_forward = run_walk_forward_replay(candles_by_market)
         result["walk_forward"] = walk_forward
