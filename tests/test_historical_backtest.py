@@ -245,7 +245,7 @@ class HistoricalBacktestTests(unittest.TestCase):
     def test_shared_capital_replay_aligns_markets_and_uses_one_cash_pool(self):
         btc = make_candles(300)
         eth = make_candles(300)
-        eth[10]["timestamp"] = btc[10]["timestamp"]
+        eth[10]["timestamp"] = (datetime.fromisoformat(eth[10]["timestamp"]) + timedelta(minutes=5)).isoformat()
         result = run_shared_capital_multi_market_replay(
             {"KRW-BTC": btc, "KRW-ETH": eth},
             starting_cash=1_000_000, fee_rate=0, slippage_rate=0,
