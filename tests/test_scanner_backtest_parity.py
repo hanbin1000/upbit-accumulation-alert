@@ -4,6 +4,7 @@ import unittest
 
 from main import score_candidate as live_score_candidate
 from historical_backtest import scanner_scores as replay_score_candidate
+from scoring import score_candidate as canonical_score_candidate
 
 
 class ScannerBacktestParityTests(unittest.TestCase):
@@ -28,6 +29,9 @@ class ScannerBacktestParityTests(unittest.TestCase):
                     volume, close_pos, change, turnover, bullish
                 )
                 self.assertEqual(live, replay)
+                self.assertEqual(live, canonical_score_candidate(
+                    volume, close_pos, change, turnover, bullish
+                ))
 
 
 if __name__ == "__main__":
