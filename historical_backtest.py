@@ -476,6 +476,54 @@ def run_shared_capital_multi_market_replay(
         "test_candle_count": len(common_timestamps) - split_index,
         "configurations": oos_sizing,
     }
+
+    # Predeclared trend-filter comparisons use the same shared account and
+    # untouched 30% holdout. These are research diagnostics, not auto-selection.
+    trend_configs = {
+        "baseline": (None, None),
+        "1h_0.2_4h_0.5": (0.2, 0.5),
+        "1h_0.5_4h_1.0": (0.5, 1.0),
+        "1h_1.0_4h_2.0": (1.0, 2.0),
+    }
+    trend_oos = {}
+    for label, (min_1h, min_4h) in trend_configs.items():
+        filtered_signals = {}
+        filtered_counts = {}
+        for market, candles in aligned.items():
+            filtered, details = build_signals(
+                candles, min_1h_change_pct=min_1h,
+                min_4h_change_pct=min_4h,
+            )
+            filtered_signals[market] = filtered[oos_start:]
+            filtered_counts[market] = sum(filtered[split_index:])
+        tested = run_shared_capital_portfolio(
+            oos_candles, filtered_signals, starting_cash=starting_cash,
+            position_fraction=position_fraction, fee_rate=fee_rate,
+            slippage_rate=slippage_rate,
+        )
+        trend_oos[label] = {
+            "min_1h_change_pct": min_1h,
+            "min_4h_change_pct": min_4h,
+            "position_fraction": position_fraction,
+            "return_pct": tested["return_pct"],
+            "max_drawdown_pct": tested["max_drawdown_pct"],
+            "closed_trade_count": tested["closed_trade_count"],
+            "wins": tested["wins"],
+            "losses": tested["losses"],
+            "profit_factor": tested["profit_factor"],
+            "final_equity": tested["final_equity"],
+            "signal_counts": filtered_counts,
+            "market_attribution": tested["market_attribution"],
+        }
+    replay["shared_capital_trend_filter_walk_forward"] = {
+        "purpose": "predeclared shared-capital trend-filter comparison on untouched chronological 30% holdout; no automatic promotion",
+        "position_fraction": position_fraction,
+        "train_last_candle": common_timestamps[split_index - 1],
+        "test_first_candle": common_timestamps[split_index],
+        "test_last_candle": common_timestamps[-1],
+        "test_candle_count": len(common_timestamps) - split_index,
+        "configurations": trend_oos,
+    }
     replay.update({
         "market_count": len(aligned),
         "synchronized_candle_count": len(common_timestamps),
