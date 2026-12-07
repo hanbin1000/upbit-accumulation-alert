@@ -12,7 +12,7 @@ Latest artifact results:
 - Baseline per-market profit factors were 0.48-0.59.
 - At 2x transaction costs, equal-weight strategy return deteriorated to -13.90%; at 3x, -19.77%.
 
-The latest candidate-classification parity change now shares one classifier between the live scanner and historical replay. The latest safety and paper-engine test runs completed successfully. Historical replay completed and its report artifact was reviewed.
+The latest candidate-classification parity change shares one classifier between the live scanner and historical replay. A bounded, secret-free JSONL audit trail now records each market reaching the five-minute scanner, including rejected candidates, the exact ticker fields, latest closed candle, calculated features, shared scores, and rejection reason. The V3 manual workflow uploads the audit as a 30-day artifact and persists the rolling file with paper state. Unit tests verify the closed-candle selection, audit retention, and scanner integration. The latest safety and paper-engine test runs completed successfully. Historical replay completed and its report artifact was reviewed.
 
 ## Decision
 
@@ -20,7 +20,7 @@ Keep live exchange orders disabled. Do not promote any parameter set based on th
 
 ## Next research sequence
 
-1. **Reconcile the simulator with the scanner.** Build parity tests for candidate eligibility, closed-candle timing, score thresholds, BTC/market regime inputs, position sizing, staged exits, and fees. Record every intentional approximation in the JSON report.
+1. **Reconcile the simulator with the scanner.** The first live-input audit trail is implemented for ticker/candle features and candidate classification. Next, compare collected audit rows with replay features, then extend parity coverage to BTC/market regime inputs, position sizing, staged exits, and fees. Record every intentional approximation in the JSON report.
 2. **Use a longer, multi-regime sample.** Extend beyond the current roughly six-month window where API availability permits; include rising, falling, and sideways periods. Keep timestamps and missing-bar diagnostics in the report.
 3. **Prevent parameter mining.** Define a small hypothesis set before running it. Keep a final untouched chronological holdout and do not tune against it. Report all tested configurations, not only the winner.
 4. **Add robust baselines.** Compare against cash/no-trade, buy-and-hold, and a simple trend-following baseline under identical costs and timestamps.
