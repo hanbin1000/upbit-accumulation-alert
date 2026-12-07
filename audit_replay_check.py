@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from collections import Counter
 from pathlib import Path
 
@@ -43,9 +44,12 @@ def check_record(record):
         change_pct = float(features["ticker_change_24h_pct"])
         turnover = float(features["ticker_turnover_24h_krw"])
         bullish = features["bullish"]
-        if not all(map(lambda x: x == x and abs(x) != float("inf"),
-                       (volume_ratio, close_position, change_pct, turnover))):
+        if not all(math.isfinite(x) for x in (
+            volume_ratio, close_position, change_pct, turnover
+        )):
             return ["non_finite_feature"]
+        if not isinstance(bullish, bool):
+            return ["invalid_bullish_flag"]
         expected_scores = score_candidate(
             volume_ratio, close_position, change_pct, turnover, bullish
         )
@@ -88,6 +92,17 @@ def check_record(record):
                 issues.append("close_position_mismatch")
         if (close > open_price) is not bullish:
             issues.append("bullish_flag_mismatch")
+        try:
+            volume = float(candle["volume"])
+            average_volume = float(features["average_previous_20_volume"])
+            if not math.isfinite(volume) or not math.isfinite(average_volume):
+                issues.append("non_finite_volume_input")
+            elif average_volume <= 0:
+                issues.append("invalid_average_volume")
+            elif abs(volume / average_volume - volume_ratio) > 1e-9:
+                issues.append("volume_ratio_mismatch")
+        except (KeyError, TypeError, ValueError, OverflowError):
+            issues.append("invalid_volume_fields")
     except (KeyError, TypeError, ValueError, OverflowError):
         issues.append("invalid_candle_fields")
     return issues
