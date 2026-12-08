@@ -329,6 +329,18 @@ def load_state():
         _validate_persisted_number(state, "realized_pnl")
         if not isinstance(state.get("closed_trades"), list):
             raise ValueError("closed_trades 형식 오류")
+        for index, trade in enumerate(state["closed_trades"]):
+            if not isinstance(trade, dict):
+                raise ValueError(f"closed_trades[{index}] 형식 오류")
+            pnl_value = trade.get("pnl", 0)
+            if isinstance(pnl_value, bool):
+                raise ValueError(f"closed_trades[{index}].pnl 숫자 형식 오류")
+            try:
+                pnl_number = float(pnl_value)
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError(f"closed_trades[{index}].pnl 숫자 형식 오류")
+            if not math.isfinite(pnl_number):
+                raise ValueError(f"closed_trades[{index}].pnl 숫자 범위 오류")
         if not isinstance(state.get("pending_approvals"), dict):
             raise ValueError("pending_approvals 형식 오류")
         if not has_daily_ledger:
