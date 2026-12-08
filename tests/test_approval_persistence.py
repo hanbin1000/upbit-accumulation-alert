@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import main
 from approval_queue import create_pending_approval
@@ -84,15 +84,15 @@ class ApprovalPersistenceTests(unittest.TestCase):
                 }
             }
         }
-        response = unittest.mock.Mock()
+        response = Mock()
         response.json.return_value = {
             "ok": True, "result": {"message_id": 77}
         }
 
-        with patch.object(main, "TOKEN", "test-token"), \\
-             patch.object(main, "CHAT_ID", "123"), \\
-             patch.object(main, "now_utc", return_value=now), \\
-             patch.object(main, "save_state"), \\
+        with patch.object(main, "TOKEN", "test-token"), \
+             patch.object(main, "CHAT_ID", "123"), \
+             patch.object(main, "now_utc", return_value=now), \
+             patch.object(main, "save_state"), \
              patch.object(main.SESSION, "post", return_value=response) as post:
             sent = main.send_paper_approval_request(state, item, 100_000)
 
