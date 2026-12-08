@@ -142,7 +142,8 @@ class PaperRunReportTests(unittest.TestCase):
         self.assertIsNone(report["latest_marked_equity_krw"])
         self.assertIsNone(report["risk_controls"]["daily_realized_pnl_krw"])
         self.assertIsNone(report["risk_controls"]["daily_loss_remaining_krw"])
-        self.assertEqual(report["realized_pnl_from_exit_ledger_krw"], 0.0)
+        self.assertIsNone(report["realized_pnl_from_exit_ledger_krw"])
+        self.assertIn("실현 손익 합계: 검증 불가", report["markdown"])
 
     def test_empty_state_is_reported_without_inventing_equity_or_daily_pnl(self):
         report = build_paper_run_report({}, [])
