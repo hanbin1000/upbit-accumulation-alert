@@ -141,8 +141,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Persist V3 paper state on dedicated branch
-        # Never commit partial state after a failed test, scan, or audit replay.
-        if: steps.tests.outcome == 'success' && steps.scanner.outcome == 'success' && steps.audit_replay.outputs.exit_code == '0'
+        # Explicit success() is required because the audit-enforcement step above
+        # intentionally runs with always() and may fail after writing its output.
+        # Never persist when any earlier step, including audit enforcement, failed.
+        if: ${{ success() && steps.tests.outcome == 'success' && steps.scanner.outcome == 'success' && steps.audit_replay.outputs.exit_code == '0' }}
         run: |
           if [ ! -f paper_state_v3.json ]; then
             echo "No paper state file found; nothing to persist."
