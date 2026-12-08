@@ -127,7 +127,12 @@ def build_paper_run_report(state, audit_rows):
     positions = state.get("positions", {})
     positions = positions if isinstance(positions, dict) else {}
     closed = [row for row in state.get("closed_trades", []) if isinstance(row, dict)]
-    realized = sum(_finite_number(row.get("pnl", 0)) or 0.0 for row in closed)
+    closed_pnls = [_finite_number(row.get("pnl", 0)) for row in closed]
+    realized = (
+        sum(closed_pnls)
+        if all(value is not None for value in closed_pnls)
+        else None
+    )
     open_trade_ids = {
         str(row.get("trade_id")) for row in positions.values()
         if isinstance(row, dict) and row.get("trade_id")
@@ -234,7 +239,7 @@ def build_paper_run_report(state, audit_rows):
         "### 가상매매 계정 요약",
         "- 운용 모드: PAPER ONLY · 실거래 주문 잠금",
         f"- 시작자산: {starting:,.0f}원 · 최근 평가자산: {equity_text} · 누적 수익률(스냅샷 기준): {return_text}",
-        f"- 청산 기록: {len(closed)}건 · 완료 포지션(추정): {completed_lifecycles}회 · 실현 손익 합계: {realized:+,.0f}원",
+        f"- 청산 기록: {len(closed)}건 · 완료 포지션(추정): {completed_lifecycles}회 · 실현 손익 합계: {f'{realized:+,.0f}원' if realized is not None else '검증 불가'}",
         f"- 보유 포지션: {len(positions)}개" + (f" ({', '.join(sorted(positions))})" if positions else ""),
         f"- 위험 한도: 일일 손실 잔여 {daily_remaining_text} · 연속 손실 {consecutive_losses_text}/{limits.max_consecutive_losses} · 기록 MDD {drawdown_text} · 보유 슬롯 {len(positions)}/{limits.max_positions}",
         f"- 승인 대기: {approval_counts['pending']}건 · 승인됨: {approval_counts['approved']}건 · 소비됨: {approval_counts['consumed']}건 · 만료: {approval_counts['expired']}건",
