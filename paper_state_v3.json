@@ -7,7 +7,7 @@
   "pending_approvals": {
     "KRW-RITUAL": {
       "nonce": "5349b9b82a2b",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-08T00:19:05.484319+00:00",
       "expires_at": "2026-12-08T00:29:05.484319+00:00",
       "candidate": {
@@ -25,7 +25,7 @@
     },
     "KRW-ZETA": {
       "nonce": "5d8ad249aca0",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-08T00:19:05.891251+00:00",
       "expires_at": "2026-12-08T00:29:05.891251+00:00",
       "candidate": {
@@ -70,6 +70,11 @@
       "timestamp": "2026-12-08T09:19:06.279887+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-08T09:39:39.921998+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -97,6 +102,10 @@
         },
         {
           "timestamp": "2026-12-08T00:19:06.279908+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-08T00:39:39.922027+00:00",
           "equity": 1000000.0
         }
       ],
@@ -130,6 +139,10 @@
         },
         {
           "timestamp": "2026-12-08T00:19:06.279908+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-08T00:39:39.922027+00:00",
           "equity": 1000000.0
         }
       ],
