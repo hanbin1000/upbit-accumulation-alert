@@ -100,6 +100,97 @@ class PaperStateTests(unittest.TestCase):
                 persisted = json.load(handle)
             self.assertEqual(persisted["cooldowns"], [])
 
+    def test_malformed_account_ledgers_are_rejected_without_reset(self):
+        invalid_states = [
+            ("boolean cash", {"cash": True}),
+            ("non_finite cash", {"cash": float("nan")}),
+            ("boolean daily pnl", {"daily_realized_pnl": False}),
+            ("malformed closed trades", {"closed_trades": {}}),
+            ("malformed approvals", {"pending_approvals": []}),
+        ]
+        for label, mutation in invalid_states:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as directory:
+                path = os.path.join(directory, "paper_state_v3.json")
+                state = main.empty_state()
+                state.update(mutation)
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(state, handle)
+                with patch.object(main, "STATE_FILE", path):
+                    with self.assertRaises(RuntimeError):
+                        main.load_state()
+                with open(path, "r", encoding="utf-8") as handle:
+                    persisted = json.load(handle)
+                key = next(iter(mutation))
+                expected = mutation[key]
+                if isinstance(expected, float) and expected != expected:
+                    self.assertNotEqual(persisted[key], persisted[key])
+                else:
+                    self.assertEqual(persisted.get(key), expected)
+
+    def test_malformed_nested_financial_state_is_rejected_without_reset(self):
+        invalid_states = [
+            ("boolean position quantity", lambda state: state["positions"].update({
+                "KRW-BTC": {"entry": 100_000, "quantity": True, "cost_remaining": 100_000}
+            }), "positions"),
+            ("non-finite position cost", lambda state: state["positions"].update({
+                "KRW-BTC": {"entry": 100_000, "quantity": 1, "cost_remaining": float("inf")}
+            }), "positions"),
+            ("boolean snapshot equity", lambda state: state["equity_snapshots"].__setitem__(
+                0, {"timestamp": "bad", "equity": True, "unrealized_pnl": 0}
+            ), "equity_snapshots"),
+            ("boolean drawdown", lambda state: state.update({"max_drawdown_pct": True}), "max_drawdown_pct"),
+            ("malformed position record", lambda state: state["positions"].update({"KRW-BTC": []}), "positions"),
+            ("malformed snapshot record", lambda state: state["equity_snapshots"].__setitem__(0, []), "equity_snapshots"),
+        ]
+        for label, mutate, key in invalid_states:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as directory:
+                path = os.path.join(directory, "paper_state_v3.json")
+                state = main.empty_state()
+                mutate(state)
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(state, handle)
+                with patch.object(main, "STATE_FILE", path):
+                    with self.assertRaises(RuntimeError):
+                        main.load_state()
+                with open(path, "r", encoding="utf-8") as handle:
+                    persisted = json.load(handle)
+                self.assertIn(key, persisted)
+
+    def test_malformed_closed_trade_pnl_is_rejected_without_reset(self):
+        invalid_trades = [
+            {"trade_id": "bad-bool", "pnl": True},
+            {"trade_id": "bad-nan", "pnl": float("nan")},
+            {"trade_id": "bad-text", "pnl": "not-a-number"},
+            None,
+        ]
+        for trade in invalid_trades:
+            with self.subTest(trade=trade), tempfile.TemporaryDirectory() as directory:
+                path = os.path.join(directory, "paper_state_v3.json")
+                state = main.empty_state()
+                # Exercise legacy daily-ledger migration as well as history validation.
+                state.pop("daily_pnl_date", None)
+                state.pop("daily_realized_pnl", None)
+                state["closed_trades"] = [trade]
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(state, handle)
+                with patch.object(main, "STATE_FILE", path):
+                    with self.assertRaises(RuntimeError):
+                        main.load_state()
+                with open(path, "r", encoding="utf-8") as handle:
+                    persisted = json.load(handle)
+                self.assertEqual(len(persisted["closed_trades"]), 1)
+
+    def test_non_object_state_is_rejected_without_reset(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "paper_state_v3.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump([], handle)
+            with patch.object(main, "STATE_FILE", path):
+                with self.assertRaises(RuntimeError):
+                    main.load_state()
+            with open(path, "r", encoding="utf-8") as handle:
+                self.assertEqual(json.load(handle), [])
+
     def test_corrupt_state_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "paper_state_v3.json")
