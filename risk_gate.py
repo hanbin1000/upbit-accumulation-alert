@@ -35,9 +35,9 @@ def _finite_number(value):
 
 def count_consecutive_losing_lifecycles(closed_trades, open_positions=None):
     """Count trailing completed losing position lifecycles, not partial exit legs."""
-    if not isinstance(closed_trades, list):
-        return 0
-    open_positions = open_positions if isinstance(open_positions, dict) else {}
+    if not isinstance(closed_trades, list) or not isinstance(open_positions or {}, dict):
+        return None
+    open_positions = open_positions or {}
     open_ids = {
         str(position.get("trade_id"))
         for position in open_positions.values()
@@ -47,7 +47,7 @@ def count_consecutive_losing_lifecycles(closed_trades, open_positions=None):
     order = []
     for index, trade in enumerate(closed_trades):
         if not isinstance(trade, dict):
-            continue
+            return None
         trade_id = trade.get("trade_id")
         key = str(trade_id) if trade_id else f"legacy-{index}"
         if key not in lifecycles:
@@ -55,13 +55,13 @@ def count_consecutive_losing_lifecycles(closed_trades, open_positions=None):
             order.append(key)
         pnl_value = trade.get("pnl", 0)
         if isinstance(pnl_value, bool):
-            return 0
+            return None
         try:
             pnl = float(pnl_value)
         except (TypeError, ValueError, OverflowError):
-            return 0
+            return None
         if not math.isfinite(pnl):
-            return 0
+            return None
         lifecycles[key] += pnl
 
     losses = 0
