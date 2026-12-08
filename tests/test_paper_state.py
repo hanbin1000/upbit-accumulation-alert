@@ -127,6 +127,30 @@ class PaperStateTests(unittest.TestCase):
                 else:
                     self.assertEqual(persisted.get(key), expected)
 
+    def test_malformed_closed_trade_pnl_is_rejected_without_reset(self):
+        invalid_trades = [
+            {"trade_id": "bad-bool", "pnl": True},
+            {"trade_id": "bad-nan", "pnl": float("nan")},
+            {"trade_id": "bad-text", "pnl": "not-a-number"},
+            None,
+        ]
+        for trade in invalid_trades:
+            with self.subTest(trade=trade), tempfile.TemporaryDirectory() as directory:
+                path = os.path.join(directory, "paper_state_v3.json")
+                state = main.empty_state()
+                # Exercise legacy daily-ledger migration as well as history validation.
+                state.pop("daily_pnl_date", None)
+                state.pop("daily_realized_pnl", None)
+                state["closed_trades"] = [trade]
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(state, handle)
+                with patch.object(main, "STATE_FILE", path):
+                    with self.assertRaises(RuntimeError):
+                        main.load_state()
+                with open(path, "r", encoding="utf-8") as handle:
+                    persisted = json.load(handle)
+                self.assertEqual(len(persisted["closed_trades"]), 1)
+
     def test_non_object_state_is_rejected_without_reset(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "paper_state_v3.json")
