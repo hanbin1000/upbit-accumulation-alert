@@ -60,7 +60,10 @@ def count_consecutive_losing_lifecycles(closed_trades, open_positions=None):
         if key not in lifecycles:
             lifecycles[key] = 0.0
             order.append(key)
-        pnl_value = trade.get("pnl", 0)
+        # Missing P&L is not a zero-profit trade; it makes the loss streak unknown.
+        if "pnl" not in trade:
+            return None
+        pnl_value = trade.get("pnl")
         if isinstance(pnl_value, bool):
             return None
         try:
