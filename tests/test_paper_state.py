@@ -127,6 +127,35 @@ class PaperStateTests(unittest.TestCase):
                 else:
                     self.assertEqual(persisted.get(key), expected)
 
+    def test_malformed_nested_financial_state_is_rejected_without_reset(self):
+        invalid_states = [
+            ("boolean position quantity", lambda state: state["positions"].update({
+                "KRW-BTC": {"entry": 100_000, "quantity": True, "cost_remaining": 100_000}
+            }), "positions"),
+            ("non-finite position cost", lambda state: state["positions"].update({
+                "KRW-BTC": {"entry": 100_000, "quantity": 1, "cost_remaining": float("inf")}
+            }), "positions"),
+            ("boolean snapshot equity", lambda state: state["equity_snapshots"].__setitem__(
+                0, {"timestamp": "bad", "equity": True, "unrealized_pnl": 0}
+            ), "equity_snapshots"),
+            ("boolean drawdown", lambda state: state.update({"max_drawdown_pct": True}), "max_drawdown_pct"),
+            ("malformed position record", lambda state: state["positions"].update({"KRW-BTC": []}), "positions"),
+            ("malformed snapshot record", lambda state: state["equity_snapshots"].__setitem__(0, []), "equity_snapshots"),
+        ]
+        for label, mutate, key in invalid_states:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as directory:
+                path = os.path.join(directory, "paper_state_v3.json")
+                state = main.empty_state()
+                mutate(state)
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(state, handle)
+                with patch.object(main, "STATE_FILE", path):
+                    with self.assertRaises(RuntimeError):
+                        main.load_state()
+                with open(path, "r", encoding="utf-8") as handle:
+                    persisted = json.load(handle)
+                self.assertIn(key, persisted)
+
     def test_malformed_closed_trade_pnl_is_rejected_without_reset(self):
         invalid_trades = [
             {"trade_id": "bad-bool", "pnl": True},
