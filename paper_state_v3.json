@@ -4,7 +4,44 @@
   "closed_trades": [],
   "cooldowns": {},
   "pending_notifications": [],
-  "pending_approvals": {},
+  "pending_approvals": {
+    "KRW-RITUAL": {
+      "nonce": "5349b9b82a2b",
+      "status": "pending",
+      "created_at": "2026-12-08T00:19:05.484319+00:00",
+      "expires_at": "2026-12-08T00:29:05.484319+00:00",
+      "candidate": {
+        "market": "KRW-RITUAL",
+        "price": 77.4,
+        "entry_score": 100,
+        "pattern": 74,
+        "stop": 75.852,
+        "target1": 79.72200000000001,
+        "target2": 82.04400000000001,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 241
+    },
+    "KRW-ZETA": {
+      "nonce": "5d8ad249aca0",
+      "status": "pending",
+      "created_at": "2026-12-08T00:19:05.891251+00:00",
+      "expires_at": "2026-12-08T00:29:05.891251+00:00",
+      "candidate": {
+        "market": "KRW-ZETA",
+        "price": 56.7,
+        "entry_score": 99,
+        "pattern": 99,
+        "stop": 55.566,
+        "target1": 58.401,
+        "target2": 60.102000000000004,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 242
+    }
+  },
   "telegram_update_offset": 0,
   "realized_pnl": 0,
   "daily_pnl_date": "2026-12-08",
@@ -26,6 +63,11 @@
     },
     {
       "timestamp": "2026-12-08T08:44:07.571012+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-08T09:19:06.279887+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
     }
@@ -51,6 +93,10 @@
         },
         {
           "timestamp": "2026-12-07T23:44:07.571040+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-08T00:19:06.279908+00:00",
           "equity": 1000000.0
         }
       ],
@@ -80,6 +126,10 @@
         },
         {
           "timestamp": "2026-12-07T23:44:07.571040+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-08T00:19:06.279908+00:00",
           "equity": 1000000.0
         }
       ],
