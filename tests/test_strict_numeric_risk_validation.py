@@ -67,9 +67,10 @@ class StrictNumericRiskValidationTests(unittest.TestCase):
         self.assertFalse(result["approved"])
         self.assertIn("연속 손실 데이터 오류", result["reasons"])
 
-    def test_malformed_history_container_blocks_loss_streak_calculation(self):
+    def test_malformed_history_containers_block_loss_streak_calculation(self):
         self.assertIsNone(count_consecutive_losing_lifecycles({}, {}))
         self.assertIsNone(count_consecutive_losing_lifecycles([], []))
+        self.assertIsNone(count_consecutive_losing_lifecycles([], {"KRW-BTC": []}))
 
 
 if __name__ == "__main__":
