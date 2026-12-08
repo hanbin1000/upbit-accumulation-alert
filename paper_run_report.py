@@ -34,6 +34,9 @@ def _load_jsonl(path):
 
 
 def _finite_number(value):
+    # bool is an int subclass; never present True/False as financial values.
+    if isinstance(value, bool):
+        return None
     try:
         number = float(value)
     except (TypeError, ValueError, OverflowError):
