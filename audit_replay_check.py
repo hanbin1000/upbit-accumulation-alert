@@ -17,7 +17,10 @@ def check_record(record):
         "non_positive_average_volume",
     }:
         return []
-    if record.get("reason") == "flat_candle_range":
+    # Legacy schema-v1 audit logs called a zero-range candle "invalid_candle_range".
+    # Treat that historical reason as the same explicit flat-candle rejection
+    # used by schema-v2, rather than flagging its intentionally-null features.
+    if record.get("reason") in {"flat_candle_range", "invalid_candle_range"}:
         candle = record.get("closed_candle")
         if not isinstance(candle, dict):
             return ["missing_flat_candle_evidence"]
