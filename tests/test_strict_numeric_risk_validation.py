@@ -21,7 +21,7 @@ class StrictNumericRiskValidationTests(unittest.TestCase):
     def test_boolean_values_are_not_accepted_as_numeric_risk_inputs(self):
         cases = [
             {"cash": True, "daily_realized_pnl": 0, "consecutive_losses": 0,
-             "candidate": self.candidate, "expected": "가용 현금 데이터"},
+             "candidate": self.candidate, "expected": "가용 현금 부족 또는 금액 데이터 오류"},
             {"cash": 500_000, "daily_realized_pnl": True, "consecutive_losses": 0,
              "candidate": self.candidate, "expected": "일일 손익 데이터 오류"},
             {"cash": 500_000, "daily_realized_pnl": 0, "consecutive_losses": True,
