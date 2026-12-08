@@ -51,6 +51,7 @@ class StrictNumericRiskValidationTests(unittest.TestCase):
             [{"trade_id": "bad", "pnl": True}],
             [{"trade_id": "bad", "pnl": float("nan")}],
             [{"trade_id": "bad", "pnl": "not-a-number"}],
+            [{"trade_id": "bad"}],
             [{"trade_id": "bad", "pnl": -100}, None],
         ]
         for history in malformed_histories:
