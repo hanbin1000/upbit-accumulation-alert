@@ -305,6 +305,19 @@ def _validate_persisted_number(state, key, *, minimum=None):
     return number
 
 
+def _validate_nested_persisted_number(value, label, *, minimum=None):
+    """Validate a nested persisted financial value without accepting bools."""
+    if isinstance(value, bool):
+        raise ValueError(f"{label} 숫자 형식 오류")
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"{label} 숫자 형식 오류")
+    if not math.isfinite(number) or (minimum is not None and number < minimum):
+        raise ValueError(f"{label} 숫자 범위 오류")
+    return number
+
+
 def load_state():
     if not os.path.exists(STATE_FILE):
         print("STATE: 새 가상계좌 생성")
@@ -358,8 +371,23 @@ def load_state():
             state["daily_pnl_date"] = today.isoformat()
             state["daily_realized_pnl"] = round(migrated_daily_pnl, 2)
         _validate_persisted_number(state, "daily_realized_pnl")
+        for key, minimum in (
+            ("daily_start_equity", 0),
+            ("starting_equity", 0),
+            ("peak_equity", 0),
+            ("max_drawdown_pct", 0),
+        ):
+            _validate_persisted_number(state, key, minimum=minimum)
         if not isinstance(state["positions"], dict):
             raise ValueError("positions 형식 오류")
+        for market, position in state["positions"].items():
+            if not isinstance(position, dict):
+                raise ValueError(f"positions[{market}] 형식 오류")
+            for key in ("entry", "quantity", "cost_remaining", "stop", "target1", "target2"):
+                if key in position:
+                    _validate_nested_persisted_number(
+                        position[key], f"positions[{market}].{key}", minimum=0
+                    )
         if not isinstance(state.get("cooldowns"), dict):
             raise ValueError("cooldowns 형식 오류")
         if not isinstance(state.get("equity_snapshots"), list):
@@ -377,11 +405,19 @@ def load_state():
                 "equity": round(book_value, 2),
                 "unrealized_pnl": 0.0,
             })
-        snapshot_values = [
-            float(row["equity"])
-            for row in state["equity_snapshots"]
-            if isinstance(row, dict) and "equity" in row
-        ]
+        snapshot_values = []
+        for index, row in enumerate(state["equity_snapshots"]):
+            if not isinstance(row, dict):
+                raise ValueError(f"equity_snapshots[{index}] 형식 오류")
+            if "equity" in row:
+                snapshot_values.append(_validate_nested_persisted_number(
+                    row["equity"], f"equity_snapshots[{index}].equity", minimum=0
+                ))
+            if "unrealized_pnl" in row:
+                _validate_nested_persisted_number(
+                    row["unrealized_pnl"],
+                    f"equity_snapshots[{index}].unrealized_pnl",
+                )
         observed_peak = max(snapshot_values, default=float(state.get("cash", 0.0)))
         if not has_peak_equity:
             state["peak_equity"] = observed_peak
