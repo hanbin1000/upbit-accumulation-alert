@@ -30,31 +30,39 @@ def _finite_number(value):
 
 
 def count_consecutive_losing_lifecycles(closed_trades, open_positions=None):
-    """Count trailing completed losing position lifecycles, not partial exit legs."""
+    """Count trailing losing lifecycles; return None if ledger integrity is uncertain.
+
+    Returning None is intentional: approve_entry treats an unknown loss streak as
+    a risk-data error and blocks new entries rather than resetting the streak.
+    """
     if not isinstance(closed_trades, list):
-        return 0
-    open_positions = open_positions if isinstance(open_positions, dict) else {}
-    open_ids = {
-        str(position.get("trade_id"))
-        for position in open_positions.values()
-        if isinstance(position, dict) and position.get("trade_id")
-    }
+        return None
+    if open_positions is None:
+        open_positions = {}
+    elif not isinstance(open_positions, dict):
+        return None
+
+    open_ids = set()
+    for position in open_positions.values():
+        if not isinstance(position, dict):
+            return None
+        trade_id = position.get("trade_id")
+        if trade_id:
+            open_ids.add(str(trade_id))
+
     lifecycles = {}
     order = []
     for index, trade in enumerate(closed_trades):
-        if not isinstance(trade, dict):
-            continue
+        if not isinstance(trade, dict) or "pnl" not in trade:
+            return None
+        pnl = _finite_number(trade.get("pnl"))
+        if pnl is None:
+            return None
         trade_id = trade.get("trade_id")
         key = str(trade_id) if trade_id else f"legacy-{index}"
         if key not in lifecycles:
             lifecycles[key] = 0.0
             order.append(key)
-        try:
-            pnl = float(trade.get("pnl", 0))
-        except (TypeError, ValueError, OverflowError):
-            return 0
-        if not math.isfinite(pnl):
-            return 0
         lifecycles[key] += pnl
 
     losses = 0
