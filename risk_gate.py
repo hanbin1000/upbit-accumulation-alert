@@ -41,10 +41,14 @@ def count_consecutive_losing_lifecycles(closed_trades, open_positions=None):
         open_positions = {}
     elif not isinstance(open_positions, dict):
         return None
+    # A malformed open-position record makes lifecycle membership uncertain.
+    # Do not silently ignore it and report a potentially understated loss streak.
+    if any(not isinstance(position, dict) for position in open_positions.values()):
+        return None
     open_ids = {
         str(position.get("trade_id"))
         for position in open_positions.values()
-        if isinstance(position, dict) and position.get("trade_id")
+        if position.get("trade_id")
     }
     lifecycles = {}
     order = []
