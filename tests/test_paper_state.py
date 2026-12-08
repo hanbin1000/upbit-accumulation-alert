@@ -100,6 +100,39 @@ class PaperStateTests(unittest.TestCase):
                 persisted = json.load(handle)
             self.assertEqual(persisted["cooldowns"], [])
 
+    def test_malformed_account_ledgers_are_rejected_without_reset(self):
+        invalid_states = [
+            ("boolean cash", {"cash": True}),
+            ("non_finite cash", {"cash": float("nan")}),
+            ("boolean daily pnl", {"daily_realized_pnl": False}),
+            ("malformed closed trades", {"closed_trades": {}}),
+            ("malformed approvals", {"pending_approvals": []}),
+        ]
+        for label, mutation in invalid_states:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as directory:
+                path = os.path.join(directory, "paper_state_v3.json")
+                state = main.empty_state()
+                state.update(mutation)
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(state, handle)
+                with patch.object(main, "STATE_FILE", path):
+                    with self.assertRaises(RuntimeError):
+                        main.load_state()
+                with open(path, "r", encoding="utf-8") as handle:
+                    persisted = json.load(handle)
+                self.assertEqual(persisted.get(next(iter(mutation))), mutation[next(iter(mutation))])
+
+    def test_non_object_state_is_rejected_without_reset(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "paper_state_v3.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump([], handle)
+            with patch.object(main, "STATE_FILE", path):
+                with self.assertRaises(RuntimeError):
+                    main.load_state()
+            with open(path, "r", encoding="utf-8") as handle:
+                self.assertEqual(json.load(handle), [])
+
     def test_corrupt_state_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "paper_state_v3.json")
