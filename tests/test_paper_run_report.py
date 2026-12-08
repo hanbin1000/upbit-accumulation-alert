@@ -119,6 +119,17 @@ class PaperRunReportTests(unittest.TestCase):
             "missing_or_invalid_consumed_at",
         )
 
+
+    def test_malformed_loss_history_is_reported_as_unverifiable(self):
+        state = {
+            "daily_realized_pnl": 0,
+            "positions": {},
+            "closed_trades": [{"trade_id": "corrupt", "pnl": True}],
+        }
+        report = build_paper_run_report(state, [])
+        self.assertIsNone(report["risk_controls"]["consecutive_losing_lifecycles"])
+        self.assertIn("연속 손실 검증 불가/3", report["markdown"])
+
     def test_empty_state_is_reported_without_inventing_equity_or_daily_pnl(self):
         report = build_paper_run_report({}, [])
         self.assertIsNone(report["latest_marked_equity_krw"])
