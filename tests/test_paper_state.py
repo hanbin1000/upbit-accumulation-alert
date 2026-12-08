@@ -120,7 +120,12 @@ class PaperStateTests(unittest.TestCase):
                         main.load_state()
                 with open(path, "r", encoding="utf-8") as handle:
                     persisted = json.load(handle)
-                self.assertEqual(persisted.get(next(iter(mutation))), mutation[next(iter(mutation))])
+                key = next(iter(mutation))
+                expected = mutation[key]
+                if isinstance(expected, float) and expected != expected:
+                    self.assertNotEqual(persisted[key], persisted[key])
+                else:
+                    self.assertEqual(persisted.get(key), expected)
 
     def test_non_object_state_is_rejected_without_reset(self):
         with tempfile.TemporaryDirectory() as directory:
