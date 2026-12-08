@@ -22,6 +22,10 @@ class RiskLimits:
 
 
 def _finite_number(value):
+    # bool is a subclass of int in Python. Treating True as 1.0 can turn
+    # malformed persisted/API data into a seemingly valid risk measurement.
+    if isinstance(value, bool):
+        return None
     try:
         number = float(value)
     except (TypeError, ValueError, OverflowError):
@@ -49,8 +53,11 @@ def count_consecutive_losing_lifecycles(closed_trades, open_positions=None):
         if key not in lifecycles:
             lifecycles[key] = 0.0
             order.append(key)
+        pnl_value = trade.get("pnl", 0)
+        if isinstance(pnl_value, bool):
+            return 0
         try:
-            pnl = float(trade.get("pnl", 0))
+            pnl = float(pnl_value)
         except (TypeError, ValueError, OverflowError):
             return 0
         if not math.isfinite(pnl):
