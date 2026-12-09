@@ -61,6 +61,19 @@ class AtomicPaperEntryCommitTests(unittest.TestCase):
             self.state, "KRW-BTC", self.position, 200_000, self.now
         ))
 
+    def test_full_portfolio_rejects_commit_without_mutating_state(self):
+        self.state["positions"] = {
+            f"KRW-COIN{i}": {"trade_id": f"existing-{i}"}
+            for i in range(main.MAX_POSITIONS)
+        }
+        before = main.copy.deepcopy(self.state)
+        with patch.object(main, "save_state") as save_state:
+            self.assertFalse(main.commit_paper_entry(
+                self.state, "KRW-BTC", self.position, 200_000, self.now
+            ))
+        self.assertEqual(self.state, before)
+        save_state.assert_not_called()
+
     def test_invalid_budget_or_insufficient_cash_is_rejected(self):
         self.assertFalse(main.commit_paper_entry(
             self.state, "KRW-BTC", self.position, float("nan"), self.now
