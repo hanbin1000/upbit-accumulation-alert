@@ -28,6 +28,51 @@ class PaperStateTests(unittest.TestCase):
             self.assertEqual(loaded["cash"], 812_345)
             self.assertIn("KRW-BTC", loaded["positions"])
 
+    def test_exit_ledger_and_account_totals_survive_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "paper_state_v3.json")
+            state = main.empty_state()
+            state["cash"] = 845_250.75
+            state["realized_pnl"] = -4_749.25
+            state["daily_realized_pnl"] = -4_749.25
+            state["positions"]["KRW-BTC"] = {
+                "entry": 100_000.0,
+                "quantity": 1.5,
+                "cost_remaining": 150_000.0,
+                "stop": 98_000.0,
+                "target1": 103_000.0,
+                "target2": 106_000.0,
+                "target1_done": True,
+                "trade_id": "restart-trade-001",
+            }
+            state["closed_trades"] = [{
+                "market": "KRW-BTC",
+                "trade_id": "restart-trade-001",
+                "pnl": -4_749.25,
+                "reason": "stop_loss",
+                "closed_at": main.now_utc().isoformat(),
+            }]
+            state["cooldowns"] = {
+                "KRW-BTC": main.now_utc().isoformat(),
+            }
+            state["equity_snapshots"] = [
+                {"timestamp": "before-exit", "equity": 1_000_000.0,
+                 "unrealized_pnl": 0.0},
+                {"timestamp": "after-exit", "equity": 995_250.75,
+                 "unrealized_pnl": 0.0},
+            ]
+            with patch.object(main, "STATE_FILE", path):
+                main.save_state(state)
+                restored = main.load_state()
+
+            self.assertEqual(restored["cash"], state["cash"])
+            self.assertEqual(restored["realized_pnl"], state["realized_pnl"])
+            self.assertEqual(restored["daily_realized_pnl"], state["daily_realized_pnl"])
+            self.assertEqual(restored["positions"], state["positions"])
+            self.assertEqual(restored["closed_trades"], state["closed_trades"])
+            self.assertEqual(restored["cooldowns"], state["cooldowns"])
+            self.assertEqual(restored["equity_snapshots"], state["equity_snapshots"])
+
     def test_new_account_starts_drawdown_history_at_initial_equity(self):
         state = main.empty_state()
         self.assertEqual(state["equity_snapshots"][0]["equity"], main.STARTING_CASH)
