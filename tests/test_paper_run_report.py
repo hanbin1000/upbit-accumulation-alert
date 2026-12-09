@@ -145,6 +145,20 @@ class PaperRunReportTests(unittest.TestCase):
         self.assertIsNone(report["realized_pnl_from_exit_ledger_krw"])
         self.assertIn("실현 손익 합계: 검증 불가", report["markdown"])
 
+    def test_missing_closed_trade_pnl_makes_realized_total_unverifiable(self):
+        state = {
+            "daily_realized_pnl": 0,
+            "positions": {},
+            "closed_trades": [
+                {"trade_id": "known", "pnl": 250},
+                {"trade_id": "missing"},
+            ],
+        }
+        report = build_paper_run_report(state, [])
+        self.assertIsNone(report["realized_pnl_from_exit_ledger_krw"])
+        self.assertIn("실현 손익 합계: 검증 불가", report["markdown"])
+        self.assertIsNone(report["risk_controls"]["consecutive_losing_lifecycles"])
+
     def test_empty_state_is_reported_without_inventing_equity_or_daily_pnl(self):
         report = build_paper_run_report({}, [])
         self.assertIsNone(report["latest_marked_equity_krw"])
