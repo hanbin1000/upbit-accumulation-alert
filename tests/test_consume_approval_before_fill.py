@@ -74,6 +74,17 @@ class AtomicPaperEntryCommitTests(unittest.TestCase):
         self.assertEqual(self.state, before)
         save_state.assert_not_called()
 
+
+    def test_boolean_cash_is_rejected_without_mutating_state(self):
+        self.state["cash"] = True
+        before = main.copy.deepcopy(self.state)
+        with patch.object(main, "save_state") as save_state:
+            self.assertFalse(main.commit_paper_entry(
+                self.state, "KRW-BTC", self.position, 1, self.now
+            ))
+        self.assertEqual(self.state, before)
+        save_state.assert_not_called()
+
     def test_invalid_budget_or_insufficient_cash_is_rejected(self):
         self.assertFalse(main.commit_paper_entry(
             self.state, "KRW-BTC", self.position, float("nan"), self.now
