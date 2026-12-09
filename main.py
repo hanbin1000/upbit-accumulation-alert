@@ -150,6 +150,35 @@ def scan_candidates():
     return found[:8]
 
 
+def summarize_closed(closed):
+    returns = [float(item.get("return_pct", 0.0)) for item in closed]
+    wins = [value for value in returns if value > 0]
+    losses = [value for value in returns if value < 0]
+    gross_profit = sum(wins)
+    gross_loss = abs(sum(losses))
+    count = len(returns)
+    return {
+        "count": count, "wins": len(wins), "losses": len(losses),
+        "win_rate": (len(wins) / count * 100) if count else 0.0,
+        "average_return": (sum(returns) / count) if count else 0.0,
+        "sum_return": sum(returns),
+        "profit_factor": (gross_profit / gross_loss) if gross_loss else (float("inf") if gross_profit else 0.0),
+    }
+
+
+def format_stats(closed):
+    stats = summarize_closed(closed)
+    factor = "∞" if stats["profit_factor"] == float("inf") else f'{stats["profit_factor"]:.2f}'
+    return (
+        "📈 가상매매 성과 통계\\n"
+        f'종료 거래: {stats["count"]}건 | 승: {stats["wins"]} | 패: {stats["losses"]}\\n'
+        f'승률: {stats["win_rate"]:.1f}%\\n'
+        f'거래당 평균 수익률: {stats["average_return"]:+.2f}%\\n'
+        f'거래 수익률 단순합: {stats["sum_return"]:+.2f}%\\n'
+        f'수익/손실 비율(PF): {factor}\\n'
+        "※ 수수료·슬리피지 미반영, 실계좌 수익률이 아닌 가상 거래 기록 기준"
+    )
+
 def process_commands(state):
     if not TOKEN or not CHAT_ID:
         return
@@ -204,6 +233,8 @@ def process_commands(state):
             ret = pos["realized_pct"] + pos["remaining"] * ((price / pos["entry"]) - 1) * 100
             state["closed"].append({**pos, "exit": price, "return_pct": ret, "closed_at": now_text(), "reason": "manual"})
             send(f"가상 종료 {market}\n종료가 {fmt(price)}원\n포지션 수익률 {ret:+.2f}%")
+        elif command == "/stats":
+            send(format_stats(state["closed"]))
         elif command == "/status":
             lines = ["📊 가상매매 현황"]
             for market, pos in state["positions"].items():
