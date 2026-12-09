@@ -46,6 +46,16 @@ class StrictNumericRiskValidationTests(unittest.TestCase):
                     result["reasons"],
                 )
 
+    def test_malformed_market_symbols_are_rejected(self):
+        for market in ("KRW-", "KRW-btc", "KRW-BTC/EVIL", "KRW-비트코인"):
+            with self.subTest(market=market):
+                candidate = {**self.candidate, "market": market}
+                result = approve_entry(
+                    candidate, 500_000, {}, 0, consecutive_losses=0
+                )
+                self.assertFalse(result["approved"])
+                self.assertIn("시장 코드 데이터 오류", result["reasons"])
+
     def test_corrupt_loss_history_returns_unknown_not_zero(self):
         malformed_histories = [
             [{"trade_id": "bad", "pnl": True}],
