@@ -1,0 +1,54 @@
+name: Isolated Audit Persistence Guard Probe
+
+on:
+  push:
+    branches:
+      - test/audit-persistence-negative-path
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-guard-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Simulate passing test suite
+        id: tests
+        run: echo "TESTS_PASS"
+
+      - name: Simulate passing scanner
+        id: scanner
+        run: echo "SCANNER_PASS"
+
+      - name: Simulate successful audit replay result
+        id: audit_replay
+        run: echo "exit_code=0" >> "$GITHUB_OUTPUT"
+
+      # Deliberately fail only the enforcement gate in this isolated probe.
+      # No scanner, account state, secrets, or paper-state branch are accessed.
+      - name: Deliberately fail isolated audit enforcement
+        id: audit_enforcement
+        if: always()
+        run: |
+          echo "PROBE_ONLY: forcing audit enforcement failure"
+          exit 17
+
+      # Keep this expression byte-for-byte equivalent to PR #4's guard.
+      - name: Persist V3 paper state (must be skipped)
+        id: persist
+        if: ${{ success() && steps.tests.outcome == 'success' && steps.scanner.outcome == 'success' && steps.audit_replay.outputs.exit_code == '0' }}
+        run: |
+          echo "ERROR: persistence step unexpectedly ran"
+          exit 99
+
+      - name: Verify persistence was skipped
+        if: always()
+        run: |
+          echo "audit_enforcement_outcome=${{ steps.audit_enforcement.outcome }}"
+          echo "persist_outcome=${{ steps.persist.outcome }}"
+          test "${{ steps.audit_enforcement.outcome }}" = "failure"
+          test "${{ steps.persist.outcome }}" = "skipped"
+          echo "NEGATIVE_PATH_PROOF=PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "paper-state branch was not accessed or modified"
