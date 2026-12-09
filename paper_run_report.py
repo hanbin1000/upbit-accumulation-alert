@@ -127,7 +127,8 @@ def build_paper_run_report(state, audit_rows):
     positions = state.get("positions", {})
     positions = positions if isinstance(positions, dict) else {}
     closed = [row for row in state.get("closed_trades", []) if isinstance(row, dict)]
-    closed_pnls = [_finite_number(row.get("pnl", 0)) for row in closed]
+    # Missing P&L is unknown, never a zero-profit exit.
+    closed_pnls = [_finite_number(row.get("pnl")) for row in closed]
     realized = (
         sum(closed_pnls)
         if all(value is not None for value in closed_pnls)
