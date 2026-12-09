@@ -202,6 +202,24 @@
       },
       "notification_sent": true,
       "message_id": 277
+    },
+    "KRW-ETH": {
+      "nonce": "8ba139f52f84",
+      "status": "pending",
+      "created_at": "2026-12-09T13:07:37.877605+00:00",
+      "expires_at": "2026-12-09T13:17:37.877605+00:00",
+      "candidate": {
+        "market": "KRW-ETH",
+        "price": 1995000.0,
+        "entry_score": 82,
+        "pattern": 83,
+        "stop": 1955100.0,
+        "target1": 2054850.0,
+        "target2": 2114700.0,
+        "budget": 200000
+      },
+      "notification_sent": true,
+      "message_id": 285
     }
   },
   "telegram_update_offset": 0,
@@ -382,6 +400,11 @@
       "timestamp": "2026-12-09T20:42:55.529884+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-09T22:07:38.211557+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -529,6 +552,10 @@
         },
         {
           "timestamp": "2026-12-09T11:42:55.529915+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-09T13:07:38.211600+00:00",
           "equity": 1000000.0
         }
       ],
@@ -682,6 +709,10 @@
         },
         {
           "timestamp": "2026-12-09T11:42:55.529915+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-09T13:07:38.211600+00:00",
           "equity": 1000000.0
         }
       ],
