@@ -85,5 +85,26 @@ class PaperRiskTests(unittest.TestCase):
         self.assertAlmostEqual(state["closed"][0]["return_pct"], -3.0)
 
 
+class PaperStatisticsTests(unittest.TestCase):
+    def test_statistics_handle_mixed_results(self):
+        stats = main.summarize_closed([
+            {"return_pct": 4.0}, {"return_pct": -2.0}, {"return_pct": 1.0},
+        ])
+        self.assertEqual(stats["count"], 3)
+        self.assertEqual(stats["wins"], 2)
+        self.assertEqual(stats["losses"], 1)
+        self.assertAlmostEqual(stats["win_rate"], 200 / 3)
+        self.assertAlmostEqual(stats["average_return"], 1.0)
+        self.assertAlmostEqual(stats["sum_return"], 3.0)
+        self.assertAlmostEqual(stats["profit_factor"], 2.5)
+
+    def test_empty_statistics_are_safe(self):
+        stats = main.summarize_closed([])
+        self.assertEqual(stats["count"], 0)
+        self.assertEqual(stats["win_rate"], 0.0)
+        self.assertEqual(stats["average_return"], 0.0)
+        self.assertEqual(stats["profit_factor"], 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()
