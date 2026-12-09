@@ -1,6 +1,7 @@
 """Deterministic entry guardrails shared by paper/live adapters."""
 from dataclasses import dataclass
 import math
+import re
 
 
 # Strategy excludes fiat-pegged tokens: their price action is not accumulation alpha.
@@ -122,7 +123,7 @@ def approve_entry(candidate, cash, open_positions, daily_realized_pnl, limits=No
         reasons.append("패턴 점수 미달 또는 데이터 오류")
 
     market = candidate.get("market")
-    if not isinstance(market, str) or not market.startswith("KRW-"):
+    if not isinstance(market, str) or re.fullmatch(r"KRW-[A-Z0-9]+", market) is None:
         reasons.append("시장 코드 데이터 오류")
     elif market in EXCLUDED_ENTRY_MARKETS:
         reasons.append("전략 제외 시장: 스테이블코인")
