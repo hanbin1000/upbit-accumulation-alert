@@ -2,6 +2,7 @@ import copy
 import json
 import math
 import os
+import re
 import time
 import requests
 from datetime import datetime, timezone, timedelta
@@ -655,7 +656,7 @@ def commit_paper_entry(state, market, position, budget, now=None):
     # This closes the gap between an earlier risk check and a concurrent/stale entry.
     if not isinstance(positions, dict) or market in positions or len(positions) >= MAX_POSITIONS:
         return False
-    if not isinstance(market, str) or not market.startswith("KRW-"):
+    if not isinstance(market, str) or re.fullmatch(r"KRW-[A-Z0-9]+", market) is None:
         return False
     if not isinstance(position, dict):
         return False
