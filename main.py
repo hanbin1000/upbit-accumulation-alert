@@ -345,7 +345,9 @@ def load_state():
         for index, trade in enumerate(state["closed_trades"]):
             if not isinstance(trade, dict):
                 raise ValueError(f"closed_trades[{index}] 형식 오류")
-            pnl_value = trade.get("pnl", 0)
+            if "pnl" not in trade:
+                raise ValueError(f"closed_trades[{index}].pnl 누락")
+            pnl_value = trade["pnl"]
             if isinstance(pnl_value, bool):
                 raise ValueError(f"closed_trades[{index}].pnl 숫자 형식 오류")
             try:
