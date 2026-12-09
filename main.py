@@ -198,7 +198,7 @@ def process_commands(state):
         command = parts[0].split("@")[0].lower()
 
         if command in ("/start", "/help"):
-            send("가상매매 명령어\n/approve KRW-BTC : 가상매수 승인\n/reject KRW-BTC : 후보 제외\n/status : 현황\n/close KRW-BTC : 가상포지션 종료\n실제 주문은 실행하지 않습니다.")
+            send("가상매매 명령어\n/approve KRW-BTC : 가상매수 승인\n/reject KRW-BTC : 후보 제외\n/status : 현황\n/stats : 성과 통계\n/close KRW-BTC : 가상포지션 종료\n실제 주문은 실행하지 않습니다.")
         elif command == "/approve" and len(parts) > 1:
             market = parts[1].upper()
             candidate = state["pending"].get(market)
