@@ -655,8 +655,25 @@ def commit_paper_entry(state, market, position, budget, now=None):
     # This closes the gap between an earlier risk check and a concurrent/stale entry.
     if not isinstance(positions, dict) or market in positions or len(positions) >= MAX_POSITIONS:
         return False
-    if not isinstance(position, dict) or position.get("trade_id") is None:
+    if not isinstance(market, str) or not market.startswith("KRW-"):
         return False
+    if not isinstance(position, dict):
+        return False
+    trade_id = position.get("trade_id")
+    if not isinstance(trade_id, str) or not trade_id:
+        return False
+    # Validate the full financial position before it reaches the durable ledger.
+    # load_state performs the same checks after restart; enforce them at entry too.
+    for key in ("entry", "quantity", "cost_remaining", "stop", "target1", "target2"):
+        value = position.get(key)
+        if isinstance(value, bool):
+            return False
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return False
+        if not math.isfinite(number) or number <= 0:
+            return False
     # bool is an int subclass; never allow True/False to masquerade as cash.
     if isinstance(budget, bool) or isinstance(state.get("cash"), bool):
         return False
