@@ -73,6 +73,33 @@ class PaperStateTests(unittest.TestCase):
             self.assertEqual(restored["cooldowns"], state["cooldowns"])
             self.assertEqual(restored["equity_snapshots"], state["equity_snapshots"])
 
+            # Continue the same position lifecycle after process restart:
+            # the already-realized first leg must remain and the second leg
+            # must close against only the remaining cost basis.
+            with patch.object(main, "STATE_FILE", path):
+                alerts = main.manage_positions(
+                    restored, {"KRW-BTC": {"trade_price": 107_000.0}}
+                )
+            self.assertNotIn("KRW-BTC", restored["positions"])
+            self.assertEqual(len(restored["closed_trades"]), 2)
+            self.assertEqual(
+                [row["trade_id"] for row in restored["closed_trades"]],
+                ["restart-trade-001", "restart-trade-001"],
+            )
+            self.assertEqual(restored["closed_trades"][0]["pnl"], -4_749.25)
+            self.assertAlmostEqual(
+                restored["realized_pnl"],
+                sum(row["pnl"] for row in restored["closed_trades"]),
+                places=2,
+            )
+            self.assertAlmostEqual(
+                restored["daily_realized_pnl"],
+                sum(row["pnl"] for row in restored["closed_trades"]),
+                places=2,
+            )
+            self.assertIn("KRW-BTC", restored["cooldowns"])
+            self.assertTrue(any("2차 목표 도달" in alert for alert in alerts))
+
     def test_new_account_starts_drawdown_history_at_initial_equity(self):
         state = main.empty_state()
         self.assertEqual(state["equity_snapshots"][0]["equity"], main.STARTING_CASH)
