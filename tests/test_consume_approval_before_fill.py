@@ -106,6 +106,9 @@ class AtomicPaperEntryCommitTests(unittest.TestCase):
     def test_invalid_market_or_empty_trade_id_is_rejected(self):
         for market, position in (
             ("BTC-KRW", self.position),
+            ("KRW-", self.position),
+            ("KRW-btc", self.position),
+            ("KRW-BTC/EVIL", self.position),
             ("KRW-BTC", {**self.position, "trade_id": ""}),
         ):
             with self.subTest(market=market):
