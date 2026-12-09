@@ -170,12 +170,12 @@ def format_stats(closed):
     stats = summarize_closed(closed)
     factor = "∞" if stats["profit_factor"] == float("inf") else f'{stats["profit_factor"]:.2f}'
     return (
-        "📈 가상매매 성과 통계\\n"
-        f'종료 거래: {stats["count"]}건 | 승: {stats["wins"]} | 패: {stats["losses"]}\\n'
-        f'승률: {stats["win_rate"]:.1f}%\\n'
-        f'거래당 평균 수익률: {stats["average_return"]:+.2f}%\\n'
-        f'거래 수익률 단순합: {stats["sum_return"]:+.2f}%\\n'
-        f'수익/손실 비율(PF): {factor}\\n'
+        "📈 가상매매 성과 통계\n"
+        f'종료 거래: {stats["count"]}건 | 승: {stats["wins"]} | 패: {stats["losses"]}\n'
+        f'승률: {stats["win_rate"]:.1f}%\n'
+        f'거래당 평균 수익률: {stats["average_return"]:+.2f}%\n'
+        f'거래 수익률 단순합: {stats["sum_return"]:+.2f}%\n'
+        f'수익/손실 비율(PF): {factor}\n'
         "※ 수수료·슬리피지 미반영, 실계좌 수익률이 아닌 가상 거래 기록 기준"
     )
 
