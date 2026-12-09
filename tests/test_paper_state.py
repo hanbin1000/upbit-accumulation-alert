@@ -161,6 +161,7 @@ class PaperStateTests(unittest.TestCase):
             {"trade_id": "bad-bool", "pnl": True},
             {"trade_id": "bad-nan", "pnl": float("nan")},
             {"trade_id": "bad-text", "pnl": "not-a-number"},
+            {"trade_id": "missing-pnl"},
             None,
         ]
         for trade in invalid_trades:
