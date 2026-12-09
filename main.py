@@ -649,7 +649,9 @@ def commit_paper_entry(state, market, position, budget, now=None):
     positions = state.get("positions", {})
     if not isinstance(approval, dict) or approval.get("status") != "approved":
         return False
-    if not isinstance(positions, dict) or market in positions:
+    # Re-check the portfolio-wide slot limit at the durable commit boundary.
+    # This closes the gap between an earlier risk check and a concurrent/stale entry.
+    if not isinstance(positions, dict) or market in positions or len(positions) >= MAX_POSITIONS:
         return False
     if not isinstance(position, dict) or position.get("trade_id") is None:
         return False
