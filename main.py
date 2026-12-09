@@ -657,7 +657,8 @@ def commit_paper_entry(state, market, position, budget, now=None):
         return False
     if not isinstance(position, dict) or position.get("trade_id") is None:
         return False
-    if isinstance(budget, bool):
+    # bool is an int subclass; never allow True/False to masquerade as cash.
+    if isinstance(budget, bool) or isinstance(state.get("cash"), bool):
         return False
     try:
         budget_value = float(budget)
