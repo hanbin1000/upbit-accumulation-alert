@@ -22,6 +22,10 @@ class AtomicPaperEntryCommitTests(unittest.TestCase):
             "trade_id": "KRW-BTC|2026-12-06T03:00:00+00:00",
             "entry": 100.1,
             "quantity": 1998.0,
+            "cost_remaining": 200_000,
+            "stop": 98.098,
+            "target1": 103.103,
+            "target2": 106.106,
         }
         self.now = main.datetime(2026, 12, 6, 3, 0, tzinfo=main.timezone.utc)
 
@@ -84,6 +88,34 @@ class AtomicPaperEntryCommitTests(unittest.TestCase):
             ))
         self.assertEqual(self.state, before)
         save_state.assert_not_called()
+
+    def test_invalid_position_financial_fields_are_rejected_without_mutation(self):
+        for key, value in (("entry", float("nan")), ("quantity", True),
+                           ("cost_remaining", float("inf")), ("stop", 0)):
+            with self.subTest(field=key):
+                position = dict(self.position)
+                position[key] = value
+                before = main.copy.deepcopy(self.state)
+                with patch.object(main, "save_state") as save_state:
+                    self.assertFalse(main.commit_paper_entry(
+                        self.state, "KRW-BTC", position, 200_000, self.now
+                    ))
+                self.assertEqual(self.state, before)
+                save_state.assert_not_called()
+
+    def test_invalid_market_or_empty_trade_id_is_rejected(self):
+        for market, position in (
+            ("BTC-KRW", self.position),
+            ("KRW-BTC", {**self.position, "trade_id": ""}),
+        ):
+            with self.subTest(market=market):
+                before = main.copy.deepcopy(self.state)
+                with patch.object(main, "save_state") as save_state:
+                    self.assertFalse(main.commit_paper_entry(
+                        self.state, market, position, 200_000, self.now
+                    ))
+                self.assertEqual(self.state, before)
+                save_state.assert_not_called()
 
     def test_invalid_budget_or_insufficient_cash_is_rejected(self):
         self.assertFalse(main.commit_paper_entry(
