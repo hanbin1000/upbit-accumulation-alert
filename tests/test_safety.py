@@ -609,5 +609,67 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(count_consecutive_losing_lifecycles(trades, {}), 0)
 
 
+
+    def test_gap_above_second_target_closes_both_partial_and_remaining_paper_legs(self):
+        state = main.empty_state()
+        state["positions"]["KRW-BTC"] = {
+            "entry": 100.0,
+            "quantity": 10.0,
+            "cost_remaining": 1000.0,
+            "stop": 98.0,
+            "target1": 103.0,
+            "target2": 106.0,
+            "target1_done": False,
+            "strategy": "강한 매집 후보",
+            "trade_id": "btc-gap-target-test",
+            "opened_at": main.now_utc().isoformat(),
+        }
+
+        alerts = main.manage_positions(
+            state, {"KRW-BTC": {"trade_price": 108.0}}
+        )
+
+        self.assertNotIn("KRW-BTC", state["positions"])
+        self.assertEqual(len(state["closed_trades"]), 2)
+        self.assertEqual(
+            [row["reason"] for row in state["closed_trades"]],
+            ["1차 목표 부분매도", "2차 목표"],
+        )
+        self.assertTrue(all(row["trade_id"] == "btc-gap-target-test" for row in state["closed_trades"]))
+        self.assertEqual(len(alerts), 2)
+        self.assertAlmostEqual(
+            state["daily_realized_pnl"],
+            sum(row["pnl"] for row in state["closed_trades"]),
+        )
+
+    def test_invalid_nonfinite_or_nonpositive_ticker_price_never_triggers_a_paper_exit(self):
+        invalid_prices = (
+            float("nan"), float("inf"), float("-inf"), 0, -1, True,
+            None, "not-a-price",
+        )
+        for invalid_price in invalid_prices:
+            with self.subTest(invalid_price=invalid_price):
+                state = main.empty_state()
+                position = {
+                    "entry": 100.0,
+                    "quantity": 10.0,
+                    "cost_remaining": 1000.0,
+                    "stop": 98.0,
+                    "target1": 103.0,
+                    "target2": 106.0,
+                    "target1_done": False,
+                    "trade_id": "btc-invalid-price-test",
+                }
+                state["positions"]["KRW-BTC"] = position.copy()
+
+                alerts = main.manage_positions(
+                    state, {"KRW-BTC": {"trade_price": invalid_price}}
+                )
+
+                self.assertEqual(state["positions"]["KRW-BTC"], position)
+                self.assertEqual(state["closed_trades"], [])
+                self.assertEqual(alerts, [])
+
+
 if __name__ == "__main__":
     unittest.main()

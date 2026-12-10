@@ -119,6 +119,46 @@ class PaperRunReportTests(unittest.TestCase):
             "missing_or_invalid_consumed_at",
         )
 
+
+    def test_malformed_loss_history_is_reported_as_unverifiable(self):
+        state = {
+            "daily_realized_pnl": 0,
+            "positions": {},
+            "closed_trades": [{"trade_id": "corrupt", "pnl": True}],
+        }
+        report = build_paper_run_report(state, [])
+        self.assertIsNone(report["risk_controls"]["consecutive_losing_lifecycles"])
+        self.assertIn("연속 손실 검증 불가/3", report["markdown"])
+
+    def test_boolean_financial_values_are_not_reported_as_numbers(self):
+        state = {
+            "starting_equity": True,
+            "daily_realized_pnl": False,
+            "positions": {},
+            "closed_trades": [{"trade_id": "bool-pnl", "pnl": True}],
+            "equity_snapshots": [{"timestamp": "bad", "equity": True}],
+        }
+        report = build_paper_run_report(state, [])
+        self.assertIsNone(report["latest_marked_equity_krw"])
+        self.assertIsNone(report["risk_controls"]["daily_realized_pnl_krw"])
+        self.assertIsNone(report["risk_controls"]["daily_loss_remaining_krw"])
+        self.assertIsNone(report["realized_pnl_from_exit_ledger_krw"])
+        self.assertIn("실현 손익 합계: 검증 불가", report["markdown"])
+
+    def test_missing_closed_trade_pnl_makes_realized_total_unverifiable(self):
+        state = {
+            "daily_realized_pnl": 0,
+            "positions": {},
+            "closed_trades": [
+                {"trade_id": "known", "pnl": 250},
+                {"trade_id": "missing"},
+            ],
+        }
+        report = build_paper_run_report(state, [])
+        self.assertIsNone(report["realized_pnl_from_exit_ledger_krw"])
+        self.assertIn("실현 손익 합계: 검증 불가", report["markdown"])
+        self.assertIsNone(report["risk_controls"]["consecutive_losing_lifecycles"])
+
     def test_empty_state_is_reported_without_inventing_equity_or_daily_pnl(self):
         report = build_paper_run_report({}, [])
         self.assertIsNone(report["latest_marked_equity_krw"])

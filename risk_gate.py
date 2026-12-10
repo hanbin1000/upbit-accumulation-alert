@@ -1,6 +1,7 @@
 """Deterministic entry guardrails shared by paper/live adapters."""
 from dataclasses import dataclass
 import math
+import re
 
 
 # Strategy excludes fiat-pegged tokens: their price action is not accumulation alpha.
@@ -22,6 +23,10 @@ class RiskLimits:
 
 
 def _finite_number(value):
+    # bool is a subclass of int in Python. Treating True as 1.0 can turn
+    # malformed persisted/API data into a seemingly valid risk measurement.
+    if isinstance(value, bool):
+        return None
     try:
         number = float(value)
     except (TypeError, ValueError, OverflowError):
@@ -30,39 +35,44 @@ def _finite_number(value):
 
 
 def count_consecutive_losing_lifecycles(closed_trades, open_positions=None):
-    """Count trailing losing lifecycles; return None if ledger integrity is uncertain.
-
-    Returning None is intentional: approve_entry treats an unknown loss streak as
-    a risk-data error and blocks new entries rather than resetting the streak.
-    """
+    """Count trailing completed losing position lifecycles, not partial exit legs."""
     if not isinstance(closed_trades, list):
         return None
     if open_positions is None:
         open_positions = {}
     elif not isinstance(open_positions, dict):
         return None
-
-    open_ids = set()
-    for position in open_positions.values():
-        if not isinstance(position, dict):
-            return None
-        trade_id = position.get("trade_id")
-        if trade_id:
-            open_ids.add(str(trade_id))
-
+    # A malformed open-position record makes lifecycle membership uncertain.
+    # Do not silently ignore it and report a potentially understated loss streak.
+    if any(not isinstance(position, dict) for position in open_positions.values()):
+        return None
+    open_ids = {
+        str(position.get("trade_id"))
+        for position in open_positions.values()
+        if position.get("trade_id")
+    }
     lifecycles = {}
     order = []
     for index, trade in enumerate(closed_trades):
-        if not isinstance(trade, dict) or "pnl" not in trade:
-            return None
-        pnl = _finite_number(trade.get("pnl"))
-        if pnl is None:
+        if not isinstance(trade, dict):
             return None
         trade_id = trade.get("trade_id")
         key = str(trade_id) if trade_id else f"legacy-{index}"
         if key not in lifecycles:
             lifecycles[key] = 0.0
             order.append(key)
+        # Missing P&L is not a zero-profit trade; it makes the loss streak unknown.
+        if "pnl" not in trade:
+            return None
+        pnl_value = trade.get("pnl")
+        if isinstance(pnl_value, bool):
+            return None
+        try:
+            pnl = float(pnl_value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if not math.isfinite(pnl):
+            return None
         lifecycles[key] += pnl
 
     losses = 0
@@ -113,7 +123,7 @@ def approve_entry(candidate, cash, open_positions, daily_realized_pnl, limits=No
         reasons.append("패턴 점수 미달 또는 데이터 오류")
 
     market = candidate.get("market")
-    if not isinstance(market, str) or not market.startswith("KRW-"):
+    if not isinstance(market, str) or re.fullmatch(r"KRW-[A-Z0-9]+", market) is None:
         reasons.append("시장 코드 데이터 오류")
     elif market in EXCLUDED_ENTRY_MARKETS:
         reasons.append("전략 제외 시장: 스테이블코인")
