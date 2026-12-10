@@ -1,6 +1,9 @@
 name: Isolated Paper Persistence Gate Tests
 
 on:
+  push:
+    branches:
+      - test/isolated-paper-persistence-gate
   pull_request:
     branches:
       - design/always-on-ai-paper-live
