@@ -492,7 +492,22 @@ def manage_positions(state, ticker_by_market):
         if not ticker:
             continue
 
-        price = ticker["trade_price"]
+        raw_price = ticker.get("trade_price")
+        # A malformed quote must never be interpreted as a stop or target fill.
+        # In particular, +inf compares above take-profit levels and could falsely
+        # close a position; -inf/zero could falsely trigger a stop.
+        if isinstance(raw_price, bool):
+            print(f"EXIT_PRICE_INVALID {market}: boolean quote")
+            continue
+        try:
+            price = float(raw_price)
+        except (TypeError, ValueError, OverflowError):
+            print(f"EXIT_PRICE_INVALID {market}: non-numeric quote")
+            continue
+        if not math.isfinite(price) or price <= 0:
+            print(f"EXIT_PRICE_INVALID {market}: non-finite or non-positive quote")
+            continue
+
         entry = position["entry"]
 
         if price <= position["stop"]:
