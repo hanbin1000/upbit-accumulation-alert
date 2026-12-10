@@ -35,6 +35,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Run V3 paper scanner
+        id: scan_engine
         run: python main.py
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
@@ -99,7 +100,9 @@ jobs:
           retention-days: 30
 
       - name: Persist paper trading state and scan audit
-        if: always()
+        # Never commit a new account snapshot unless both the scanner and
+        # the independent audit replay completed successfully.
+        if: always() && steps.scan_engine.outcome == 'success' && steps.audit_replay.outputs.exit_code == '0'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
