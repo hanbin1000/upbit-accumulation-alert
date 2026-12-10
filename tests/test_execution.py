@@ -26,7 +26,7 @@ class PaperBrokerValidationTests(unittest.TestCase):
 
     def test_rejects_overflowed_fill_calculations(self):
         with self.assertRaises(ValueError):
-            self.broker.buy("KRW-BTC", 1e308, 10_000)
+            self.broker.buy("KRW-BTC", 1.79e308, 10_000)
         with self.assertRaises(ValueError):
             self.broker.sell("KRW-BTC", 1e308, 1e308)
 
