@@ -99,7 +99,8 @@ jobs:
           retention-days: 30
 
       - name: Persist paper trading state and scan audit
-        if: always()
+        # Do not persist after any failed test/scanner step or failed audit replay.
+        if: ${{ success() && steps.audit_replay.outputs.exit_code == '0' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
