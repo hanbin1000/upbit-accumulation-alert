@@ -32,6 +32,9 @@ jobs:
 
   upstream-failure-skips-persistence:
     runs-on: ubuntu-latest
+    continue-on-error: true
+    outputs:
+      persist_outcome: ${{ steps.persist.outcome }}
     steps:
       - name: Simulate an earlier scanner failure
         id: scanner
@@ -47,10 +50,13 @@ jobs:
         if: ${{ success() && steps.audit_replay.outputs.exit_code == '0' }}
         run: echo "This must never execute"
 
-      - name: Assert persistence was skipped
-        if: always()
+  verify-upstream-failure-gate:
+    runs-on: ubuntu-latest
+    needs: upstream-failure-skips-persistence
+    steps:
+      - name: Assert persistence was skipped after scanner failure
         env:
-          PERSIST_OUTCOME: ${{ steps.persist.outcome }}
+          PERSIST_OUTCOME: ${{ needs.upstream-failure-skips-persistence.outputs.persist_outcome }}
         run: test "$PERSIST_OUTCOME" = "skipped"
 
   successful-audit-allows-persistence:
