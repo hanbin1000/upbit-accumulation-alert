@@ -1,0 +1,69 @@
+name: Isolated Paper Persistence Gate Tests
+
+on:
+  pull_request:
+    branches:
+      - design/always-on-ai-paper-live
+
+permissions:
+  contents: read
+
+jobs:
+  audit-failure-skips-persistence:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Simulate audit replay reporting failure
+        id: audit_replay
+        run: echo "exit_code=2" >> "$GITHUB_OUTPUT"
+
+      - name: Persistence gate (must be skipped)
+        id: persist
+        if: ${{ success() && steps.audit_replay.outputs.exit_code == '0' }}
+        run: echo "This must never execute"
+
+      - name: Assert persistence was skipped
+        if: always()
+        env:
+          PERSIST_OUTCOME: ${{ steps.persist.outcome }}
+        run: test "$PERSIST_OUTCOME" = "skipped"
+
+  upstream-failure-skips-persistence:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Simulate an earlier scanner failure
+        id: scanner
+        run: exit 1
+
+      - name: Audit replay still records a successful output
+        id: audit_replay
+        if: always()
+        run: echo "exit_code=0" >> "$GITHUB_OUTPUT"
+
+      - name: Persistence gate (must be skipped)
+        id: persist
+        if: ${{ success() && steps.audit_replay.outputs.exit_code == '0' }}
+        run: echo "This must never execute"
+
+      - name: Assert persistence was skipped
+        if: always()
+        env:
+          PERSIST_OUTCOME: ${{ steps.persist.outcome }}
+        run: test "$PERSIST_OUTCOME" = "skipped"
+
+  successful-audit-allows-persistence:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Simulate successful audit replay
+        id: audit_replay
+        run: echo "exit_code=0" >> "$GITHUB_OUTPUT"
+
+      - name: Persistence gate (must run)
+        id: persist
+        if: ${{ success() && steps.audit_replay.outputs.exit_code == '0' }}
+        run: echo "PERSISTENCE_GATE_PASSED=true" >> "$GITHUB_OUTPUT"
+
+      - name: Assert persistence gate ran
+        if: always()
+        env:
+          PERSIST_OUTCOME: ${{ steps.persist.outcome }}
+        run: test "$PERSIST_OUTCOME" = "success"
