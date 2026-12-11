@@ -11,6 +11,10 @@ import math
 
 
 def _number(value, field):
+    # bool is a subclass of int in Python, but True/False are never valid
+    # prices, capital amounts, percentages, or transaction-cost inputs.
+    if isinstance(value, bool):
+        raise ValueError(f"invalid {field}")
     try:
         result = float(value)
     except (TypeError, ValueError, OverflowError) as exc:
