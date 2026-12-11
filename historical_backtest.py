@@ -234,6 +234,8 @@ def calculate_buy_and_hold_benchmark(candles, starting_cash, fee_rate=FEE_RATE, 
     slippage = float(slippage_rate)
     if not math.isfinite(cash) or cash <= 0:
         raise ValueError("starting_cash must be positive and finite")
+    if not math.isfinite(fee) or not math.isfinite(slippage):
+        raise ValueError("fee_rate and slippage_rate must be finite")
     if not 0 <= fee < 1 or not 0 <= slippage < 1:
         raise ValueError("fee_rate and slippage_rate must be in [0, 1)")
     entry_fill = float(candles[0]["open"]) * (1 + slippage)
