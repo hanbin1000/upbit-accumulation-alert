@@ -306,7 +306,10 @@ def publish_candidates(state, candidates):
         market = item["market"]
         if market in state["positions"] or market in rejected:
             continue
-        item.setdefault("created_ts", now)
+        if market in pending:
+            item["created_ts"] = float(pending[market].get("created_ts", now))
+        else:
+            item.setdefault("created_ts", now)
         pending[market] = item
 
     state["pending"] = pending
