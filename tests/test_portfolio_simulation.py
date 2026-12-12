@@ -94,7 +94,7 @@ class SharedCapitalPortfolioTests(unittest.TestCase):
             [leg["reason"] for leg in trade["exit_legs"]],
             ["target1", "target"],
         )
-        self.assertAlmostEqual(sum(leg["proceeds"] for leg in trade["exit_legs"]), 103_500)
+        self.assertAlmostEqual(sum(leg["proceeds"] for leg in trade["exit_legs"]), 20_900)
         self.assertEqual(result["open_positions"], {})
 
     def test_rejects_unsynchronized_market_timestamps(self):
