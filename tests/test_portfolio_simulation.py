@@ -97,6 +97,16 @@ class SharedCapitalPortfolioTests(unittest.TestCase):
         self.assertAlmostEqual(sum(leg["proceeds"] for leg in trade["exit_legs"]), 20_900)
         self.assertEqual(result["open_positions"], {})
 
+    def test_rejects_non_boolean_signal_values(self):
+        rows = candles([100, 100, 100])
+        for invalid_signal in ("false", 0, 1, None):
+            with self.subTest(signal=invalid_signal):
+                with self.assertRaisesRegex(ValueError, "signals must contain only booleans"):
+                    run_shared_capital_portfolio(
+                        {"KRW-BTC": rows},
+                        {"KRW-BTC": [False, invalid_signal, False]},
+                    )
+
     def test_rejects_unsynchronized_market_timestamps(self):
         btc = candles([100, 100, 100])
         eth = candles([100, 100, 100])
