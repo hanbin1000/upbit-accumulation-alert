@@ -57,6 +57,17 @@ class PaperTradingSafetyTests(unittest.TestCase):
             main.publish_candidates(state, [])
         self.assertIn("KRW-BTC", state["pending"])
 
+    def test_refresh_does_not_extend_original_pending_expiry(self):
+        now = 2_000_000_000
+        state = {
+            "pending": {"KRW-BTC": {"market": "KRW-BTC", "score": 70, "created_ts": now - 1700}},
+            "positions": {}, "closed": [], "rejected": {},
+        }
+        refreshed = {"market": "KRW-BTC", "score": 95, "created_ts": now}
+        with patch.object(main.time, "time", return_value=now), patch.object(main, "send"):
+            main.publish_candidates(state, [refreshed])
+        self.assertEqual(state["pending"]["KRW-BTC"]["created_ts"], now - 1700)
+
     def test_pending_candidate_expires_after_30_minutes(self):
         now = 2_000_000_000
         state = {
