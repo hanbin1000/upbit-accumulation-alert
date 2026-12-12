@@ -47,6 +47,34 @@ class PaperTradingSafetyTests(unittest.TestCase):
     def test_candidate_rejects_insufficient_candles(self):
         self.assertIsNone(main.score_candidate([], {"market": "KRW-BTC"}))
 
+    def test_pending_candidate_survives_empty_next_scan_until_expiry(self):
+        now = 2_000_000_000
+        state = {
+            "pending": {"KRW-BTC": {"market": "KRW-BTC", "score": 80, "created_ts": now - 60}},
+            "positions": {}, "closed": [], "rejected": {},
+        }
+        with patch.object(main.time, "time", return_value=now), patch.object(main, "send"):
+            main.publish_candidates(state, [])
+        self.assertIn("KRW-BTC", state["pending"])
+
+    def test_pending_candidate_expires_after_30_minutes(self):
+        now = 2_000_000_000
+        state = {
+            "pending": {"KRW-BTC": {"market": "KRW-BTC", "score": 80, "created_ts": now - 1801}},
+            "positions": {}, "closed": [], "rejected": {},
+        }
+        with patch.object(main.time, "time", return_value=now), patch.object(main, "send"):
+            main.publish_candidates(state, [])
+        self.assertNotIn("KRW-BTC", state["pending"])
+
+    def test_rejected_candidate_is_suppressed_during_cooldown(self):
+        now = 2_000_000_000
+        state = {"pending": {}, "positions": {}, "closed": [], "rejected": {"KRW-BTC": now + 300}}
+        candidate = {"market": "KRW-BTC", "score": 90, "created_ts": now}
+        with patch.object(main.time, "time", return_value=now), patch.object(main, "send"):
+            main.publish_candidates(state, [candidate])
+        self.assertNotIn("KRW-BTC", state["pending"])
+
     def test_scanner_excludes_caution_markets_and_uses_100m_floor(self):
         source_path = os.path.join(os.path.dirname(main.__file__), "main.py")
         with open(source_path, encoding="utf-8") as file:
