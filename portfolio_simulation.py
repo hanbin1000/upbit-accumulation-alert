@@ -54,6 +54,8 @@ def run_shared_capital_portfolio(
             raise ValueError(f"invalid market: {market!r}")
         if len(candles) < 2 or len(signals) != len(candles):
             raise ValueError(f"invalid candle/signal length for {market}")
+        if any(type(signal) is not bool for signal in signals):
+            raise ValueError(f"signals must contain only booleans for {market}")
         current_times = [row.get("timestamp") for row in candles]
         if any(not isinstance(t, str) for t in current_times):
             raise ValueError(f"missing timestamp for {market}")
