@@ -78,22 +78,22 @@
       "message_id": 258
     },
     "KRW-SOL": {
-      "nonce": "2509028d70bb",
-      "status": "expired",
-      "created_at": "2026-12-12T04:14:54.801276+00:00",
-      "expires_at": "2026-12-12T04:24:54.801276+00:00",
+      "nonce": "6ef42346bcdd",
+      "status": "pending",
+      "created_at": "2026-12-12T13:45:59.880507+00:00",
+      "expires_at": "2026-12-12T13:55:59.880507+00:00",
       "candidate": {
         "market": "KRW-SOL",
-        "price": 78250.0,
-        "entry_score": 92,
-        "pattern": 74,
-        "stop": 76685.0,
-        "target1": 80597.5,
-        "target2": 82945.0,
+        "price": 78350.0,
+        "entry_score": 90,
+        "pattern": 75,
+        "stop": 76783.0,
+        "target1": 80700.5,
+        "target2": 83051.0,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 342
+      "message_id": 355
     },
     "KRW-XRP": {
       "nonce": "5986cfb862f3",
@@ -367,7 +367,7 @@
     },
     "KRW-XPL": {
       "nonce": "fbe10a4bde2c",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-12T12:17:17.625843+00:00",
       "expires_at": "2026-12-12T12:27:17.625843+00:00",
       "candidate": {
@@ -802,6 +802,11 @@
       "timestamp": "2026-12-12T21:17:17.947688+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-12T22:46:00.279246+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -1141,6 +1146,10 @@
         },
         {
           "timestamp": "2026-12-12T12:17:17.947746+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-12T13:46:00.279300+00:00",
           "equity": 1000000.0
         }
       ],
@@ -1486,6 +1495,10 @@
         },
         {
           "timestamp": "2026-12-12T12:17:17.947746+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-12T13:46:00.279300+00:00",
           "equity": 1000000.0
         }
       ],
