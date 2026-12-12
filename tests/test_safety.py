@@ -47,6 +47,14 @@ class PaperTradingSafetyTests(unittest.TestCase):
     def test_candidate_rejects_insufficient_candles(self):
         self.assertIsNone(main.score_candidate([], {"market": "KRW-BTC"}))
 
+    def test_scanner_excludes_caution_markets_and_uses_100m_floor(self):
+        source_path = os.path.join(os.path.dirname(main.__file__), "main.py")
+        with open(source_path, encoding="utf-8") as file:
+            source = file.read()
+        self.assertIn('"isDetails": "true"', source)
+        self.assertIn('m.get("market_warning", "NONE") != "CAUTION"', source)
+        self.assertIn('acc_trade_price_24h"] < 100_000_000', source)
+
     def test_telegram_send_never_places_real_orders(self):
         source_path = os.path.join(os.path.dirname(main.__file__), "main.py")
         with open(source_path, encoding="utf-8") as file:
