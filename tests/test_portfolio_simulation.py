@@ -43,6 +43,29 @@ class SharedCapitalPortfolioTests(unittest.TestCase):
         self.assertEqual(result["open_positions"], {})
         self.assertLess(result["final_equity"], 100_000)
 
+    def test_rejects_boolean_numeric_configuration_and_ohlc(self):
+        rows = candles([100, 100, 100])
+        invalid_configs = (
+            {"starting_cash": True}, {"position_fraction": False},
+            {"stop_pct": True}, {"target1_pct": False},
+            {"target_pct": True}, {"target1_fraction": False},
+            {"fee_rate": True}, {"slippage_rate": False},
+        )
+        for config in invalid_configs:
+            with self.subTest(config=config):
+                with self.assertRaisesRegex(ValueError, "booleans"):
+                    run_shared_capital_portfolio(
+                        {"KRW-BTC": rows}, {"KRW-BTC": [False] * 3}, **config
+                    )
+        for field in ("open", "high", "low", "close"):
+            bad_rows = candles([100, 100, 100])
+            bad_rows[1][field] = True
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(ValueError, "invalid candle"):
+                    run_shared_capital_portfolio(
+                        {"KRW-BTC": bad_rows}, {"KRW-BTC": [False] * 3}
+                    )
+
     def test_rejects_unsynchronized_market_timestamps(self):
         btc = candles([100, 100, 100])
         eth = candles([100, 100, 100])
