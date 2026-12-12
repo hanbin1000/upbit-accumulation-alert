@@ -123,8 +123,12 @@ def score_candidate(candles, ticker):
 
 
 def scan_candidates():
-    markets = api("/market/all", {"isDetails": "false"})
-    krw = [m["market"] for m in markets if m["market"].startswith("KRW-")]
+    markets = api("/market/all", {"isDetails": "true"})
+    # Upbit marks caution markets in the detailed market list.
+    krw = [
+        m["market"] for m in markets
+        if m["market"].startswith("KRW-") and m.get("market_warning", "NONE") != "CAUTION"
+    ]
     tickers = []
     for start in range(0, len(krw), 100):
         tickers.extend(api("/ticker", {"markets": ",".join(krw[start:start + 100])}))
@@ -133,7 +137,7 @@ def scan_candidates():
 
     found = []
     for ticker in tickers[:30]:
-        if ticker["acc_trade_price_24h"] < 1_000_000_000:
+        if ticker["acc_trade_price_24h"] < 100_000_000:
             continue
         change = ticker["signed_change_rate"] * 100
         if change < -5 or change > 10:
