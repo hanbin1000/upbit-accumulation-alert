@@ -9,6 +9,8 @@ UPBIT = "https://api.upbit.com/v1"
 TOKEN = os.getenv("TELEGRAM_TOKEN")
 CHAT_ID = str(os.getenv("CHAT_ID", ""))
 STATE_FILE = "paper_state.json"
+PENDING_TTL_SECONDS = 30 * 60
+REJECT_COOLDOWN_SECONDS = 60 * 60
 HTTP = requests.Session()
 
 
@@ -36,10 +38,10 @@ def fmt(price):
 
 def load_state():
     if not os.path.exists(STATE_FILE):
-        return {"pending": {}, "positions": {}, "closed": [], "update_offset": 0}
+        return {"pending": {}, "positions": {}, "closed": [], "rejected": {}, "update_offset": 0}
     with open(STATE_FILE, encoding="utf-8") as file:
         state = json.load(file)
-    for key, default in (("pending", {}), ("positions", {}), ("closed", []), ("update_offset", 0)):
+    for key, default in (("pending", {}), ("positions", {}), ("closed", []), ("rejected", {}), ("update_offset", 0)):
         state.setdefault(key, default)
     return state
 
@@ -118,7 +120,7 @@ def score_candidate(candles, ticker):
         "market": ticker["market"], "price": ticker["trade_price"],
         "stop_pct": 0.02, "target1_pct": 0.03, "target2_pct": 0.06,
         "ratio": round(ratio, 2), "change": round(change, 2),
-        "score": score, "category": category, "created_at": now_text(),
+        "score": score, "category": category, "created_at": now_text(), "created_ts": time.time(),
     }
 
 
@@ -209,6 +211,11 @@ def process_commands(state):
             if not candidate:
                 send(f"{market}: 승인 대기 후보가 없습니다.")
                 continue
+            created_ts = float(candidate.get("created_ts", time.time()))
+            if time.time() - created_ts > PENDING_TTL_SECONDS:
+                state["pending"].pop(market, None)
+                send(f"{market}: 후보 유효시간(30분)이 지나 승인할 수 없습니다.")
+                continue
             if market in state["positions"]:
                 send(f"{market}: 이미 가상 보유 중입니다.")
                 continue
@@ -226,7 +233,9 @@ def process_commands(state):
         elif command == "/reject" and len(parts) > 1:
             market = parts[1].upper()
             removed = state["pending"].pop(market, None)
-            send(f"{market}: {'후보 제외 완료' if removed else '대기 후보 없음'}")
+            if removed:
+                state.setdefault("rejected", {})[market] = time.time() + REJECT_COOLDOWN_SECONDS
+            send(f"{market}: {'후보 제외 완료(1시간 재등장 방지)' if removed else '대기 후보 없음'}")
         elif command == "/close" and len(parts) > 1:
             market = parts[1].upper()
             pos = state["positions"].pop(market, None)
@@ -277,14 +286,35 @@ def monitor_positions(state):
 
 
 def publish_candidates(state, candidates):
-    state["pending"] = {
-        item["market"]: item for item in candidates
-        if item["market"] not in state["positions"]
+    now = time.time()
+    pending = state.setdefault("pending", {})
+    rejected = state.setdefault("rejected", {})
+
+    # Remove expired approvals and expired rejection cooldowns.
+    pending = {
+        market: item for market, item in pending.items()
+        if market not in state["positions"]
+        and now - float(item.get("created_ts", now)) <= PENDING_TTL_SECONDS
     }
-    lines = [f"🔎 업비트 가상매매 스캐너 | {now_text()}"]
-    if not candidates:
-        lines.append("현재 승인 대기 후보 없음")
+    rejected = {
+        market: until for market, until in rejected.items()
+        if float(until) > now
+    }
+
+    # Refresh newly detected candidates without discarding still-valid older ones.
     for item in candidates:
+        market = item["market"]
+        if market in state["positions"] or market in rejected:
+            continue
+        item.setdefault("created_ts", now)
+        pending[market] = item
+
+    state["pending"] = pending
+    state["rejected"] = rejected
+    lines = [f"🔎 업비트 가상매매 스캐너 | {now_text()}"]
+    if not state["pending"]:
+        lines.append("현재 승인 대기 후보 없음")
+    for item in sorted(state["pending"].values(), key=lambda value: value.get("score", 0), reverse=True):
         market = item["market"]
         lines.append(
             f"\n{item['category']} | {market}\n점수 {item['score']}/100 | 5분 거래량 {item['ratio']}배\n"
