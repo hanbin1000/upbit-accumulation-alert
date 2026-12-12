@@ -382,11 +382,29 @@
       },
       "notification_sent": true,
       "message_id": 353
+    },
+    "KRW-TOSHI": {
+      "nonce": "6410730718f0",
+      "status": "pending",
+      "created_at": "2026-12-12T15:49:39.870644+00:00",
+      "expires_at": "2026-12-12T15:59:39.870644+00:00",
+      "candidate": {
+        "market": "KRW-TOSHI",
+        "price": 0.0906,
+        "entry_score": 90,
+        "pattern": 70,
+        "stop": 0.08878799999999999,
+        "target1": 0.093318,
+        "target2": 0.09603600000000001,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 358
     }
   },
   "telegram_update_offset": 0,
   "realized_pnl": 0,
-  "daily_pnl_date": "2026-12-12",
+  "daily_pnl_date": "2026-12-13",
   "daily_realized_pnl": 0.0,
   "daily_start_equity": 1000000.0,
   "starting_equity": 1000000,
@@ -812,6 +830,11 @@
       "timestamp": "2026-12-12T23:52:42.203251+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-13T00:49:40.301622+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -1159,6 +1182,10 @@
         },
         {
           "timestamp": "2026-12-12T14:52:42.203293+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-12T15:49:40.301665+00:00",
           "equity": 1000000.0
         }
       ],
@@ -1512,6 +1539,10 @@
         },
         {
           "timestamp": "2026-12-12T14:52:42.203293+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-12T15:49:40.301665+00:00",
           "equity": 1000000.0
         }
       ],
