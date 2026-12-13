@@ -456,22 +456,22 @@
       "message_id": 374
     },
     "KRW-DOGE": {
-      "nonce": "69fcc2183ba8",
-      "status": "expired",
-      "created_at": "2026-12-12T23:23:58.532893+00:00",
-      "expires_at": "2026-12-12T23:33:58.532893+00:00",
+      "nonce": "4702393eefeb",
+      "status": "pending",
+      "created_at": "2026-12-13T16:50:41.110282+00:00",
+      "expires_at": "2026-12-13T17:00:41.110282+00:00",
       "candidate": {
         "market": "KRW-DOGE",
-        "price": 64.1,
-        "entry_score": 80,
-        "pattern": 72,
-        "stop": 62.81799999999999,
-        "target1": 66.023,
-        "target2": 67.946,
+        "price": 64.7,
+        "entry_score": 100,
+        "pattern": 100,
+        "stop": 63.406,
+        "target1": 66.641,
+        "target2": 68.58200000000001,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 375
+      "message_id": 395
     },
     "KRW-MON": {
       "nonce": "0f4c74bec950",
@@ -526,6 +526,42 @@
       },
       "notification_sent": true,
       "message_id": 386
+    },
+    "KRW-CP": {
+      "nonce": "b843bf8e5d01",
+      "status": "pending",
+      "created_at": "2026-12-13T16:50:41.443860+00:00",
+      "expires_at": "2026-12-13T17:00:41.443860+00:00",
+      "candidate": {
+        "market": "KRW-CP",
+        "price": 5.66,
+        "entry_score": 100,
+        "pattern": 94,
+        "stop": 5.5468,
+        "target1": 5.8298000000000005,
+        "target2": 5.9996,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 396
+    },
+    "KRW-AXL": {
+      "nonce": "51855350598c",
+      "status": "pending",
+      "created_at": "2026-12-13T16:50:41.801110+00:00",
+      "expires_at": "2026-12-13T17:00:41.801110+00:00",
+      "candidate": {
+        "market": "KRW-AXL",
+        "price": 32.0,
+        "entry_score": 100,
+        "pattern": 71,
+        "stop": 31.36,
+        "target1": 32.96,
+        "target2": 33.92,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 397
     }
   },
   "telegram_update_offset": 0,
@@ -1051,6 +1087,11 @@
       "timestamp": "2026-12-14T00:50:12.153684+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-14T01:50:42.121454+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -1474,6 +1515,10 @@
         },
         {
           "timestamp": "2026-12-13T15:50:12.153747+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-13T16:50:42.121509+00:00",
           "equity": 1000000.0
         }
       ],
@@ -1903,6 +1948,10 @@
         },
         {
           "timestamp": "2026-12-13T15:50:12.153747+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-13T16:50:42.121509+00:00",
           "equity": 1000000.0
         }
       ],
