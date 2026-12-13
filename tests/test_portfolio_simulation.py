@@ -54,6 +54,25 @@ class SharedCapitalPortfolioTests(unittest.TestCase):
                         {"KRW-BTC": rows}, {"KRW-BTC": [invalid, False, False]}
                     )
 
+    def test_rejects_malformed_candle_and_signal_containers(self):
+        valid_signals = [False, False, False]
+        for invalid_candles in (None, "not candles", [None, None, None], [1, 2, 3]):
+            with self.subTest(candles=invalid_candles):
+                with self.assertRaises(ValueError):
+                    run_shared_capital_portfolio(
+                        {"KRW-BTC": invalid_candles},
+                        {"KRW-BTC": valid_signals},
+                    )
+
+        valid_candles = candles([100, 100, 100])
+        for invalid_signals in (None, "false"):
+            with self.subTest(signals=invalid_signals):
+                with self.assertRaises(ValueError):
+                    run_shared_capital_portfolio(
+                        {"KRW-BTC": valid_candles},
+                        {"KRW-BTC": invalid_signals},
+                    )
+
     def test_rejects_unsynchronized_market_timestamps(self):
         btc = candles([100, 100, 100])
         eth = candles([100, 100, 100])

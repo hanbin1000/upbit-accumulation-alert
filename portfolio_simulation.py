@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 
 
@@ -51,10 +52,16 @@ def run_shared_capital_portfolio(
         signals = signals_by_market[market]
         if not isinstance(market, str) or not market.startswith("KRW-"):
             raise ValueError(f"invalid market: {market!r}")
+        if not isinstance(candles, Sequence) or isinstance(candles, (str, bytes, bytearray)):
+            raise ValueError(f"candles must be a sequence for {market}")
+        if not isinstance(signals, Sequence) or isinstance(signals, (str, bytes, bytearray)):
+            raise ValueError(f"signals must be a sequence for {market}")
         if len(candles) < 2 or len(signals) != len(candles):
             raise ValueError(f"invalid candle/signal length for {market}")
         if any(not isinstance(signal, bool) for signal in signals):
             raise ValueError(f"signals must contain only booleans for {market}")
+        if any(not isinstance(row, Mapping) for row in candles):
+            raise ValueError(f"candles must contain mapping rows for {market}")
         current_times = [row.get("timestamp") for row in candles]
         if any(not isinstance(t, str) for t in current_times):
             raise ValueError(f"missing timestamp for {market}")
