@@ -508,6 +508,24 @@
       },
       "notification_sent": true,
       "message_id": 383
+    },
+    "KRW-SANC": {
+      "nonce": "b51a8e7adb95",
+      "status": "pending",
+      "created_at": "2026-12-13T08:02:22.902865+00:00",
+      "expires_at": "2026-12-13T08:12:22.902865+00:00",
+      "candidate": {
+        "market": "KRW-SANC",
+        "price": 67.2,
+        "entry_score": 100,
+        "pattern": 92,
+        "stop": 65.856,
+        "target1": 69.21600000000001,
+        "target2": 71.23200000000001,
+        "budget": 200000
+      },
+      "notification_sent": true,
+      "message_id": 386
     }
   },
   "telegram_update_offset": 0,
@@ -998,6 +1016,11 @@
       "timestamp": "2026-12-13T15:07:13.921881+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-13T17:02:23.258668+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -1393,6 +1416,10 @@
         },
         {
           "timestamp": "2026-12-13T06:07:13.921916+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-13T08:02:23.258719+00:00",
           "equity": 1000000.0
         }
       ],
@@ -1794,6 +1821,10 @@
         },
         {
           "timestamp": "2026-12-13T06:07:13.921916+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-13T08:02:23.258719+00:00",
           "equity": 1000000.0
         }
       ],
