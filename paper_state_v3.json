@@ -186,22 +186,22 @@
       "message_id": 371
     },
     "KRW-ONDO": {
-      "nonce": "19a6e06740b8",
-      "status": "expired",
-      "created_at": "2026-12-14T01:58:37.366526+00:00",
-      "expires_at": "2026-12-14T02:08:37.366526+00:00",
+      "nonce": "c7f78bdfb78c",
+      "status": "pending",
+      "created_at": "2026-12-14T20:00:32.946723+00:00",
+      "expires_at": "2026-12-14T20:10:32.946723+00:00",
       "candidate": {
         "market": "KRW-ONDO",
-        "price": 287.0,
+        "price": 283.0,
         "entry_score": 80,
-        "pattern": 90,
-        "stop": 281.26,
-        "target1": 295.61,
-        "target2": 304.22,
+        "pattern": 85,
+        "stop": 277.34,
+        "target1": 291.49,
+        "target2": 299.98,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 407
+      "message_id": 420
     },
     "KRW-ETH": {
       "nonce": "040d80466171",
@@ -1177,6 +1177,11 @@
       "timestamp": "2026-12-15T03:44:06.862368+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-15T05:00:33.286104+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -1672,6 +1677,10 @@
         },
         {
           "timestamp": "2026-12-14T18:44:06.862416+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-14T20:00:33.286151+00:00",
           "equity": 1000000.0
         }
       ],
@@ -2173,6 +2182,10 @@
         },
         {
           "timestamp": "2026-12-14T18:44:06.862416+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-14T20:00:33.286151+00:00",
           "equity": 1000000.0
         }
       ],
