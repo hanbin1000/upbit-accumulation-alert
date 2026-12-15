@@ -616,6 +616,24 @@
       },
       "notification_sent": true,
       "message_id": 439
+    },
+    "KRW-TREE": {
+      "nonce": "8b9e01ab135a",
+      "status": "pending",
+      "created_at": "2026-12-15T23:59:48.600459+00:00",
+      "expires_at": "2026-12-16T00:09:48.600459+00:00",
+      "candidate": {
+        "market": "KRW-TREE",
+        "price": 29.8,
+        "entry_score": 90,
+        "pattern": 94,
+        "stop": 29.204,
+        "target1": 30.694000000000003,
+        "target2": 31.588,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 446
     }
   },
   "telegram_update_offset": 0,
@@ -1326,6 +1344,11 @@
       "timestamp": "2026-12-16T07:52:28.780477+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-16T08:59:48.918508+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -1897,6 +1920,10 @@
         },
         {
           "timestamp": "2026-12-15T22:52:28.780521+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-15T23:59:48.918585+00:00",
           "equity": 1000000.0
         }
       ],
@@ -2474,6 +2501,10 @@
         },
         {
           "timestamp": "2026-12-15T22:52:28.780521+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-15T23:59:48.918585+00:00",
           "equity": 1000000.0
         }
       ],
