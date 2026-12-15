@@ -562,6 +562,24 @@
       },
       "notification_sent": true,
       "message_id": 397
+    },
+    "KRW-SUI": {
+      "nonce": "11723c85e622",
+      "status": "pending",
+      "created_at": "2026-12-15T12:58:23.003065+00:00",
+      "expires_at": "2026-12-15T13:08:23.003065+00:00",
+      "candidate": {
+        "market": "KRW-SUI",
+        "price": 752.0,
+        "entry_score": 87,
+        "pattern": 72,
+        "stop": 736.96,
+        "target1": 774.5600000000001,
+        "target2": 797.12,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 434
     }
   },
   "telegram_update_offset": 0,
@@ -1232,6 +1250,11 @@
       "timestamp": "2026-12-15T20:22:51.532447+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-15T21:58:23.396764+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -1771,6 +1794,10 @@
         },
         {
           "timestamp": "2026-12-15T11:22:51.532507+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-15T12:58:23.396824+00:00",
           "equity": 1000000.0
         }
       ],
@@ -2316,6 +2343,10 @@
         },
         {
           "timestamp": "2026-12-15T11:22:51.532507+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-15T12:58:23.396824+00:00",
           "equity": 1000000.0
         }
       ],
