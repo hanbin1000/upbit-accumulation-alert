@@ -580,6 +580,42 @@
       },
       "notification_sent": true,
       "message_id": 434
+    },
+    "KRW-BNB": {
+      "nonce": "ed148302ed3d",
+      "status": "pending",
+      "created_at": "2026-12-15T17:52:04.575244+00:00",
+      "expires_at": "2026-12-15T18:02:04.575244+00:00",
+      "candidate": {
+        "market": "KRW-BNB",
+        "price": 588500.0,
+        "entry_score": 100,
+        "pattern": 91,
+        "stop": 576730.0,
+        "target1": 606155.0,
+        "target2": 623810.0,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 438
+    },
+    "KRW-TRUMP": {
+      "nonce": "1686b616a06a",
+      "status": "pending",
+      "created_at": "2026-12-15T17:52:04.968648+00:00",
+      "expires_at": "2026-12-15T18:02:04.968648+00:00",
+      "candidate": {
+        "market": "KRW-TRUMP",
+        "price": 1017.0,
+        "entry_score": 90,
+        "pattern": 79,
+        "stop": 996.66,
+        "target1": 1047.51,
+        "target2": 1078.02,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 439
     }
   },
   "telegram_update_offset": 0,
@@ -1265,6 +1301,11 @@
       "timestamp": "2026-12-16T01:22:08.864691+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-16T02:52:05.417600+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -1816,6 +1857,10 @@
         },
         {
           "timestamp": "2026-12-15T16:22:08.864735+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-15T17:52:05.417675+00:00",
           "equity": 1000000.0
         }
       ],
@@ -2373,6 +2418,10 @@
         },
         {
           "timestamp": "2026-12-15T16:22:08.864735+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-15T17:52:05.417675+00:00",
           "equity": 1000000.0
         }
       ],
