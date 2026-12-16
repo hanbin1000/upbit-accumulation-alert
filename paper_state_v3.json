@@ -114,22 +114,22 @@
       "message_id": 372
     },
     "KRW-WLFI": {
-      "nonce": "67e180b85ba0",
-      "status": "expired",
-      "created_at": "2026-12-16T02:46:37.320347+00:00",
-      "expires_at": "2026-12-16T02:56:37.320347+00:00",
+      "nonce": "ed8bba1e07bd",
+      "status": "pending",
+      "created_at": "2026-12-16T06:19:30.635640+00:00",
+      "expires_at": "2026-12-16T06:29:30.635640+00:00",
       "candidate": {
         "market": "KRW-WLFI",
-        "price": 8.41,
-        "entry_score": 89,
-        "pattern": 70,
-        "stop": 8.2418,
-        "target1": 8.6623,
-        "target2": 8.9146,
+        "price": 8.56,
+        "entry_score": 95,
+        "pattern": 87,
+        "stop": 8.3888,
+        "target1": 8.8168,
+        "target2": 9.0736,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 451
+      "message_id": 457
     },
     "KRW-DOS": {
       "nonce": "5a0528464f33",
@@ -1384,6 +1384,11 @@
       "timestamp": "2026-12-16T14:36:06.104955+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-16T15:19:30.969228+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -1987,6 +1992,10 @@
         },
         {
           "timestamp": "2026-12-16T05:36:06.104998+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-16T06:19:30.969286+00:00",
           "equity": 1000000.0
         }
       ],
@@ -2596,6 +2605,10 @@
         },
         {
           "timestamp": "2026-12-16T05:36:06.104998+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-16T06:19:30.969286+00:00",
           "equity": 1000000.0
         }
       ],
