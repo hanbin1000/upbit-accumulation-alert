@@ -2,6 +2,7 @@ import copy
 import json
 import math
 import os
+import re
 import time
 import requests
 from datetime import datetime, timezone, timedelta
@@ -291,6 +292,33 @@ def add_daily_realized_pnl(state, pnl):
     )
 
 
+def _validate_persisted_number(state, key, *, minimum=None):
+    """Reject booleans and non-finite values in account ledgers."""
+    value = state.get(key)
+    if isinstance(value, bool):
+        raise ValueError(f"{key} 숫자 형식 오류")
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"{key} 숫자 형식 오류")
+    if not math.isfinite(number) or (minimum is not None and number < minimum):
+        raise ValueError(f"{key} 숫자 범위 오류")
+    return number
+
+
+def _validate_nested_persisted_number(value, label, *, minimum=None):
+    """Validate a nested persisted financial value without accepting bools."""
+    if isinstance(value, bool):
+        raise ValueError(f"{label} 숫자 형식 오류")
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"{label} 숫자 형식 오류")
+    if not math.isfinite(number) or (minimum is not None and number < minimum):
+        raise ValueError(f"{label} 숫자 범위 오류")
+    return number
+
+
 def load_state():
     if not os.path.exists(STATE_FILE):
         print("STATE: 새 가상계좌 생성")
@@ -299,6 +327,8 @@ def load_state():
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             state = json.load(f)
+        if not isinstance(state, dict):
+            raise ValueError("계좌 상태 최상위 형식 오류")
         # Migrate older accounts while preserving today's realized P&L.
         has_daily_ledger = (
             "daily_pnl_date" in state and "daily_realized_pnl" in state
@@ -309,6 +339,26 @@ def load_state():
         defaults = empty_state()
         for key, value in defaults.items():
             state.setdefault(key, value)
+        _validate_persisted_number(state, "cash", minimum=0)
+        _validate_persisted_number(state, "realized_pnl")
+        if not isinstance(state.get("closed_trades"), list):
+            raise ValueError("closed_trades 형식 오류")
+        for index, trade in enumerate(state["closed_trades"]):
+            if not isinstance(trade, dict):
+                raise ValueError(f"closed_trades[{index}] 형식 오류")
+            if "pnl" not in trade:
+                raise ValueError(f"closed_trades[{index}].pnl 누락")
+            pnl_value = trade["pnl"]
+            if isinstance(pnl_value, bool):
+                raise ValueError(f"closed_trades[{index}].pnl 숫자 형식 오류")
+            try:
+                pnl_number = float(pnl_value)
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError(f"closed_trades[{index}].pnl 숫자 형식 오류")
+            if not math.isfinite(pnl_number):
+                raise ValueError(f"closed_trades[{index}].pnl 숫자 범위 오류")
+        if not isinstance(state.get("pending_approvals"), dict):
+            raise ValueError("pending_approvals 형식 오류")
         if not has_daily_ledger:
             today = datetime.now(KST).date()
             migrated_daily_pnl = 0.0
@@ -323,8 +373,24 @@ def load_state():
                     continue
             state["daily_pnl_date"] = today.isoformat()
             state["daily_realized_pnl"] = round(migrated_daily_pnl, 2)
+        _validate_persisted_number(state, "daily_realized_pnl")
+        for key, minimum in (
+            ("daily_start_equity", 0),
+            ("starting_equity", 0),
+            ("peak_equity", 0),
+            ("max_drawdown_pct", 0),
+        ):
+            _validate_persisted_number(state, key, minimum=minimum)
         if not isinstance(state["positions"], dict):
             raise ValueError("positions 형식 오류")
+        for market, position in state["positions"].items():
+            if not isinstance(position, dict):
+                raise ValueError(f"positions[{market}] 형식 오류")
+            for key in ("entry", "quantity", "cost_remaining", "stop", "target1", "target2"):
+                if key in position:
+                    _validate_nested_persisted_number(
+                        position[key], f"positions[{market}].{key}", minimum=0
+                    )
         if not isinstance(state.get("cooldowns"), dict):
             raise ValueError("cooldowns 형식 오류")
         if not isinstance(state.get("equity_snapshots"), list):
@@ -342,11 +408,19 @@ def load_state():
                 "equity": round(book_value, 2),
                 "unrealized_pnl": 0.0,
             })
-        snapshot_values = [
-            float(row["equity"])
-            for row in state["equity_snapshots"]
-            if isinstance(row, dict) and "equity" in row
-        ]
+        snapshot_values = []
+        for index, row in enumerate(state["equity_snapshots"]):
+            if not isinstance(row, dict):
+                raise ValueError(f"equity_snapshots[{index}] 형식 오류")
+            if "equity" in row:
+                snapshot_values.append(_validate_nested_persisted_number(
+                    row["equity"], f"equity_snapshots[{index}].equity", minimum=0
+                ))
+            if "unrealized_pnl" in row:
+                _validate_nested_persisted_number(
+                    row["unrealized_pnl"],
+                    f"equity_snapshots[{index}].unrealized_pnl",
+                )
         observed_peak = max(snapshot_values, default=float(state.get("cash", 0.0)))
         if not has_peak_equity:
             state["peak_equity"] = observed_peak
@@ -418,7 +492,22 @@ def manage_positions(state, ticker_by_market):
         if not ticker:
             continue
 
-        price = ticker["trade_price"]
+        raw_price = ticker.get("trade_price")
+        # A malformed quote must never be interpreted as a stop or target fill.
+        # In particular, +inf compares above take-profit levels and could falsely
+        # close a position; -inf/zero could falsely trigger a stop.
+        if isinstance(raw_price, bool):
+            print(f"EXIT_PRICE_INVALID {market}: boolean quote")
+            continue
+        try:
+            price = float(raw_price)
+        except (TypeError, ValueError, OverflowError):
+            print(f"EXIT_PRICE_INVALID {market}: non-numeric quote")
+            continue
+        if not math.isfinite(price) or price <= 0:
+            print(f"EXIT_PRICE_INVALID {market}: non-finite or non-positive quote")
+            continue
+
         entry = position["entry"]
 
         if price <= position["stop"]:
@@ -578,11 +667,31 @@ def commit_paper_entry(state, market, position, budget, now=None):
     positions = state.get("positions", {})
     if not isinstance(approval, dict) or approval.get("status") != "approved":
         return False
-    if not isinstance(positions, dict) or market in positions:
+    # Re-check the portfolio-wide slot limit at the durable commit boundary.
+    # This closes the gap between an earlier risk check and a concurrent/stale entry.
+    if not isinstance(positions, dict) or market in positions or len(positions) >= MAX_POSITIONS:
         return False
-    if not isinstance(position, dict) or position.get("trade_id") is None:
+    if not isinstance(market, str) or re.fullmatch(r"KRW-[A-Z0-9]+", market) is None:
         return False
-    if isinstance(budget, bool):
+    if not isinstance(position, dict):
+        return False
+    trade_id = position.get("trade_id")
+    if not isinstance(trade_id, str) or not trade_id:
+        return False
+    # Validate the full financial position before it reaches the durable ledger.
+    # load_state performs the same checks after restart; enforce them at entry too.
+    for key in ("entry", "quantity", "cost_remaining", "stop", "target1", "target2"):
+        value = position.get(key)
+        if isinstance(value, bool):
+            return False
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return False
+        if not math.isfinite(number) or number <= 0:
+            return False
+    # bool is an int subclass; never allow True/False to masquerade as cash.
+    if isinstance(budget, bool) or isinstance(state.get("cash"), bool):
         return False
     try:
         budget_value = float(budget)
