@@ -564,22 +564,22 @@
       "message_id": 397
     },
     "KRW-SUI": {
-      "nonce": "7eb182581fe1",
-      "status": "expired",
-      "created_at": "2026-12-16T22:18:27.061977+00:00",
-      "expires_at": "2026-12-16T22:28:27.061977+00:00",
+      "nonce": "2e2941258157",
+      "status": "pending",
+      "created_at": "2026-12-16T23:22:27.813762+00:00",
+      "expires_at": "2026-12-16T23:32:27.813762+00:00",
       "candidate": {
         "market": "KRW-SUI",
-        "price": 724.0,
+        "price": 725.0,
         "entry_score": 100,
-        "pattern": 95,
-        "stop": 709.52,
-        "target1": 745.72,
-        "target2": 767.44,
+        "pattern": 98,
+        "stop": 710.5,
+        "target1": 746.75,
+        "target2": 768.5,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 490
+      "message_id": 495
     },
     "KRW-BNB": {
       "nonce": "ed148302ed3d",
@@ -691,7 +691,7 @@
     },
     "KRW-PUNDIX": {
       "nonce": "8faba0c5ab2b",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-16T22:53:24.627844+00:00",
       "expires_at": "2026-12-16T23:03:24.627844+00:00",
       "candidate": {
@@ -1589,6 +1589,11 @@
       "timestamp": "2026-12-17T07:53:24.927621+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-17T08:22:28.150147+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -2284,6 +2289,10 @@
         },
         {
           "timestamp": "2026-12-16T22:53:24.927685+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-16T23:22:28.150206+00:00",
           "equity": 1000000.0
         }
       ],
@@ -2985,6 +2994,10 @@
         },
         {
           "timestamp": "2026-12-16T22:53:24.927685+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-16T23:22:28.150206+00:00",
           "equity": 1000000.0
         }
       ],
