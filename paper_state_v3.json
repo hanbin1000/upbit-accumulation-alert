@@ -42,22 +42,22 @@
       "message_id": 242
     },
     "KRW-HYPE": {
-      "nonce": "6fd2e9c9c755",
-      "status": "expired",
-      "created_at": "2026-12-08T14:15:40.050035+00:00",
-      "expires_at": "2026-12-08T14:25:40.050035+00:00",
+      "nonce": "fdded7da371e",
+      "status": "pending",
+      "created_at": "2026-12-16T23:55:21.997506+00:00",
+      "expires_at": "2026-12-17T00:05:21.997506+00:00",
       "candidate": {
         "market": "KRW-HYPE",
-        "price": 80150.0,
+        "price": 87600.0,
         "entry_score": 90,
-        "pattern": 87,
-        "stop": 78547.0,
-        "target1": 82554.5,
-        "target2": 84959.0,
+        "pattern": 90,
+        "stop": 85848.0,
+        "target1": 90228.0,
+        "target2": 92856.0,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 261
+      "message_id": 498
     },
     "KRW-STABLE": {
       "nonce": "4e6b1cf279ee",
@@ -565,7 +565,7 @@
     },
     "KRW-SUI": {
       "nonce": "2e2941258157",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-16T23:22:27.813762+00:00",
       "expires_at": "2026-12-16T23:32:27.813762+00:00",
       "candidate": {
@@ -690,22 +690,22 @@
       "message_id": 471
     },
     "KRW-PUNDIX": {
-      "nonce": "8faba0c5ab2b",
-      "status": "expired",
-      "created_at": "2026-12-16T22:53:24.627844+00:00",
-      "expires_at": "2026-12-16T23:03:24.627844+00:00",
+      "nonce": "fa205fb446ad",
+      "status": "pending",
+      "created_at": "2026-12-16T23:55:21.673972+00:00",
+      "expires_at": "2026-12-17T00:05:21.673972+00:00",
       "candidate": {
         "market": "KRW-PUNDIX",
-        "price": 86.2,
+        "price": 86.7,
         "entry_score": 100,
-        "pattern": 96,
-        "stop": 84.476,
-        "target1": 88.786,
-        "target2": 91.37200000000001,
+        "pattern": 75,
+        "stop": 84.96600000000001,
+        "target1": 89.301,
+        "target2": 91.902,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 493
+      "message_id": 497
     },
     "KRW-ZRX": {
       "nonce": "6cdb1ddae623",
@@ -1594,6 +1594,11 @@
       "timestamp": "2026-12-17T08:22:28.150147+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-17T08:55:22.287423+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -2293,6 +2298,10 @@
         },
         {
           "timestamp": "2026-12-16T23:22:28.150206+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-16T23:55:22.287501+00:00",
           "equity": 1000000.0
         }
       ],
@@ -2998,6 +3007,10 @@
         },
         {
           "timestamp": "2026-12-16T23:22:28.150206+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-16T23:55:22.287501+00:00",
           "equity": 1000000.0
         }
       ],
