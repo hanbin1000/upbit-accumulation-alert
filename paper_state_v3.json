@@ -764,7 +764,7 @@
   },
   "telegram_update_offset": 0,
   "realized_pnl": 0,
-  "daily_pnl_date": "2026-12-17",
+  "daily_pnl_date": "2026-12-18",
   "daily_realized_pnl": 0.0,
   "daily_start_equity": 1000000.0,
   "starting_equity": 1000000,
@@ -1730,6 +1730,11 @@
       "timestamp": "2026-12-17T23:42:01.116891+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-18T00:25:02.030888+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -2509,6 +2514,10 @@
         },
         {
           "timestamp": "2026-12-17T14:42:01.116938+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-17T15:25:02.030939+00:00",
           "equity": 1000000.0
         }
       ],
@@ -3294,6 +3303,10 @@
         },
         {
           "timestamp": "2026-12-17T14:42:01.116938+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-17T15:25:02.030939+00:00",
           "equity": 1000000.0
         }
       ],
