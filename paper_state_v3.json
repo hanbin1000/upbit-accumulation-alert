@@ -79,7 +79,7 @@
     },
     "KRW-SOL": {
       "nonce": "07bfe3d98e27",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T14:52:21.138658+00:00",
       "expires_at": "2026-12-18T15:02:21.138658+00:00",
       "candidate": {
@@ -97,7 +97,7 @@
     },
     "KRW-XRP": {
       "nonce": "1c4fdd18aa76",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T14:52:20.415797+00:00",
       "expires_at": "2026-12-18T15:02:20.415797+00:00",
       "candidate": {
@@ -187,7 +187,7 @@
     },
     "KRW-ONDO": {
       "nonce": "2988fda0e5f1",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T14:52:19.716234+00:00",
       "expires_at": "2026-12-18T15:02:19.716234+00:00",
       "candidate": {
@@ -331,7 +331,7 @@
     },
     "KRW-NEAR": {
       "nonce": "e7944eb76725",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T14:52:19.369391+00:00",
       "expires_at": "2026-12-18T15:02:19.369391+00:00",
       "candidate": {
@@ -457,7 +457,7 @@
     },
     "KRW-DOGE": {
       "nonce": "ac43f17eb164",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T14:52:21.479019+00:00",
       "expires_at": "2026-12-18T15:02:21.479019+00:00",
       "candidate": {
@@ -565,7 +565,7 @@
     },
     "KRW-SUI": {
       "nonce": "c839bf45e2fd",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T14:52:20.060658+00:00",
       "expires_at": "2026-12-18T15:02:20.060658+00:00",
       "candidate": {
@@ -817,7 +817,7 @@
     },
     "KRW-AVNT": {
       "nonce": "44dff570baea",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T14:52:19.012396+00:00",
       "expires_at": "2026-12-18T15:02:19.012396+00:00",
       "candidate": {
@@ -835,7 +835,7 @@
     },
     "KRW-WLD": {
       "nonce": "31332416eeae",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T14:52:20.781542+00:00",
       "expires_at": "2026-12-18T15:02:20.781542+00:00",
       "candidate": {
@@ -854,7 +854,7 @@
   },
   "telegram_update_offset": 0,
   "realized_pnl": 0,
-  "daily_pnl_date": "2026-12-18",
+  "daily_pnl_date": "2026-12-19",
   "daily_realized_pnl": 0.0,
   "daily_start_equity": 1000000.0,
   "starting_equity": 1000000,
@@ -1990,6 +1990,11 @@
       "timestamp": "2026-12-18T23:52:21.826959+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-19T00:28:23.545883+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -2905,6 +2910,10 @@
         },
         {
           "timestamp": "2026-12-18T14:52:21.827030+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-18T15:28:23.545948+00:00",
           "equity": 1000000.0
         }
       ],
@@ -3826,6 +3835,10 @@
         },
         {
           "timestamp": "2026-12-18T14:52:21.827030+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-18T15:28:23.545948+00:00",
           "equity": 1000000.0
         }
       ],
