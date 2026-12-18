@@ -42,22 +42,22 @@
       "message_id": 242
     },
     "KRW-HYPE": {
-      "nonce": "d69ab25c995a",
-      "status": "expired",
-      "created_at": "2026-12-17T20:31:52.601177+00:00",
-      "expires_at": "2026-12-17T20:41:52.601177+00:00",
+      "nonce": "d9a944308d18",
+      "status": "pending",
+      "created_at": "2026-12-18T09:30:20.741723+00:00",
+      "expires_at": "2026-12-18T09:40:20.741723+00:00",
       "candidate": {
         "market": "KRW-HYPE",
-        "price": 88050.0,
+        "price": 86750.0,
         "entry_score": 100,
         "pattern": 81,
-        "stop": 86289.0,
-        "target1": 90691.5,
-        "target2": 93333.0,
+        "stop": 85015.0,
+        "target1": 89352.5,
+        "target2": 91955.0,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 538
+      "message_id": 572
     },
     "KRW-STABLE": {
       "nonce": "4e6b1cf279ee",
@@ -97,7 +97,7 @@
     },
     "KRW-XRP": {
       "nonce": "c11ac501d068",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T08:51:26.504564+00:00",
       "expires_at": "2026-12-18T09:01:26.504564+00:00",
       "candidate": {
@@ -205,7 +205,7 @@
     },
     "KRW-ETH": {
       "nonce": "4a55b9789434",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T08:51:26.870969+00:00",
       "expires_at": "2026-12-18T09:01:26.870969+00:00",
       "candidate": {
@@ -331,7 +331,7 @@
     },
     "KRW-NEAR": {
       "nonce": "e24d26ca225b",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-18T08:51:27.263051+00:00",
       "expires_at": "2026-12-18T09:01:27.263051+00:00",
       "candidate": {
@@ -1914,6 +1914,11 @@
       "timestamp": "2026-12-18T17:51:27.708078+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-18T18:30:21.115912+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -2797,6 +2802,10 @@
         },
         {
           "timestamp": "2026-12-18T08:51:27.708146+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-18T09:30:21.115982+00:00",
           "equity": 1000000.0
         }
       ],
@@ -3686,6 +3695,10 @@
         },
         {
           "timestamp": "2026-12-18T08:51:27.708146+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-18T09:30:21.115982+00:00",
           "equity": 1000000.0
         }
       ],
