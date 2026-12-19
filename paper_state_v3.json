@@ -187,7 +187,7 @@
     },
     "KRW-ONDO": {
       "nonce": "8ea1674d5088",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-19T00:19:29.554728+00:00",
       "expires_at": "2026-12-19T00:29:29.554728+00:00",
       "candidate": {
@@ -817,7 +817,7 @@
     },
     "KRW-AVNT": {
       "nonce": "93854db6783b",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-19T00:19:30.637961+00:00",
       "expires_at": "2026-12-19T00:29:30.637961+00:00",
       "candidate": {
@@ -835,7 +835,7 @@
     },
     "KRW-WLD": {
       "nonce": "f41d35a8afb5",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-19T00:19:29.921186+00:00",
       "expires_at": "2026-12-19T00:29:29.921186+00:00",
       "candidate": {
@@ -871,7 +871,7 @@
     },
     "KRW-DRV": {
       "nonce": "248c00ef96bc",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-19T00:19:30.281599+00:00",
       "expires_at": "2026-12-19T00:29:30.281599+00:00",
       "candidate": {
@@ -2101,6 +2101,11 @@
       "timestamp": "2026-12-19T09:19:30.993250+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-19T10:25:45.689592+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -3076,6 +3081,10 @@
         },
         {
           "timestamp": "2026-12-19T00:19:30.993311+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-19T01:25:45.689663+00:00",
           "equity": 1000000.0
         }
       ],
@@ -4057,6 +4066,10 @@
         },
         {
           "timestamp": "2026-12-19T00:19:30.993311+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-19T01:25:45.689663+00:00",
           "equity": 1000000.0
         }
       ],
