@@ -64,6 +64,17 @@ class AuditReplayCheckTests(unittest.TestCase):
         self.assertEqual(report["records"], 1)
         self.assertEqual(report["reason_counts"], {"candidate": 1})
 
+    def test_non_object_json_records_fail_closed_without_crashing(self):
+        self.assertEqual(check_record([]), ["invalid_record_shape"])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "audit.jsonl"
+            path.write_text('[1, 2]\nnull\n7\n"not-an-object"\n', encoding="utf-8")
+            report = audit_file(path)
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["records"], 4)
+        self.assertEqual(report["malformed_json_lines"], 0)
+        self.assertEqual(report["issue_counts"], {"invalid_record_shape": 4})
+
 
 if __name__ == "__main__":
     unittest.main()
