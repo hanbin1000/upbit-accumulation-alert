@@ -11,6 +11,9 @@ from scoring import classify_candidate, score_candidate
 
 
 def check_record(record):
+    if not isinstance(record, dict):
+        return ["invalid_record_shape"]
+
     issues = []
     if record.get("reason") in {
         "insufficient_candles", "malformed_market_or_candle_data",
@@ -24,6 +27,9 @@ def check_record(record):
         candle = record.get("closed_candle")
         if not isinstance(candle, dict):
             return ["missing_flat_candle_evidence"]
+        features = record.get("features")
+        if features is not None and not isinstance(features, dict):
+            return ["invalid_features_shape"]
         try:
             high, low, close, open_price = (
                 float(candle["high"]), float(candle["low"]),
@@ -35,7 +41,7 @@ def check_record(record):
                 return ["flat_candle_range_mismatch"]
             if record.get("eligible") is not False or record.get("category") is not None:
                 return ["flat_candle_incorrectly_eligible"]
-            if record.get("features", {}).get("close_position") is not None:
+            if isinstance(features, dict) and features.get("close_position") is not None:
                 return ["flat_candle_close_position_must_be_null"]
             return []
         except (KeyError, TypeError, ValueError, OverflowError):
@@ -152,6 +158,9 @@ def audit_file(path):
             except json.JSONDecodeError:
                 malformed += 1
                 issue_counts["invalid_json"] += 1
+                continue
+            if not isinstance(record, dict):
+                issue_counts["invalid_record_shape"] += 1
                 continue
             counts[str(record.get("reason", "missing_reason"))] += 1
             for issue in check_record(record):
