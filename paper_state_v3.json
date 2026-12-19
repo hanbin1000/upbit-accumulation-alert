@@ -7,7 +7,7 @@
   "pending_approvals": {
     "KRW-RITUAL": {
       "nonce": "2e03bea50e23",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-19T22:48:44.951990+00:00",
       "expires_at": "2026-12-19T22:58:44.951990+00:00",
       "candidate": {
@@ -420,22 +420,22 @@
       "message_id": 361
     },
     "KRW-DATA": {
-      "nonce": "a5e463482971",
-      "status": "expired",
-      "created_at": "2026-12-15T21:35:43.843767+00:00",
-      "expires_at": "2026-12-15T21:45:43.843767+00:00",
+      "nonce": "4c7fed5d496d",
+      "status": "pending",
+      "created_at": "2026-12-19T23:13:28.335855+00:00",
+      "expires_at": "2026-12-19T23:23:28.335855+00:00",
       "candidate": {
         "market": "KRW-DATA",
-        "price": 83.9,
+        "price": 84.1,
         "entry_score": 90,
-        "pattern": 72,
-        "stop": 82.22200000000001,
-        "target1": 86.417,
-        "target2": 88.93400000000001,
+        "pattern": 92,
+        "stop": 82.41799999999999,
+        "target1": 86.62299999999999,
+        "target2": 89.146,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 443
+      "message_id": 677
     },
     "KRW-IOTX": {
       "nonce": "d9fc9a996270",
@@ -2363,6 +2363,11 @@
       "timestamp": "2026-12-20T07:48:45.260648+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-20T08:13:28.731969+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -3490,6 +3495,10 @@
         },
         {
           "timestamp": "2026-12-19T22:48:45.260743+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-19T23:13:28.732039+00:00",
           "equity": 1000000.0
         }
       ],
@@ -4623,6 +4632,10 @@
         },
         {
           "timestamp": "2026-12-19T22:48:45.260743+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-19T23:13:28.732039+00:00",
           "equity": 1000000.0
         }
       ],
