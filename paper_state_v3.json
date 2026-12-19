@@ -169,7 +169,7 @@
     },
     "KRW-BTC": {
       "nonce": "7494f7c77620",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-19T08:11:26.327754+00:00",
       "expires_at": "2026-12-19T08:21:26.327754+00:00",
       "candidate": {
@@ -205,7 +205,7 @@
     },
     "KRW-ETH": {
       "nonce": "423602be17b8",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-19T08:11:25.776113+00:00",
       "expires_at": "2026-12-19T08:21:25.776113+00:00",
       "candidate": {
@@ -258,22 +258,22 @@
       "message_id": 288
     },
     "KRW-FF": {
-      "nonce": "30dc758ac0ce",
-      "status": "expired",
-      "created_at": "2026-12-18T12:16:28.459829+00:00",
-      "expires_at": "2026-12-18T12:26:28.459829+00:00",
+      "nonce": "db402ba96095",
+      "status": "pending",
+      "created_at": "2026-12-19T08:49:54.397401+00:00",
+      "expires_at": "2026-12-19T08:59:54.397401+00:00",
       "candidate": {
         "market": "KRW-FF",
-        "price": 63.7,
-        "entry_score": 87,
-        "pattern": 86,
-        "stop": 62.426,
-        "target1": 65.611,
-        "target2": 67.522,
+        "price": 72.3,
+        "entry_score": 96,
+        "pattern": 83,
+        "stop": 70.854,
+        "target1": 74.469,
+        "target2": 76.638,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 577
+      "message_id": 633
     },
     "KRW-BREV": {
       "nonce": "d27185640c02",
@@ -2174,6 +2174,11 @@
       "timestamp": "2026-12-19T17:11:26.676613+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-19T17:49:54.698691+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -3193,6 +3198,10 @@
         },
         {
           "timestamp": "2026-12-19T08:11:26.676689+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-19T08:49:54.698773+00:00",
           "equity": 1000000.0
         }
       ],
@@ -4218,6 +4227,10 @@
         },
         {
           "timestamp": "2026-12-19T08:11:26.676689+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-19T08:49:54.698773+00:00",
           "equity": 1000000.0
         }
       ],
