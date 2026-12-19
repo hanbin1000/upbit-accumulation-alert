@@ -886,6 +886,24 @@
       },
       "notification_sent": true,
       "message_id": 613
+    },
+    "KRW-KAVA": {
+      "nonce": "67dc64a3db0f",
+      "status": "pending",
+      "created_at": "2026-12-19T05:19:44.226381+00:00",
+      "expires_at": "2026-12-19T05:29:44.226381+00:00",
+      "candidate": {
+        "market": "KRW-KAVA",
+        "price": 40.1,
+        "entry_score": 82,
+        "pattern": 73,
+        "stop": 39.298,
+        "target1": 41.303000000000004,
+        "target2": 42.506,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 622
     }
   },
   "telegram_update_offset": 0,
@@ -2131,6 +2149,11 @@
       "timestamp": "2026-12-19T13:49:06.015490+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-19T14:19:44.518093+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -3130,6 +3153,10 @@
         },
         {
           "timestamp": "2026-12-19T04:49:06.015547+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-19T05:19:44.518174+00:00",
           "equity": 1000000.0
         }
       ],
@@ -4135,6 +4162,10 @@
         },
         {
           "timestamp": "2026-12-19T04:49:06.015547+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-19T05:19:44.518174+00:00",
           "equity": 1000000.0
         }
       ],
