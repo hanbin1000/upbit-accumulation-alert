@@ -600,22 +600,22 @@
       "message_id": 438
     },
     "KRW-TRUMP": {
-      "nonce": "ab3bf7ba42a9",
-      "status": "expired",
-      "created_at": "2026-12-18T07:02:01.963631+00:00",
-      "expires_at": "2026-12-18T07:12:01.963631+00:00",
+      "nonce": "7afa279dcdc2",
+      "status": "pending",
+      "created_at": "2026-12-19T05:55:51.027675+00:00",
+      "expires_at": "2026-12-19T06:05:51.027675+00:00",
       "candidate": {
         "market": "KRW-TRUMP",
-        "price": 1039.0,
+        "price": 1067.0,
         "entry_score": 100,
-        "pattern": 100,
-        "stop": 1018.22,
-        "target1": 1070.17,
-        "target2": 1101.3400000000001,
-        "budget": 150000
+        "pattern": 70,
+        "stop": 1045.66,
+        "target1": 1099.01,
+        "target2": 1131.02,
+        "budget": 200000
       },
       "notification_sent": true,
-      "message_id": 563
+      "message_id": 624
     },
     "KRW-TREE": {
       "nonce": "8b9e01ab135a",
@@ -889,7 +889,7 @@
     },
     "KRW-KAVA": {
       "nonce": "67dc64a3db0f",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-19T05:19:44.226381+00:00",
       "expires_at": "2026-12-19T05:29:44.226381+00:00",
       "candidate": {
@@ -2154,6 +2154,11 @@
       "timestamp": "2026-12-19T14:19:44.518093+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-19T14:55:51.401653+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -3157,6 +3162,10 @@
         },
         {
           "timestamp": "2026-12-19T05:19:44.518174+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-19T05:55:51.401714+00:00",
           "equity": 1000000.0
         }
       ],
@@ -4166,6 +4175,10 @@
         },
         {
           "timestamp": "2026-12-19T05:19:44.518174+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-19T05:55:51.401714+00:00",
           "equity": 1000000.0
         }
       ],
