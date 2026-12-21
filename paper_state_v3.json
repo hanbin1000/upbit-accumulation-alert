@@ -295,7 +295,7 @@
     },
     "KRW-SAHARA": {
       "nonce": "670b7a192071",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-21T20:15:54.418368+00:00",
       "expires_at": "2026-12-21T20:25:54.418368+00:00",
       "candidate": {
@@ -1048,6 +1048,24 @@
       },
       "notification_sent": true,
       "message_id": 755
+    },
+    "KRW-FOLD": {
+      "nonce": "9f3c464aca27",
+      "status": "pending",
+      "created_at": "2026-12-21T20:58:38.751344+00:00",
+      "expires_at": "2026-12-21T21:08:38.751344+00:00",
+      "candidate": {
+        "market": "KRW-FOLD",
+        "price": 30.8,
+        "entry_score": 100,
+        "pattern": 99,
+        "stop": 30.184,
+        "target1": 31.724,
+        "target2": 32.648,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 762
     }
   },
   "telegram_update_offset": 0,
@@ -2753,6 +2771,11 @@
       "timestamp": "2026-12-22T05:15:54.858154+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-22T05:58:39.093663+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -4120,6 +4143,10 @@
         },
         {
           "timestamp": "2026-12-21T20:15:54.858260+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-21T20:58:39.093732+00:00",
           "equity": 1000000.0
         }
       ],
@@ -5493,6 +5520,10 @@
         },
         {
           "timestamp": "2026-12-21T20:15:54.858260+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-21T20:58:39.093732+00:00",
           "equity": 1000000.0
         }
       ],
