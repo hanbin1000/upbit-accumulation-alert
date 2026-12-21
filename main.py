@@ -40,6 +40,10 @@ RISK_LIMITS = RiskLimits(
     max_consecutive_losses=3,
 )
 COOLDOWN_HOURS = 1
+# Explicit opt-in. The safe compatibility default remains Telegram approval.
+PAPER_ENTRY_MODE = os.getenv("PAPER_ENTRY_MODE", "telegram_approval").strip().lower()
+if PAPER_ENTRY_MODE not in {"auto", "telegram_approval"}:
+    PAPER_ENTRY_MODE = "telegram_approval"
 SCAN_LIMIT = 30
 MIN_TURNOVER = 1_000_000_000
 
@@ -263,6 +267,7 @@ def empty_state():
         "cooldowns": {},
         "pending_notifications": [],
         "pending_approvals": {},
+        "paper_auto_decisions": [],
         "telegram_update_offset": 0,
         "realized_pnl": 0.0,
         "daily_pnl_date": datetime.now(KST).date().isoformat(),
@@ -566,7 +571,7 @@ def daily_pnl_including_open_positions(state, ticker_by_market=None):
     return float(state.get("daily_realized_pnl", 0.0))
 
 
-def commit_paper_entry(state, market, position, budget, now=None):
+def commit_paper_entry(state, market, position, budget, now=None, entry_mode="telegram_approval"):
     """Atomically persist approval consumption, cash debit, and PAPER position.
 
     PaperBroker.buy is a local calculation with no external side effect, so the
@@ -576,8 +581,11 @@ def commit_paper_entry(state, market, position, budget, now=None):
     """
     approval = state.get("pending_approvals", {}).get(market)
     positions = state.get("positions", {})
-    if not isinstance(approval, dict) or approval.get("status") != "approved":
+    if entry_mode not in {"telegram_approval", "paper_auto"}:
         return False
+    if entry_mode == "telegram_approval":
+        if not isinstance(approval, dict) or approval.get("status") != "approved":
+            return False
     if not isinstance(positions, dict) or market in positions:
         return False
     if not isinstance(position, dict) or position.get("trade_id") is None:
@@ -595,9 +603,23 @@ def commit_paper_entry(state, market, position, budget, now=None):
         return False
 
     staged_state = copy.deepcopy(state)
-    staged_approval = staged_state["pending_approvals"][market]
-    staged_approval["status"] = "consumed"
-    staged_approval["consumed_at"] = (now or now_utc()).isoformat()
+    committed_at = (now or now_utc()).isoformat()
+    if entry_mode == "telegram_approval":
+        staged_approval = staged_state["pending_approvals"][market]
+        staged_approval["status"] = "consumed"
+        staged_approval["consumed_at"] = committed_at
+    else:
+        decisions = staged_state.setdefault("paper_auto_decisions", [])
+        if not isinstance(decisions, list):
+            return False
+        decisions.append({
+            "market": market,
+            "trade_id": position["trade_id"],
+            "decision": "paper_auto_entry_committed",
+            "reason": "advisor_buy_and_existing_risk_gates_passed",
+            "timestamp": committed_at,
+        })
+        staged_state["paper_auto_decisions"] = decisions[-500:]
     staged_state["cash"] = round(cash_value - budget_value, 2)
     staged_state["positions"][market] = copy.deepcopy(position)
     save_state(staged_state)
@@ -667,37 +689,40 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
         if budget < 5000:
             break
 
-        # No new virtual position without an explicit Telegram callback.
-        # Advisor BUY and risk checks above are repeated on this fresh scan.
-        if not TOKEN or not CHAT_ID:
-            print(f"APPROVAL_BLOCKED {market}: Telegram secrets unavailable")
-            continue
-        approval = state.setdefault("pending_approvals", {}).get(market)
-        if not isinstance(approval, dict) or approval.get("status") != "approved":
-            send_paper_approval_request(state, item, budget)
-            continue
-        try:
-            expires_at = datetime.fromisoformat(approval["expires_at"].replace("Z", "+00:00"))
-            requested_price = float(approval["candidate"]["price"])
-            approved_budget = int(approval["candidate"].get("budget", 0))
-            approved_score = int(approval["candidate"].get("entry_score", 0))
-        except (KeyError, TypeError, ValueError):
-            approval["status"] = "stale"
-            print(f"APPROVAL_INVALID {market}: malformed approval state")
-            continue
-        price_drift_pct = abs(float(item["price"]) / requested_price - 1) * 100 if requested_price > 0 else 999
-        if expires_at.tzinfo is None or now >= expires_at or price_drift_pct > 1.5:
-            approval["status"] = "stale"
-            print(f"APPROVAL_STALE {market}: expiry or price drift {price_drift_pct:.2f}%")
-            continue
-        if budget > approved_budget:
-            approval["status"] = "stale"
-            print(f"APPROVAL_BUDGET_REJECT {market}: current budget exceeds approved budget")
-            continue
-        if int(item["entry_score"]) < max(80, approved_score - 5):
-            approval["status"] = "stale"
-            print(f"APPROVAL_SCORE_REJECT {market}: current entry score fell materially")
-            continue
+        # Paper-auto is an explicit opt-in and still passes every advisor,
+        # deterministic risk, cooldown, position-count and sizing gate above.
+        # Telegram approval remains the default compatibility mode.
+        entry_mode = "paper_auto" if PAPER_ENTRY_MODE == "auto" else "telegram_approval"
+        if entry_mode == "telegram_approval":
+            if not TOKEN or not CHAT_ID:
+                print(f"APPROVAL_BLOCKED {market}: Telegram secrets unavailable")
+                continue
+            approval = state.setdefault("pending_approvals", {}).get(market)
+            if not isinstance(approval, dict) or approval.get("status") != "approved":
+                send_paper_approval_request(state, item, budget)
+                continue
+            try:
+                expires_at = datetime.fromisoformat(approval["expires_at"].replace("Z", "+00:00"))
+                requested_price = float(approval["candidate"]["price"])
+                approved_budget = int(approval["candidate"].get("budget", 0))
+                approved_score = int(approval["candidate"].get("entry_score", 0))
+            except (KeyError, TypeError, ValueError):
+                approval["status"] = "stale"
+                print(f"APPROVAL_INVALID {market}: malformed approval state")
+                continue
+            price_drift_pct = abs(float(item["price"]) / requested_price - 1) * 100 if requested_price > 0 else 999
+            if expires_at.tzinfo is None or now >= expires_at or price_drift_pct > 1.5:
+                approval["status"] = "stale"
+                print(f"APPROVAL_STALE {market}: expiry or price drift {price_drift_pct:.2f}%")
+                continue
+            if budget > approved_budget:
+                approval["status"] = "stale"
+                print(f"APPROVAL_BUDGET_REJECT {market}: current budget exceeds approved budget")
+                continue
+            if int(item["entry_score"]) < max(80, approved_score - 5):
+                approval["status"] = "stale"
+                print(f"APPROVAL_SCORE_REJECT {market}: current entry score fell materially")
+                continue
 
         entry = item["price"]
         # The broker fill is a local calculation, not an external side effect.
@@ -726,9 +751,10 @@ def open_paper_positions(state, groups, ticker_by_market=None, market_context_by
             "risk_multiplier": multiplier,
             "base_budget": base_budget,
             "initial_budget": budget,
+            "entry_mode": entry_mode,
         }
-        if not commit_paper_entry(state, market, position, budget, now):
-            print(f"APPROVAL_COMMIT_REJECT {market}: approval or account state changed")
+        if not commit_paper_entry(state, market, position, budget, now, entry_mode=entry_mode):
+            print(f"PAPER_ENTRY_COMMIT_REJECT {market}: approval or account state changed")
             continue
         opened.append((market, position))
 
