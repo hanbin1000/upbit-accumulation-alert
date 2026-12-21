@@ -34,6 +34,9 @@ def _load_jsonl(path):
 
 
 def _finite_number(value):
+    # bool is an int subclass; never present True/False as financial values.
+    if isinstance(value, bool):
+        return None
     try:
         number = float(value)
     except (TypeError, ValueError, OverflowError):
@@ -124,7 +127,13 @@ def build_paper_run_report(state, audit_rows):
     positions = state.get("positions", {})
     positions = positions if isinstance(positions, dict) else {}
     closed = [row for row in state.get("closed_trades", []) if isinstance(row, dict)]
-    realized = sum(_finite_number(row.get("pnl", 0)) or 0.0 for row in closed)
+    # Missing P&L is unknown, never a zero-profit exit.
+    closed_pnls = [_finite_number(row.get("pnl")) for row in closed]
+    realized = (
+        sum(closed_pnls)
+        if all(value is not None for value in closed_pnls)
+        else None
+    )
     open_trade_ids = {
         str(row.get("trade_id")) for row in positions.values()
         if isinstance(row, dict) and row.get("trade_id")
@@ -142,7 +151,10 @@ def build_paper_run_report(state, audit_rows):
         max(0.0, limits.max_daily_loss_krw - daily_loss_used)
         if daily_loss_used is not None else None
     )
-    consecutive_losses = count_consecutive_losing_lifecycles(closed, positions)
+    consecutive_losses = count_consecutive_losing_lifecycles(state.get("closed_trades", []), positions)
+    consecutive_losses_text = (
+        str(consecutive_losses) if consecutive_losses is not None else "검증 불가"
+    )
     max_drawdown = _finite_number(state.get("max_drawdown_pct"))
     risk_controls = {
         "daily_realized_pnl_krw": daily_pnl,
@@ -228,9 +240,9 @@ def build_paper_run_report(state, audit_rows):
         "### 가상매매 계정 요약",
         "- 운용 모드: PAPER ONLY · 실거래 주문 잠금",
         f"- 시작자산: {starting:,.0f}원 · 최근 평가자산: {equity_text} · 누적 수익률(스냅샷 기준): {return_text}",
-        f"- 청산 기록: {len(closed)}건 · 완료 포지션(추정): {completed_lifecycles}회 · 실현 손익 합계: {realized:+,.0f}원",
+        f"- 청산 기록: {len(closed)}건 · 완료 포지션(추정): {completed_lifecycles}회 · 실현 손익 합계: {f'{realized:+,.0f}원' if realized is not None else '검증 불가'}",
         f"- 보유 포지션: {len(positions)}개" + (f" ({', '.join(sorted(positions))})" if positions else ""),
-        f"- 위험 한도: 일일 손실 잔여 {daily_remaining_text} · 연속 손실 {consecutive_losses}/{limits.max_consecutive_losses} · 기록 MDD {drawdown_text} · 보유 슬롯 {len(positions)}/{limits.max_positions}",
+        f"- 위험 한도: 일일 손실 잔여 {daily_remaining_text} · 연속 손실 {consecutive_losses_text}/{limits.max_consecutive_losses} · 기록 MDD {drawdown_text} · 보유 슬롯 {len(positions)}/{limits.max_positions}",
         f"- 승인 대기: {approval_counts['pending']}건 · 승인됨: {approval_counts['approved']}건 · 소비됨: {approval_counts['consumed']}건 · 만료: {approval_counts['expired']}건",
         f"- 계좌 무결성: {result['account_integrity']['status']} · 소비 승인 연결 확인 {result['account_integrity']['consumed_approvals_checked']}건 · 연결 불명 {result['account_integrity']['unmatched_count']}건",
         f"- 최신 스캔 배치: {latest_scan['records']}개 기록 · 후보 {latest_scan['eligible']}개 · 후보 목록: {candidate_text}",
