@@ -780,22 +780,22 @@
       "message_id": 680
     },
     "KRW-TAIKO": {
-      "nonce": "413e6c9ae9d9",
-      "status": "expired",
-      "created_at": "2026-12-17T22:55:11.638582+00:00",
-      "expires_at": "2026-12-17T23:05:11.638582+00:00",
+      "nonce": "f63bbeaa1105",
+      "status": "pending",
+      "created_at": "2026-12-21T22:56:55.199764+00:00",
+      "expires_at": "2026-12-21T23:06:55.199764+00:00",
       "candidate": {
         "market": "KRW-TAIKO",
-        "price": 66.3,
+        "price": 59.4,
         "entry_score": 80,
-        "pattern": 70,
-        "stop": 64.97399999999999,
-        "target1": 68.289,
-        "target2": 70.278,
+        "pattern": 82,
+        "stop": 58.211999999999996,
+        "target1": 61.182,
+        "target2": 62.964,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 548
+      "message_id": 767
     },
     "KRW-MIRA": {
       "nonce": "5c855df2f39f",
@@ -2786,6 +2786,11 @@
       "timestamp": "2026-12-22T07:17:41.522238+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-22T07:56:55.561766+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -4165,6 +4170,10 @@
         },
         {
           "timestamp": "2026-12-21T22:17:41.522340+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-21T22:56:55.561856+00:00",
           "equity": 1000000.0
         }
       ],
@@ -5550,6 +5559,10 @@
         },
         {
           "timestamp": "2026-12-21T22:17:41.522340+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-21T22:56:55.561856+00:00",
           "equity": 1000000.0
         }
       ],
