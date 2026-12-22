@@ -222,22 +222,22 @@
       "message_id": 776
     },
     "KRW-PIEVERSE": {
-      "nonce": "54167e228732",
-      "status": "expired",
-      "created_at": "2026-12-21T21:37:16.498665+00:00",
-      "expires_at": "2026-12-21T21:47:16.498665+00:00",
+      "nonce": "42407ee1c97a",
+      "status": "pending",
+      "created_at": "2026-12-22T08:20:11.107219+00:00",
+      "expires_at": "2026-12-22T08:30:11.107219+00:00",
       "candidate": {
         "market": "KRW-PIEVERSE",
-        "price": 5225.0,
+        "price": 5220.0,
         "entry_score": 100,
-        "pattern": 74,
-        "stop": 5120.5,
-        "target1": 5381.75,
-        "target2": 5538.5,
+        "pattern": 80,
+        "stop": 5115.599999999999,
+        "target1": 5376.6,
+        "target2": 5533.200000000001,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 764
+      "message_id": 782
     },
     "KRW-AUCTION": {
       "nonce": "03ea2520d3a3",
@@ -2841,6 +2841,11 @@
       "timestamp": "2026-12-22T16:12:38.355968+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-22T17:20:11.464976+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -4264,6 +4269,10 @@
         },
         {
           "timestamp": "2026-12-22T07:12:38.356051+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-22T08:20:11.465147+00:00",
           "equity": 1000000.0
         }
       ],
@@ -5693,6 +5702,10 @@
         },
         {
           "timestamp": "2026-12-22T07:12:38.356051+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-22T08:20:11.465147+00:00",
           "equity": 1000000.0
         }
       ],
