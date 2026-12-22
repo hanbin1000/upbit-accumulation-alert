@@ -79,7 +79,7 @@
     },
     "KRW-SOL": {
       "nonce": "aa9637b865a4",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-22T21:04:38.019174+00:00",
       "expires_at": "2026-12-22T21:14:38.019174+00:00",
       "candidate": {
@@ -133,7 +133,7 @@
     },
     "KRW-DOS": {
       "nonce": "65f0596e22fa",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-22T21:04:38.702779+00:00",
       "expires_at": "2026-12-22T21:14:38.702779+00:00",
       "candidate": {
@@ -169,7 +169,7 @@
     },
     "KRW-BTC": {
       "nonce": "49a2b7a2eb23",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-22T21:04:39.028716+00:00",
       "expires_at": "2026-12-22T21:14:39.028716+00:00",
       "candidate": {
@@ -1069,7 +1069,7 @@
     },
     "KRW-WET": {
       "nonce": "3f6902f038f4",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-22T21:04:38.356837+00:00",
       "expires_at": "2026-12-22T21:14:38.356837+00:00",
       "candidate": {
@@ -1105,7 +1105,7 @@
     },
     "KRW-ZKC": {
       "nonce": "323476ebb91d",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-22T21:04:37.643031+00:00",
       "expires_at": "2026-12-22T21:14:37.643031+00:00",
       "candidate": {
@@ -2980,6 +2980,11 @@
       "timestamp": "2026-12-23T06:04:39.369289+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-23T06:40:15.046439+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -4471,6 +4476,10 @@
         },
         {
           "timestamp": "2026-12-22T21:04:39.369376+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-22T21:40:15.046508+00:00",
           "equity": 1000000.0
         }
       ],
@@ -5968,6 +5977,10 @@
         },
         {
           "timestamp": "2026-12-22T21:04:39.369376+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-22T21:40:15.046508+00:00",
           "equity": 1000000.0
         }
       ],
