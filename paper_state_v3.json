@@ -456,22 +456,22 @@
       "message_id": 422
     },
     "KRW-DOGE": {
-      "nonce": "0bd18a97c12b",
-      "status": "expired",
-      "created_at": "2026-12-22T10:42:06.106309+00:00",
-      "expires_at": "2026-12-22T10:52:06.106309+00:00",
+      "nonce": "2b7b0e716fb7",
+      "status": "pending",
+      "created_at": "2026-12-22T18:44:07.094891+00:00",
+      "expires_at": "2026-12-22T18:54:07.094891+00:00",
       "candidate": {
         "market": "KRW-DOGE",
-        "price": 65.0,
-        "entry_score": 92,
-        "pattern": 95,
-        "stop": 63.699999999999996,
-        "target1": 66.95,
-        "target2": 68.9,
+        "price": 64.8,
+        "entry_score": 100,
+        "pattern": 84,
+        "stop": 63.504,
+        "target1": 66.744,
+        "target2": 68.688,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 788
+      "message_id": 800
     },
     "KRW-MON": {
       "nonce": "0f4c74bec950",
@@ -1102,6 +1102,24 @@
       },
       "notification_sent": true,
       "message_id": 797
+    },
+    "KRW-ZKC": {
+      "nonce": "e2cfdc46856c",
+      "status": "pending",
+      "created_at": "2026-12-22T18:44:07.432515+00:00",
+      "expires_at": "2026-12-22T18:54:07.432515+00:00",
+      "candidate": {
+        "market": "KRW-ZKC",
+        "price": 23.6,
+        "entry_score": 100,
+        "pattern": 79,
+        "stop": 23.128,
+        "target1": 24.308000000000003,
+        "target2": 25.016000000000002,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 801
     }
   },
   "telegram_update_offset": 0,
@@ -2942,6 +2960,11 @@
       "timestamp": "2026-12-23T02:58:30.808182+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-23T03:44:07.758556+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -4417,6 +4440,10 @@
         },
         {
           "timestamp": "2026-12-22T17:58:30.808246+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-22T18:44:07.758647+00:00",
           "equity": 1000000.0
         }
       ],
@@ -5898,6 +5925,10 @@
         },
         {
           "timestamp": "2026-12-22T17:58:30.808246+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-22T18:44:07.758647+00:00",
           "equity": 1000000.0
         }
       ],
