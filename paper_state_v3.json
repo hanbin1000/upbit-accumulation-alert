@@ -1156,6 +1156,24 @@
       },
       "notification_sent": true,
       "message_id": 817
+    },
+    "KRW-XEC": {
+      "nonce": "f213cf79bc1e",
+      "status": "pending",
+      "created_at": "2026-12-23T14:56:28.278665+00:00",
+      "expires_at": "2026-12-23T15:06:28.278665+00:00",
+      "candidate": {
+        "market": "KRW-XEC",
+        "price": 0.00601,
+        "entry_score": 80,
+        "pattern": 85,
+        "stop": 0.0058898,
+        "target1": 0.0061903,
+        "target2": 0.0063706,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 836
     }
   },
   "telegram_update_offset": 0,
@@ -3121,6 +3139,11 @@
       "timestamp": "2026-12-23T23:04:48.973204+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-23T23:56:28.612903+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -4696,6 +4719,10 @@
         },
         {
           "timestamp": "2026-12-23T14:04:48.973343+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-23T14:56:28.613010+00:00",
           "equity": 1000000.0
         }
       ],
@@ -6277,6 +6304,10 @@
         },
         {
           "timestamp": "2026-12-23T14:04:48.973343+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-23T14:56:28.613010+00:00",
           "equity": 1000000.0
         }
       ],
