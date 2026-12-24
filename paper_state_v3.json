@@ -97,7 +97,7 @@
     },
     "KRW-XRP": {
       "nonce": "5efbc61add78",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-24T22:59:28.543243+00:00",
       "expires_at": "2026-12-24T23:09:28.543243+00:00",
       "candidate": {
@@ -169,7 +169,7 @@
     },
     "KRW-BTC": {
       "nonce": "d6294b011a78",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-24T22:59:27.982374+00:00",
       "expires_at": "2026-12-24T23:09:27.982374+00:00",
       "candidate": {
@@ -205,7 +205,7 @@
     },
     "KRW-ETH": {
       "nonce": "a2e0cfda852d",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-24T22:59:27.309608+00:00",
       "expires_at": "2026-12-24T23:09:27.309608+00:00",
       "candidate": {
@@ -330,22 +330,22 @@
       "message_id": 337
     },
     "KRW-NEAR": {
-      "nonce": "5b3ae9c58ebc",
+      "nonce": "523cb77f4736",
       "status": "pending",
-      "created_at": "2026-12-24T22:59:27.630201+00:00",
-      "expires_at": "2026-12-24T23:09:27.630201+00:00",
+      "created_at": "2026-12-24T23:37:15.115241+00:00",
+      "expires_at": "2026-12-24T23:47:15.115241+00:00",
       "candidate": {
         "market": "KRW-NEAR",
-        "price": 3014.0,
-        "entry_score": 97,
-        "pattern": 89,
-        "stop": 2953.72,
-        "target1": 3104.42,
-        "target2": 3194.84,
+        "price": 3029.0,
+        "entry_score": 98,
+        "pattern": 80,
+        "stop": 2968.42,
+        "target1": 3119.87,
+        "target2": 3210.7400000000002,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 915
+      "message_id": 920
     },
     "KRW-BSB": {
       "nonce": "df3cea735dda",
@@ -457,7 +457,7 @@
     },
     "KRW-DOGE": {
       "nonce": "8205dd392843",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-24T22:59:28.896670+00:00",
       "expires_at": "2026-12-24T23:09:28.896670+00:00",
       "candidate": {
@@ -3439,6 +3439,11 @@
       "timestamp": "2026-12-25T07:59:29.267474+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-25T08:37:15.422261+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -5182,6 +5187,10 @@
         },
         {
           "timestamp": "2026-12-24T22:59:29.267620+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-24T23:37:15.422406+00:00",
           "equity": 1000000.0
         }
       ],
@@ -6931,6 +6940,10 @@
         },
         {
           "timestamp": "2026-12-24T22:59:29.267620+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-24T23:37:15.422406+00:00",
           "equity": 1000000.0
         }
       ],
