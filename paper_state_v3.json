@@ -1210,6 +1210,24 @@
       },
       "notification_sent": true,
       "message_id": 847
+    },
+    "KRW-SKY": {
+      "nonce": "a1264203f5a1",
+      "status": "pending",
+      "created_at": "2026-12-24T07:34:53.080507+00:00",
+      "expires_at": "2026-12-24T07:44:53.080507+00:00",
+      "candidate": {
+        "market": "KRW-SKY",
+        "price": 60.9,
+        "entry_score": 100,
+        "pattern": 100,
+        "stop": 59.681999999999995,
+        "target1": 62.727,
+        "target2": 64.554,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 873
     }
   },
   "telegram_update_offset": 0,
@@ -3280,6 +3298,11 @@
       "timestamp": "2026-12-24T15:18:39.512259+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-24T16:34:53.434818+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -4939,6 +4962,10 @@
         },
         {
           "timestamp": "2026-12-24T06:18:39.512353+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-24T07:34:53.434900+00:00",
           "equity": 1000000.0
         }
       ],
@@ -6604,6 +6631,10 @@
         },
         {
           "timestamp": "2026-12-24T06:18:39.512353+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-24T07:34:53.434900+00:00",
           "equity": 1000000.0
         }
       ],
