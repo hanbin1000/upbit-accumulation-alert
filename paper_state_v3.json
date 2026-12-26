@@ -295,7 +295,7 @@
     },
     "KRW-SAHARA": {
       "nonce": "63f6995876c1",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-26T21:45:08.160725+00:00",
       "expires_at": "2026-12-26T21:55:08.160725+00:00",
       "candidate": {
@@ -331,7 +331,7 @@
     },
     "KRW-NEAR": {
       "nonce": "a11e1edb2a7f",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-26T21:45:08.505232+00:00",
       "expires_at": "2026-12-26T21:55:08.505232+00:00",
       "candidate": {
@@ -835,7 +835,7 @@
     },
     "KRW-WLD": {
       "nonce": "f2ad96ac4796",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-26T21:45:08.845052+00:00",
       "expires_at": "2026-12-26T21:55:08.845052+00:00",
       "candidate": {
@@ -1426,6 +1426,42 @@
       },
       "notification_sent": true,
       "message_id": 1007
+    },
+    "KRW-VANA": {
+      "nonce": "300c1e1efe23",
+      "status": "pending",
+      "created_at": "2026-12-26T22:16:09.368717+00:00",
+      "expires_at": "2026-12-26T22:26:09.368717+00:00",
+      "candidate": {
+        "market": "KRW-VANA",
+        "price": 849.0,
+        "entry_score": 100,
+        "pattern": 100,
+        "stop": 832.02,
+        "target1": 874.47,
+        "target2": 899.94,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 1017
+    },
+    "KRW-ORDER": {
+      "nonce": "bdf0b6672898",
+      "status": "pending",
+      "created_at": "2026-12-26T22:16:09.701777+00:00",
+      "expires_at": "2026-12-26T22:26:09.701777+00:00",
+      "candidate": {
+        "market": "KRW-ORDER",
+        "price": 26.2,
+        "entry_score": 100,
+        "pattern": 73,
+        "stop": 25.676,
+        "target1": 26.986,
+        "target2": 27.772000000000002,
+        "budget": 150000
+      },
+      "notification_sent": true,
+      "message_id": 1018
     }
   },
   "telegram_update_offset": 0,
@@ -3936,6 +3972,11 @@
       "timestamp": "2026-12-27T06:45:09.191309+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-27T07:16:10.039272+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -5947,6 +5988,10 @@
         },
         {
           "timestamp": "2026-12-26T21:45:09.191432+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-26T22:16:10.039439+00:00",
           "equity": 1000000.0
         }
       ],
@@ -7964,6 +8009,10 @@
         },
         {
           "timestamp": "2026-12-26T21:45:09.191432+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-26T22:16:10.039439+00:00",
           "equity": 1000000.0
         }
       ],
