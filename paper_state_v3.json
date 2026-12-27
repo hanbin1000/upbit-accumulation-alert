@@ -78,22 +78,22 @@
       "message_id": 258
     },
     "KRW-SOL": {
-      "nonce": "e537533f72cf",
-      "status": "expired",
-      "created_at": "2026-12-26T18:14:05.515016+00:00",
-      "expires_at": "2026-12-26T18:24:05.515016+00:00",
+      "nonce": "65a37902b4bd",
+      "status": "pending",
+      "created_at": "2026-12-27T10:24:42.820605+00:00",
+      "expires_at": "2026-12-27T10:34:42.820605+00:00",
       "candidate": {
         "market": "KRW-SOL",
-        "price": 81450.0,
-        "entry_score": 80,
-        "pattern": 85,
-        "stop": 79821.0,
-        "target1": 83893.5,
-        "target2": 86337.0,
+        "price": 81400.0,
+        "entry_score": 100,
+        "pattern": 72,
+        "stop": 79772.0,
+        "target1": 83842.0,
+        "target2": 86284.0,
         "budget": 150000
       },
       "notification_sent": true,
-      "message_id": 1004
+      "message_id": 1046
     },
     "KRW-XRP": {
       "nonce": "9f63710b2c55",
@@ -4057,6 +4057,11 @@
       "timestamp": "2026-12-27T18:53:02.235008+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-27T19:24:43.176342+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -6136,6 +6141,10 @@
         },
         {
           "timestamp": "2026-12-27T09:53:02.235095+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-27T10:24:43.176428+00:00",
           "equity": 1000000.0
         }
       ],
@@ -8221,6 +8230,10 @@
         },
         {
           "timestamp": "2026-12-27T09:53:02.235095+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-27T10:24:43.176428+00:00",
           "equity": 1000000.0
         }
       ],
