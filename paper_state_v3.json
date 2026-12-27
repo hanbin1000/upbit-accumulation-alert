@@ -79,7 +79,7 @@
     },
     "KRW-SOL": {
       "nonce": "9e2562f6c1cd",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-27T22:15:10.376853+00:00",
       "expires_at": "2026-12-27T22:25:10.376853+00:00",
       "candidate": {
@@ -457,7 +457,7 @@
     },
     "KRW-DOGE": {
       "nonce": "47aa10b6b775",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-27T22:15:11.138647+00:00",
       "expires_at": "2026-12-27T22:25:11.138647+00:00",
       "candidate": {
@@ -1501,7 +1501,7 @@
     },
     "KRW-HYPER": {
       "nonce": "db54c77bf87f",
-      "status": "pending",
+      "status": "expired",
       "created_at": "2026-12-27T22:15:10.773139+00:00",
       "expires_at": "2026-12-27T22:25:10.773139+00:00",
       "candidate": {
@@ -4216,6 +4216,11 @@
       "timestamp": "2026-12-28T07:15:11.504004+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-28T07:52:24.757663+09:00",
+      "equity": 1000000.0,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
@@ -6379,6 +6384,10 @@
         },
         {
           "timestamp": "2026-12-27T22:15:11.504147+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-27T22:52:24.757751+00:00",
           "equity": 1000000.0
         }
       ],
@@ -8548,6 +8557,10 @@
         },
         {
           "timestamp": "2026-12-27T22:15:11.504147+00:00",
+          "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-27T22:52:24.757751+00:00",
           "equity": 1000000.0
         }
       ],
