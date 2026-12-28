@@ -1,6 +1,28 @@
 {
-  "cash": 1000000,
-  "positions": {},
+  "cash": 850000.0,
+  "positions": {
+    "KRW-EGLD": {
+      "entry": 3242.2389999999996,
+      "requested_entry": 3239.0,
+      "quantity": 46.24119320013115,
+      "cost_remaining": 150000,
+      "entry_fee": 75.0,
+      "stop": 3177.3942199999997,
+      "target1": 3339.5061699999997,
+      "target2": 3436.7733399999997,
+      "target1_done": false,
+      "opened_at": "2026-12-28T13:36:36.650810+00:00",
+      "trade_id": "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
+      "pattern": 76,
+      "entry_score": 100,
+      "strategy": "강한 매집 후보",
+      "risk_profile": "보수",
+      "risk_multiplier": 0.75,
+      "base_budget": 200000,
+      "initial_budget": 150000,
+      "entry_mode": "paper_auto"
+    }
+  },
   "closed_trades": [],
   "cooldowns": {},
   "pending_notifications": [],
@@ -1525,7 +1547,7 @@
   "daily_start_equity": 1000000.0,
   "starting_equity": 1000000,
   "peak_equity": 1000000.0,
-  "max_drawdown_pct": 0.0,
+  "max_drawdown_pct": 0.044936,
   "equity_snapshots": [
     {
       "timestamp": "2026-12-08T08:17:00+09:00",
@@ -4296,13 +4318,31 @@
       "timestamp": "2026-12-28T21:25:45.994774+09:00",
       "equity": 1000000.0,
       "unrealized_pnl": 0.0
+    },
+    {
+      "timestamp": "2026-12-28T22:36:36.661516+09:00",
+      "equity": 999550.64,
+      "unrealized_pnl": -449.36
     }
   ],
   "shadow_accounts": {
     "dynamic": {
-      "cash": 1000000,
+      "cash": 850000,
       "starting_cash": 1000000,
-      "positions": {},
+      "positions": {
+        "KRW-EGLD": {
+          "entry": 3242.2389999999996,
+          "quantity": 46.24119320013115,
+          "cost_remaining": 150000,
+          "stop": 3177.3942199999997,
+          "target1": 3339.5061699999997,
+          "target2": 3436.7733399999997,
+          "target1_done": false,
+          "opened_at": "2026-12-28T13:36:36.650810+00:00",
+          "trade_id": "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
+          "risk_multiplier": 0.75
+        }
+      },
       "closed_trades": [],
       "equity_snapshots": [
         {
@@ -6524,18 +6564,35 @@
         {
           "timestamp": "2026-12-28T12:25:45.994884+00:00",
           "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-28T13:36:36.661618+00:00",
+          "equity": 999550.64
         }
       ],
       "peak_equity": 1000000.0,
-      "max_drawdown_pct": 0.0,
-      "entries_opened": 0,
+      "max_drawdown_pct": 0.044936,
+      "entries_opened": 1,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": []
     },
     "fixed": {
-      "cash": 1000000,
+      "cash": 800000,
       "starting_cash": 1000000,
-      "positions": {},
+      "positions": {
+        "KRW-EGLD": {
+          "entry": 3242.2389999999996,
+          "quantity": 61.65492426684153,
+          "cost_remaining": 200000,
+          "stop": 3177.3942199999997,
+          "target1": 3339.5061699999997,
+          "target2": 3436.7733399999997,
+          "target1_done": false,
+          "opened_at": "2026-12-28T13:36:36.650810+00:00",
+          "trade_id": "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
+          "risk_multiplier": 0.75
+        }
+      },
       "closed_trades": [],
       "equity_snapshots": [
         {
@@ -8757,11 +8814,15 @@
         {
           "timestamp": "2026-12-28T12:25:45.994884+00:00",
           "equity": 1000000.0
+        },
+        {
+          "timestamp": "2026-12-28T13:36:36.661618+00:00",
+          "equity": 999400.85
         }
       ],
       "peak_equity": 1000000.0,
-      "max_drawdown_pct": 0.0,
-      "entries_opened": 0,
+      "max_drawdown_pct": 0.059915,
+      "entries_opened": 1,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": []
     }
@@ -8769,5 +8830,14 @@
   "report_periods": {
     "week_start": "2026-12-28",
     "month": "2026-12"
-  }
+  },
+  "paper_auto_decisions": [
+    {
+      "market": "KRW-EGLD",
+      "trade_id": "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
+      "decision": "paper_auto_entry_committed",
+      "reason": "advisor_buy_and_existing_risk_gates_passed",
+      "timestamp": "2026-12-28T13:36:36.650810+00:00"
+    }
+  ]
 }
