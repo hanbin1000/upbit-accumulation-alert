@@ -53,6 +53,7 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
+          PAPER_ENTRY_MODE: auto
 
       - name: Check scan-audit consistency
         id: audit_replay
