@@ -1674,7 +1674,7 @@
   "daily_start_equity": 999458.29,
   "starting_equity": 1000000,
   "peak_equity": 1005792.91,
-  "max_drawdown_pct": 0.523388,
+  "max_drawdown_pct": 0.859008,
   "equity_snapshots": [
     {
       "timestamp": "2026-12-08T08:17:00+09:00",
@@ -4540,6 +4540,11 @@
       "timestamp": "2026-12-29T14:30:53.971288+09:00",
       "equity": 1003111.58,
       "unrealized_pnl": 8755.1
+    },
+    {
+      "timestamp": "2026-12-29T15:52:07.896340+09:00",
+      "equity": 997153.07,
+      "unrealized_pnl": 2796.59
     }
   ],
   "shadow_accounts": {
@@ -6930,10 +6935,14 @@
         {
           "timestamp": "2026-12-29T05:30:53.971402+00:00",
           "equity": 1003111.58
+        },
+        {
+          "timestamp": "2026-12-29T06:52:07.896525+00:00",
+          "equity": 997153.07
         }
       ],
       "peak_equity": 1005792.91,
-      "max_drawdown_pct": 0.523388,
+      "max_drawdown_pct": 0.859008,
       "entries_opened": 7,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
@@ -6942,7 +6951,8 @@
         "KRW-PIEVERSE|2026-12-28T17:47:01.964475+00:00",
         "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
         "KRW-WLD|2026-12-28T20:05:38.189345+00:00",
-        "KRW-UP2|2026-12-28T22:45:33.411903+00:00"
+        "KRW-UP2|2026-12-28T22:45:33.411903+00:00",
+        "KRW-ARX|2026-12-29T05:30:53.958371+00:00"
       ]
     },
     "fixed": {
@@ -9332,10 +9342,14 @@
         {
           "timestamp": "2026-12-29T05:30:53.971402+00:00",
           "equity": 1004291.81
+        },
+        {
+          "timestamp": "2026-12-29T06:52:07.896525+00:00",
+          "equity": 996347.13
         }
       ],
       "peak_equity": 1007729.71,
-      "max_drawdown_pct": 0.697851,
+      "max_drawdown_pct": 1.129527,
       "entries_opened": 7,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
@@ -9344,7 +9358,8 @@
         "KRW-PIEVERSE|2026-12-28T17:47:01.964475+00:00",
         "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
         "KRW-WLD|2026-12-28T20:05:38.189345+00:00",
-        "KRW-UP2|2026-12-28T22:45:33.411903+00:00"
+        "KRW-UP2|2026-12-28T22:45:33.411903+00:00",
+        "KRW-ARX|2026-12-29T05:30:53.958371+00:00"
       ]
     }
   },
