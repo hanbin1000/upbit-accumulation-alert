@@ -1,5 +1,5 @@
 {
-  "cash": 323647.51475613285,
+  "cash": 319356.48,
   "positions": {
     "KRW-EGLD": {
       "entry": 3242.2389999999996,
@@ -85,20 +85,20 @@
       "initial_budget": 150000,
       "entry_mode": "paper_auto"
     },
-    "KRW-UP2": {
-      "entry": 54.5545,
-      "requested_entry": 54.5,
-      "quantity": 2748.16926193073,
+    "KRW-ARX": {
+      "entry": 269.26899999999995,
+      "requested_entry": 269.0,
+      "quantity": 556.7852222127316,
       "cost_remaining": 150000,
       "entry_fee": 75.0,
-      "stop": 53.463409999999996,
-      "target1": 56.191134999999996,
-      "target2": 57.82777,
+      "stop": 263.88361999999995,
+      "target1": 277.34707,
+      "target2": 285.42513999999994,
       "target1_done": false,
-      "opened_at": "2026-12-28T22:45:33.411903+00:00",
-      "trade_id": "KRW-UP2|2026-12-28T22:45:33.411903+00:00",
-      "pattern": 85,
-      "entry_score": 100,
+      "opened_at": "2026-12-29T05:30:53.958371+00:00",
+      "trade_id": "KRW-ARX|2026-12-29T05:30:53.958371+00:00",
+      "pattern": 71,
+      "entry_score": 90,
       "strategy": "강한 매집 후보",
       "risk_profile": "보수",
       "risk_multiplier": 0.75,
@@ -133,10 +133,24 @@
       "closed_at": "2026-12-29T00:04:17.357374+00:00",
       "risk_multiplier": 0.75,
       "risk_profile": "보수"
+    },
+    {
+      "market": "KRW-UP2",
+      "entry": 54.5545,
+      "exit": 53.1,
+      "pnl": -4291.03,
+      "reason": "손절",
+      "strategy": "강한 매집 후보",
+      "trade_id": "KRW-UP2|2026-12-28T22:45:33.411903+00:00",
+      "opened_at": "2026-12-28T22:45:33.411903+00:00",
+      "closed_at": "2026-12-29T05:30:42.692987+00:00",
+      "risk_multiplier": 0.75,
+      "risk_profile": "보수"
     }
   ],
   "cooldowns": {
-    "KRW-PIEVERSE": "2026-12-28T20:05:25.877350+00:00"
+    "KRW-PIEVERSE": "2026-12-28T20:05:25.877350+00:00",
+    "KRW-UP2": "2026-12-29T05:30:42.692991+00:00"
   },
   "pending_notifications": [],
   "pending_approvals": {
@@ -1654,9 +1668,9 @@
     }
   },
   "telegram_update_offset": 0,
-  "realized_pnl": -1352.4884776749532,
+  "realized_pnl": -5643.519386972068,
   "daily_pnl_date": "2026-12-29",
-  "daily_realized_pnl": -1352.49,
+  "daily_realized_pnl": -5643.52,
   "daily_start_equity": 999458.29,
   "starting_equity": 1000000,
   "peak_equity": 1005792.91,
@@ -4521,11 +4535,16 @@
       "timestamp": "2026-12-29T12:31:18.322074+09:00",
       "equity": 1004254.79,
       "unrealized_pnl": 5607.27
+    },
+    {
+      "timestamp": "2026-12-29T14:30:53.971288+09:00",
+      "equity": 1003111.58,
+      "unrealized_pnl": 8755.1
     }
   ],
   "shadow_accounts": {
     "dynamic": {
-      "cash": 323647.511522325,
+      "cash": 319356.4806130279,
       "starting_cash": 1000000,
       "positions": {
         "KRW-EGLD": {
@@ -4576,16 +4595,16 @@
           "trade_id": "KRW-WLD|2026-12-28T20:05:38.189345+00:00",
           "risk_multiplier": 0.75
         },
-        "KRW-UP2": {
-          "entry": 54.5545,
-          "quantity": 2748.16926193073,
+        "KRW-ARX": {
+          "entry": 269.26899999999995,
+          "quantity": 556.7852222127316,
           "cost_remaining": 150000,
-          "stop": 53.463409999999996,
-          "target1": 56.191134999999996,
-          "target2": 57.82777,
+          "stop": 263.88361999999995,
+          "target1": 277.34707,
+          "target2": 285.42513999999994,
           "target1_done": false,
-          "opened_at": "2026-12-28T22:45:33.411903+00:00",
-          "trade_id": "KRW-UP2|2026-12-28T22:45:33.411903+00:00",
+          "opened_at": "2026-12-29T05:30:53.958371+00:00",
+          "trade_id": "KRW-ARX|2026-12-29T05:30:53.958371+00:00",
           "risk_multiplier": 0.75
         }
       },
@@ -4605,6 +4624,14 @@
           "closed_at": "2026-12-29T00:04:17.357337+00:00",
           "pnl": 2329.75,
           "reason": "1차 목표 부분매도"
+        },
+        {
+          "market": "KRW-UP2",
+          "trade_id": "KRW-UP2|2026-12-28T22:45:33.411903+00:00",
+          "opened_at": "2026-12-28T22:45:33.411903+00:00",
+          "closed_at": "2026-12-29T05:30:42.692946+00:00",
+          "pnl": -4291.03,
+          "reason": "손절"
         }
       ],
       "equity_snapshots": [
@@ -6899,11 +6926,15 @@
         {
           "timestamp": "2026-12-29T03:31:18.322156+00:00",
           "equity": 1004254.78
+        },
+        {
+          "timestamp": "2026-12-29T05:30:53.971402+00:00",
+          "equity": 1003111.58
         }
       ],
       "peak_equity": 1005792.91,
       "max_drawdown_pct": 0.523388,
-      "entries_opened": 6,
+      "entries_opened": 7,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
         "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
@@ -6915,7 +6946,7 @@
       ]
     },
     "fixed": {
-      "cash": 103196.6820297667,
+      "cash": 92618.34184768045,
       "starting_cash": 1000000,
       "positions": {
         "KRW-EGLD": {
@@ -6966,16 +6997,16 @@
           "trade_id": "KRW-WLD|2026-12-28T20:05:38.189345+00:00",
           "risk_multiplier": 0.75
         },
-        "KRW-UP2": {
-          "entry": 54.5545,
-          "quantity": 3572.620040509949,
-          "cost_remaining": 195000,
-          "stop": 53.463409999999996,
-          "target1": 56.191134999999996,
-          "target2": 57.82777,
+        "KRW-ARX": {
+          "entry": 269.26899999999995,
+          "quantity": 742.3802962836421,
+          "cost_remaining": 200000,
+          "stop": 263.88361999999995,
+          "target1": 277.34707,
+          "target2": 285.42513999999994,
           "target1_done": false,
-          "opened_at": "2026-12-28T22:45:33.411903+00:00",
-          "trade_id": "KRW-UP2|2026-12-28T22:45:33.411903+00:00",
+          "opened_at": "2026-12-29T05:30:53.958371+00:00",
+          "trade_id": "KRW-ARX|2026-12-29T05:30:53.958371+00:00",
           "risk_multiplier": 0.75
         }
       },
@@ -6995,6 +7026,14 @@
           "closed_at": "2026-12-29T00:04:17.357355+00:00",
           "pnl": 3106.34,
           "reason": "1차 목표 부분매도"
+        },
+        {
+          "market": "KRW-UP2",
+          "trade_id": "KRW-UP2|2026-12-28T22:45:33.411903+00:00",
+          "opened_at": "2026-12-28T22:45:33.411903+00:00",
+          "closed_at": "2026-12-29T05:30:42.692964+00:00",
+          "pnl": -5578.34,
+          "reason": "손절"
         }
       ],
       "equity_snapshots": [
@@ -9289,11 +9328,15 @@
         {
           "timestamp": "2026-12-29T03:31:18.322156+00:00",
           "equity": 1005770.35
+        },
+        {
+          "timestamp": "2026-12-29T05:30:53.971402+00:00",
+          "equity": 1004291.81
         }
       ],
       "peak_equity": 1007729.71,
       "max_drawdown_pct": 0.697851,
-      "entries_opened": 6,
+      "entries_opened": 7,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
         "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
@@ -9351,6 +9394,13 @@
       "decision": "paper_auto_entry_committed",
       "reason": "advisor_buy_and_existing_risk_gates_passed",
       "timestamp": "2026-12-28T22:45:33.411903+00:00"
+    },
+    {
+      "market": "KRW-ARX",
+      "trade_id": "KRW-ARX|2026-12-29T05:30:53.958371+00:00",
+      "decision": "paper_auto_entry_committed",
+      "reason": "advisor_buy_and_existing_risk_gates_passed",
+      "timestamp": "2026-12-29T05:30:53.958371+00:00"
     }
   ]
 }
