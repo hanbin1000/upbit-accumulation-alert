@@ -1674,7 +1674,7 @@
   "daily_start_equity": 999458.29,
   "starting_equity": 1000000,
   "peak_equity": 1005792.91,
-  "max_drawdown_pct": 0.859008,
+  "max_drawdown_pct": 1.007136,
   "equity_snapshots": [
     {
       "timestamp": "2026-12-08T08:17:00+09:00",
@@ -4545,6 +4545,11 @@
       "timestamp": "2026-12-29T15:52:07.896340+09:00",
       "equity": 997153.07,
       "unrealized_pnl": 2796.59
+    },
+    {
+      "timestamp": "2026-12-29T17:00:08.585233+09:00",
+      "equity": 995663.21,
+      "unrealized_pnl": 1306.73
     }
   ],
   "shadow_accounts": {
@@ -6939,10 +6944,14 @@
         {
           "timestamp": "2026-12-29T06:52:07.896525+00:00",
           "equity": 997153.07
+        },
+        {
+          "timestamp": "2026-12-29T08:00:08.585332+00:00",
+          "equity": 995663.21
         }
       ],
       "peak_equity": 1005792.91,
-      "max_drawdown_pct": 0.859008,
+      "max_drawdown_pct": 1.007136,
       "entries_opened": 7,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
@@ -9346,10 +9355,14 @@
         {
           "timestamp": "2026-12-29T06:52:07.896525+00:00",
           "equity": 996347.13
+        },
+        {
+          "timestamp": "2026-12-29T08:00:08.585332+00:00",
+          "equity": 994360.65
         }
       ],
       "peak_equity": 1007729.71,
-      "max_drawdown_pct": 1.129527,
+      "max_drawdown_pct": 1.326651,
       "entries_opened": 7,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
