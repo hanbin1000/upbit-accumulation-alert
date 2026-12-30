@@ -318,6 +318,7 @@ def shadow_account_summary(state, ticker_by_market, broker):
             "cash": float(account["cash"]),
             "equity": mark["equity"],
             "unrealized_pnl": mark["unrealized_pnl"],
+            "unpriced_markets": list(mark["unpriced_markets"]),
             "realized_pnl": realized,
             "closed_lifecycles": len(completed_lifecycles),
             "wins": len(winning_pnls),
@@ -369,6 +370,11 @@ def format_shadow_comparison(state, ticker_by_market, broker):
         f"관측 MDD(동적/고정): {dynamic['max_drawdown_pct']:.2f}% / {fixed['max_drawdown_pct']:.2f}%",
         f"청산 완료 포지션(동적/고정): {dynamic['closed_lifecycles']}회 / {fixed['closed_lifecycles']}회",
         f"현재 보유 종목(동적/고정): {dynamic['open_positions']}개 / {fixed['open_positions']}개",
+        (
+            "시세 확인 불가(동적/고정): "
+            f"{', '.join(dynamic['unpriced_markets']) or '없음'} / "
+            f"{', '.join(fixed['unpriced_markets']) or '없음'}"
+        ),
         f"공통 신호 진입 횟수(동적/고정): {dynamic['entries_opened']}회 / {fixed['entries_opened']}회",
         "※ 같은 승인 신호와 시세를 공유하지만 현금·진입 금액·청산·평가자산은 계좌별로 독립 계산합니다.",
         "※ 기본 계좌가 승인하지 않은 신호까지 별도로 탐색하는 완전 독립 전략 백테스트는 아닙니다.",
