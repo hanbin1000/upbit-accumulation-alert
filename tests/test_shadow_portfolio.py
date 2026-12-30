@@ -150,6 +150,11 @@ class ShadowPortfolioTests(unittest.TestCase):
         self.assertAlmostEqual(missing["equity"], 1_000_000)
         self.assertEqual(missing["unrealized_pnl"], 0.0)
         self.assertEqual(missing["unpriced_markets"], ["KRW-BTC"])
+        summary = shadow_account_summary(self.state, {}, self.broker)
+        self.assertEqual(summary["dynamic"]["unpriced_markets"], ["KRW-BTC"])
+        from shadow_portfolio import format_shadow_comparison
+        report = format_shadow_comparison(self.state, {}, self.broker)
+        self.assertTrue(any("시세 확인 불가" in line and "KRW-BTC" in line for line in report))
 
         invalid = _account_mark(
             account, {"KRW-BTC": {"trade_price": float("nan")}}, self.broker
