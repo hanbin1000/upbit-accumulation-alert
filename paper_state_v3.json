@@ -1,5 +1,5 @@
 {
-  "cash": 472444.45,
+  "cash": 272444.45,
   "positions": {
     "KRW-EGLD": {
       "entry": 3242.2389999999996,
@@ -83,6 +83,27 @@
       "risk_multiplier": 0.75,
       "base_budget": 200000,
       "initial_budget": 150000,
+      "entry_mode": "paper_auto"
+    },
+    "KRW-XRP": {
+      "entry": 1021.0199999999999,
+      "requested_entry": 1020.0,
+      "quantity": 195.78460754931345,
+      "cost_remaining": 200000,
+      "entry_fee": 100.0,
+      "stop": 1000.5995999999999,
+      "target1": 1051.6506,
+      "target2": 1082.2812,
+      "target1_done": false,
+      "opened_at": "2026-12-30T14:21:20.153271+00:00",
+      "trade_id": "KRW-XRP|2026-12-30T14:21:20.153271+00:00",
+      "pattern": 92,
+      "entry_score": 87,
+      "strategy": "강한 매집 후보",
+      "risk_profile": "기본",
+      "risk_multiplier": 1.0,
+      "base_budget": 200000,
+      "initial_budget": 200000,
       "entry_mode": "paper_auto"
     }
   },
@@ -4750,11 +4771,16 @@
       "timestamp": "2026-12-30T22:25:20.078262+09:00",
       "equity": 1001790.53,
       "unrealized_pnl": 4346.08
+    },
+    {
+      "timestamp": "2026-12-30T23:21:20.168336+09:00",
+      "equity": 1004852.1,
+      "unrealized_pnl": 7407.65
     }
   ],
   "shadow_accounts": {
     "dynamic": {
-      "cash": 472444.4496056213,
+      "cash": 272444.4496056213,
       "starting_cash": 1000000,
       "positions": {
         "KRW-EGLD": {
@@ -4804,6 +4830,18 @@
           "opened_at": "2026-12-30T10:57:09.368495+00:00",
           "trade_id": "KRW-BTC|2026-12-30T10:57:09.368495+00:00",
           "risk_multiplier": 0.75
+        },
+        "KRW-XRP": {
+          "entry": 1021.0199999999999,
+          "quantity": 195.78460754931345,
+          "cost_remaining": 200000,
+          "stop": 1000.5995999999999,
+          "target1": 1051.6506,
+          "target2": 1082.2812,
+          "target1_done": false,
+          "opened_at": "2026-12-30T14:21:20.153271+00:00",
+          "trade_id": "KRW-XRP|2026-12-30T14:21:20.153271+00:00",
+          "risk_multiplier": 1.0
         }
       },
       "closed_trades": [
@@ -7304,11 +7342,15 @@
         {
           "timestamp": "2026-12-30T13:25:20.078350+00:00",
           "equity": 1001790.53
+        },
+        {
+          "timestamp": "2026-12-30T14:21:20.168462+00:00",
+          "equity": 1004852.1
         }
       ],
       "peak_equity": 1005792.91,
       "max_drawdown_pct": 1.699763,
-      "entries_opened": 8,
+      "entries_opened": 9,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
         "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
@@ -7322,7 +7364,7 @@
       ]
     },
     "fixed": {
-      "cash": 296735.63383780495,
+      "cash": 96735.63383780495,
       "starting_cash": 1000000,
       "positions": {
         "KRW-EGLD": {
@@ -7372,6 +7414,18 @@
           "opened_at": "2026-12-30T10:57:09.368495+00:00",
           "trade_id": "KRW-BTC|2026-12-30T10:57:09.368495+00:00",
           "risk_multiplier": 0.75
+        },
+        "KRW-XRP": {
+          "entry": 1021.0199999999999,
+          "quantity": 195.78460754931345,
+          "cost_remaining": 200000,
+          "stop": 1000.5995999999999,
+          "target1": 1051.6506,
+          "target2": 1082.2812,
+          "target1_done": false,
+          "opened_at": "2026-12-30T14:21:20.153271+00:00",
+          "trade_id": "KRW-XRP|2026-12-30T14:21:20.153271+00:00",
+          "risk_multiplier": 1.0
         }
       },
       "closed_trades": [
@@ -9872,11 +9926,15 @@
         {
           "timestamp": "2026-12-30T13:25:20.078350+00:00",
           "equity": 1002530.41
+        },
+        {
+          "timestamp": "2026-12-30T14:21:20.168462+00:00",
+          "equity": 1006812.21
         }
       ],
       "peak_equity": 1007729.71,
       "max_drawdown_pct": 2.248381,
-      "entries_opened": 8,
+      "entries_opened": 9,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
         "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
@@ -9950,6 +10008,13 @@
       "decision": "paper_auto_entry_committed",
       "reason": "advisor_buy_and_existing_risk_gates_passed",
       "timestamp": "2026-12-30T10:57:09.368495+00:00"
+    },
+    {
+      "market": "KRW-XRP",
+      "trade_id": "KRW-XRP|2026-12-30T14:21:20.153271+00:00",
+      "decision": "paper_auto_entry_committed",
+      "reason": "advisor_buy_and_existing_risk_gates_passed",
+      "timestamp": "2026-12-30T14:21:20.153271+00:00"
     }
   ]
 }
