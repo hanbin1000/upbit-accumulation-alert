@@ -141,6 +141,28 @@ class ShadowPortfolioTests(unittest.TestCase):
         # Meeting the sample threshold is not itself a strategy recommendation.
         self.assertFalse(any("승자" in line for line in report))
 
+    def test_missing_or_invalid_quote_keeps_book_cost_and_flags_unpriced_market(self):
+        mirror_shadow_entries(self.state, [("KRW-BTC", self.source_position())], self.broker)
+        account = self.state["shadow_accounts"]["dynamic"]
+        from shadow_portfolio import _account_mark
+
+        missing = _account_mark(account, {}, self.broker)
+        self.assertAlmostEqual(missing["equity"], 1_000_000)
+        self.assertEqual(missing["unrealized_pnl"], 0.0)
+        self.assertEqual(missing["unpriced_markets"], ["KRW-BTC"])
+
+        invalid = _account_mark(
+            account, {"KRW-BTC": {"trade_price": float("nan")}}, self.broker
+        )
+        self.assertAlmostEqual(invalid["equity"], 1_000_000)
+        self.assertEqual(invalid["unpriced_markets"], ["KRW-BTC"])
+
+        valid = _account_mark(
+            account, {"KRW-BTC": {"trade_price": 101_000}}, self.broker
+        )
+        self.assertEqual(valid["unpriced_markets"], [])
+        self.assertGreater(valid["unrealized_pnl"], 0)
+
     def test_shadow_drawdown_persists_after_old_snapshots_are_trimmed(self):
         account = self.state["shadow_accounts"]["dynamic"]
         account["peak_equity"] = 1_000_000
