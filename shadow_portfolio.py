@@ -224,14 +224,34 @@ def manage_shadow_accounts(state, ticker_by_market, broker):
 def _account_mark(account, ticker_by_market, broker):
     position_value = 0.0
     unrealized = 0.0
+    unpriced_markets = []
     for market, position in account["positions"].items():
-        ticker = ticker_by_market.get(market, {})
-        price = float(ticker.get("trade_price", position["entry"]))
+        ticker = ticker_by_market.get(market)
+        try:
+            price = float(ticker["trade_price"]) if isinstance(ticker, dict) else 0.0
+        except (KeyError, TypeError, ValueError, OverflowError):
+            price = 0.0
+
+        # Missing, malformed, non-finite, or non-positive quotes must not be
+        # replaced with the entry price. Keep book cost in equity and expose
+        # the stale holding so reports cannot mistake it for a fresh mark.
+        import math
+        if not math.isfinite(price) or price <= 0:
+            book_cost = float(position["cost_remaining"])
+            position_value += book_cost
+            unpriced_markets.append(market)
+            continue
+
         liquidation = broker.sell(market, price, position["quantity"])["received"]
         position_value += liquidation
         unrealized += liquidation - float(position["cost_remaining"])
     equity = float(account["cash"]) + position_value
-    return {"equity": equity, "position_value": position_value, "unrealized_pnl": unrealized}
+    return {
+        "equity": equity,
+        "position_value": position_value,
+        "unrealized_pnl": unrealized,
+        "unpriced_markets": unpriced_markets,
+    }
 
 
 def record_shadow_snapshots(state, ticker_by_market, broker):
