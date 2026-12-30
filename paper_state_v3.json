@@ -1,5 +1,5 @@
 {
-  "cash": 351883.1257204609,
+  "cash": 201883.13,
   "positions": {
     "KRW-SOL": {
       "entry": 79879.79999999999,
@@ -83,6 +83,27 @@
       "risk_multiplier": 1.0,
       "base_budget": 200000,
       "initial_budget": 200000,
+      "entry_mode": "paper_auto"
+    },
+    "KRW-POWR": {
+      "entry": 53.35329999999999,
+      "requested_entry": 53.3,
+      "quantity": 2810.0417406233546,
+      "cost_remaining": 150000,
+      "entry_fee": 75.0,
+      "stop": 52.286233999999986,
+      "target1": 54.95389899999999,
+      "target2": 56.554497999999995,
+      "target1_done": false,
+      "opened_at": "2026-12-30T16:00:01.523793+00:00",
+      "trade_id": "KRW-POWR|2026-12-30T16:00:01.523793+00:00",
+      "pattern": 93,
+      "entry_score": 100,
+      "strategy": "강한 매집 후보",
+      "risk_profile": "보수",
+      "risk_multiplier": 0.75,
+      "base_budget": 200000,
+      "initial_budget": 150000,
       "entry_mode": "paper_auto"
     }
   },
@@ -4774,11 +4795,16 @@
       "timestamp": "2026-12-31T00:13:15.843138+09:00",
       "equity": 1003893.0,
       "unrealized_pnl": 2009.87
+    },
+    {
+      "timestamp": "2026-12-31T01:00:01.535773+09:00",
+      "equity": 1000752.36,
+      "unrealized_pnl": -1130.77
     }
   ],
   "shadow_accounts": {
     "dynamic": {
-      "cash": 351883.1253260821,
+      "cash": 201883.1253260821,
       "starting_cash": 1000000,
       "positions": {
         "KRW-SOL": {
@@ -4828,6 +4854,18 @@
           "opened_at": "2026-12-30T14:21:20.153271+00:00",
           "trade_id": "KRW-XRP|2026-12-30T14:21:20.153271+00:00",
           "risk_multiplier": 1.0
+        },
+        "KRW-POWR": {
+          "entry": 53.35329999999999,
+          "quantity": 2810.0417406233546,
+          "cost_remaining": 150000,
+          "stop": 52.286233999999986,
+          "target1": 54.95389899999999,
+          "target2": 56.554497999999995,
+          "target1_done": false,
+          "opened_at": "2026-12-30T16:00:01.523793+00:00",
+          "trade_id": "KRW-POWR|2026-12-30T16:00:01.523793+00:00",
+          "risk_multiplier": 0.75
         }
       },
       "closed_trades": [
@@ -7344,11 +7382,15 @@
         {
           "timestamp": "2026-12-30T15:13:15.843264+00:00",
           "equity": 1003893.0
+        },
+        {
+          "timestamp": "2026-12-30T16:00:01.535885+00:00",
+          "equity": 1000752.35
         }
       ],
       "peak_equity": 1005792.91,
       "max_drawdown_pct": 1.699763,
-      "entries_opened": 9,
+      "entries_opened": 10,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
         "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
@@ -7363,7 +7405,7 @@
       ]
     },
     "fixed": {
-      "cash": 202653.86813175277,
+      "cash": 2653.868131752766,
       "starting_cash": 1000000,
       "positions": {
         "KRW-SOL": {
@@ -7413,6 +7455,18 @@
           "opened_at": "2026-12-30T14:21:20.153271+00:00",
           "trade_id": "KRW-XRP|2026-12-30T14:21:20.153271+00:00",
           "risk_multiplier": 1.0
+        },
+        "KRW-POWR": {
+          "entry": 53.35329999999999,
+          "quantity": 3746.7223208311393,
+          "cost_remaining": 200000,
+          "stop": 52.286233999999986,
+          "target1": 54.95389899999999,
+          "target2": 56.554497999999995,
+          "target1_done": false,
+          "opened_at": "2026-12-30T16:00:01.523793+00:00",
+          "trade_id": "KRW-POWR|2026-12-30T16:00:01.523793+00:00",
+          "risk_multiplier": 0.75
         }
       },
       "closed_trades": [
@@ -9929,11 +9983,15 @@
         {
           "timestamp": "2026-12-30T15:13:15.843264+00:00",
           "equity": 1005989.56
+        },
+        {
+          "timestamp": "2026-12-30T16:00:01.535885+00:00",
+          "equity": 1002062.69
         }
       ],
       "peak_equity": 1007729.71,
       "max_drawdown_pct": 2.248381,
-      "entries_opened": 9,
+      "entries_opened": 10,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
         "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
@@ -10015,6 +10073,13 @@
       "decision": "paper_auto_entry_committed",
       "reason": "advisor_buy_and_existing_risk_gates_passed",
       "timestamp": "2026-12-30T14:21:20.153271+00:00"
+    },
+    {
+      "market": "KRW-POWR",
+      "trade_id": "KRW-POWR|2026-12-30T16:00:01.523793+00:00",
+      "decision": "paper_auto_entry_committed",
+      "reason": "advisor_buy_and_existing_risk_gates_passed",
+      "timestamp": "2026-12-30T16:00:01.523793+00:00"
     }
   ]
 }
