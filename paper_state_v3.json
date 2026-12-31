@@ -1,16 +1,16 @@
 {
-  "cash": 201883.13,
+  "cash": 437606.71536866284,
   "positions": {
     "KRW-SOL": {
       "entry": 79879.79999999999,
       "requested_entry": 79800.0,
-      "quantity": 1.8768825159802607,
-      "cost_remaining": 150000,
+      "quantity": 0.9384412579901303,
+      "cost_remaining": 75000.0,
       "entry_fee": 75.0,
       "stop": 78282.20399999998,
       "target1": 82276.19399999999,
       "target2": 84672.58799999999,
-      "target1_done": false,
+      "target1_done": true,
       "opened_at": "2026-12-28T17:00:55.813924+00:00",
       "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
       "pattern": 70,
@@ -25,13 +25,13 @@
     "KRW-ETH": {
       "entry": 2101099.0,
       "requested_entry": 2099000.0,
-      "quantity": 0.0713555144236421,
-      "cost_remaining": 150000,
+      "quantity": 0.03567775721182105,
+      "cost_remaining": 75000.0,
       "entry_fee": 75.0,
       "stop": 2059077.02,
       "target1": 2164131.97,
       "target2": 2227164.94,
-      "target1_done": false,
+      "target1_done": true,
       "opened_at": "2026-12-28T20:05:38.189345+00:00",
       "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
       "pattern": 85,
@@ -46,13 +46,13 @@
     "KRW-BTC": {
       "entry": 65700634.99999999,
       "requested_entry": 65635000.0,
-      "quantity": 0.0022819414150258978,
-      "cost_remaining": 150000,
+      "quantity": 0.0011409707075129489,
+      "cost_remaining": 75000.0,
       "entry_fee": 75.0,
       "stop": 64386622.29999999,
       "target1": 67671654.05,
       "target2": 69642673.1,
-      "target1_done": false,
+      "target1_done": true,
       "opened_at": "2026-12-30T10:57:09.368495+00:00",
       "trade_id": "KRW-BTC|2026-12-30T10:57:09.368495+00:00",
       "pattern": 87,
@@ -196,6 +196,45 @@
       "trade_id": "KRW-EGLD|2026-12-28T13:36:36.650810+00:00",
       "opened_at": "2026-12-28T13:36:36.650810+00:00",
       "closed_at": "2026-12-30T15:13:02.887910+00:00",
+      "risk_multiplier": 0.75,
+      "risk_profile": "보수"
+    },
+    {
+      "market": "KRW-SOL",
+      "entry": 79879.79999999999,
+      "exit": 83000.0,
+      "pnl": 2773.83,
+      "reason": "1차 목표 부분매도",
+      "strategy": "강한 매집 후보",
+      "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
+      "opened_at": "2026-12-28T17:00:55.813924+00:00",
+      "closed_at": "2026-12-31T01:27:34.937560+00:00",
+      "risk_multiplier": 0.75,
+      "risk_profile": "보수"
+    },
+    {
+      "market": "KRW-ETH",
+      "entry": 2101099.0,
+      "exit": 2223000.0,
+      "pnl": 4192.73,
+      "reason": "1차 목표 부분매도",
+      "strategy": "강한 매집 후보",
+      "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
+      "opened_at": "2026-12-28T20:05:38.189345+00:00",
+      "closed_at": "2026-12-31T01:27:34.937575+00:00",
+      "risk_multiplier": 0.75,
+      "risk_profile": "보수"
+    },
+    {
+      "market": "KRW-BTC",
+      "entry": 65700634.99999999,
+      "exit": 69130000.0,
+      "pnl": 3757.03,
+      "reason": "1차 목표 부분매도",
+      "strategy": "강한 매집 후보",
+      "trade_id": "KRW-BTC|2026-12-30T10:57:09.368495+00:00",
+      "opened_at": "2026-12-30T10:57:09.368495+00:00",
+      "closed_at": "2026-12-31T01:27:34.937584+00:00",
       "risk_multiplier": 0.75,
       "risk_profile": "보수"
     }
@@ -1723,12 +1762,12 @@
     }
   },
   "telegram_update_offset": 0,
-  "realized_pnl": 1883.1253260822123,
+  "realized_pnl": 12606.710694745081,
   "daily_pnl_date": "2026-12-31",
-  "daily_realized_pnl": 4438.68,
+  "daily_realized_pnl": 15162.27,
   "daily_start_equity": 1003893.0,
   "starting_equity": 1000000,
-  "peak_equity": 1014028.46,
+  "peak_equity": 1030034.67,
   "max_drawdown_pct": 1.699763,
   "equity_snapshots": [
     {
@@ -4860,45 +4899,50 @@
       "timestamp": "2026-12-31T09:20:38.545423+09:00",
       "equity": 1014028.46,
       "unrealized_pnl": 12145.33
+    },
+    {
+      "timestamp": "2026-12-31T10:27:47.184353+09:00",
+      "equity": 1030034.67,
+      "unrealized_pnl": 17427.96
     }
   ],
   "shadow_accounts": {
     "dynamic": {
-      "cash": 201883.1253260821,
+      "cash": 437606.71069474495,
       "starting_cash": 1000000,
       "positions": {
         "KRW-SOL": {
           "entry": 79879.79999999999,
-          "quantity": 1.8768825159802607,
-          "cost_remaining": 150000,
+          "quantity": 0.9384412579901303,
+          "cost_remaining": 75000.0,
           "stop": 78282.20399999998,
           "target1": 82276.19399999999,
           "target2": 84672.58799999999,
-          "target1_done": false,
+          "target1_done": true,
           "opened_at": "2026-12-28T17:00:55.813924+00:00",
           "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
           "risk_multiplier": 0.75
         },
         "KRW-ETH": {
           "entry": 2101099.0,
-          "quantity": 0.0713555144236421,
-          "cost_remaining": 150000,
+          "quantity": 0.03567775721182105,
+          "cost_remaining": 75000.0,
           "stop": 2059077.02,
           "target1": 2164131.97,
           "target2": 2227164.94,
-          "target1_done": false,
+          "target1_done": true,
           "opened_at": "2026-12-28T20:05:38.189345+00:00",
           "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
           "risk_multiplier": 0.75
         },
         "KRW-BTC": {
           "entry": 65700634.99999999,
-          "quantity": 0.0022819414150258978,
-          "cost_remaining": 150000,
+          "quantity": 0.0011409707075129489,
+          "cost_remaining": 75000.0,
           "stop": 64386622.29999999,
           "target1": 67671654.05,
           "target2": 69642673.1,
-          "target1_done": false,
+          "target1_done": true,
           "opened_at": "2026-12-30T10:57:09.368495+00:00",
           "trade_id": "KRW-BTC|2026-12-30T10:57:09.368495+00:00",
           "risk_multiplier": 0.75
@@ -4984,6 +5028,30 @@
           "closed_at": "2026-12-30T15:13:02.887876+00:00",
           "pnl": 4438.68,
           "reason": "2차 목표"
+        },
+        {
+          "market": "KRW-SOL",
+          "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
+          "opened_at": "2026-12-28T17:00:55.813924+00:00",
+          "closed_at": "2026-12-31T01:27:34.937476+00:00",
+          "pnl": 2773.83,
+          "reason": "1차 목표 부분매도"
+        },
+        {
+          "market": "KRW-ETH",
+          "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
+          "opened_at": "2026-12-28T20:05:38.189345+00:00",
+          "closed_at": "2026-12-31T01:27:34.937522+00:00",
+          "pnl": 4192.73,
+          "reason": "1차 목표 부분매도"
+        },
+        {
+          "market": "KRW-BTC",
+          "trade_id": "KRW-BTC|2026-12-30T10:57:09.368495+00:00",
+          "opened_at": "2026-12-30T10:57:09.368495+00:00",
+          "closed_at": "2026-12-31T01:27:34.937531+00:00",
+          "pnl": 3757.03,
+          "reason": "1차 목표 부분매도"
         }
       ],
       "equity_snapshots": [
@@ -7494,9 +7562,13 @@
         {
           "timestamp": "2026-12-31T00:20:38.545567+00:00",
           "equity": 1014028.46
+        },
+        {
+          "timestamp": "2026-12-31T01:27:47.184463+00:00",
+          "equity": 1030034.67
         }
       ],
-      "peak_equity": 1014028.46,
+      "peak_equity": 1030034.67,
       "max_drawdown_pct": 1.699763,
       "entries_opened": 10,
       "entries_skipped": 0,
@@ -7514,41 +7586,41 @@
       ]
     },
     "fixed": {
-      "cash": 2653.868131752766,
+      "cash": 316951.9819566366,
       "starting_cash": 1000000,
       "positions": {
         "KRW-SOL": {
           "entry": 79879.79999999999,
-          "quantity": 2.502510021307014,
-          "cost_remaining": 200000,
+          "quantity": 1.251255010653507,
+          "cost_remaining": 100000.0,
           "stop": 78282.20399999998,
           "target1": 82276.19399999999,
           "target2": 84672.58799999999,
-          "target1_done": false,
+          "target1_done": true,
           "opened_at": "2026-12-28T17:00:55.813924+00:00",
           "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
           "risk_multiplier": 0.75
         },
         "KRW-ETH": {
           "entry": 2101099.0,
-          "quantity": 0.09514068589818947,
-          "cost_remaining": 200000,
+          "quantity": 0.047570342949094735,
+          "cost_remaining": 100000.0,
           "stop": 2059077.02,
           "target1": 2164131.97,
           "target2": 2227164.94,
-          "target1_done": false,
+          "target1_done": true,
           "opened_at": "2026-12-28T20:05:38.189345+00:00",
           "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
           "risk_multiplier": 0.75
         },
         "KRW-BTC": {
           "entry": 65700634.99999999,
-          "quantity": 0.0030425885533678634,
-          "cost_remaining": 200000,
+          "quantity": 0.0015212942766839317,
+          "cost_remaining": 100000.0,
           "stop": 64386622.29999999,
           "target1": 67671654.05,
           "target2": 69642673.1,
-          "target1_done": false,
+          "target1_done": true,
           "opened_at": "2026-12-30T10:57:09.368495+00:00",
           "trade_id": "KRW-BTC|2026-12-30T10:57:09.368495+00:00",
           "risk_multiplier": 0.75
@@ -7634,6 +7706,30 @@
           "closed_at": "2026-12-30T15:13:02.887890+00:00",
           "pnl": 5918.23,
           "reason": "2차 목표"
+        },
+        {
+          "market": "KRW-SOL",
+          "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
+          "opened_at": "2026-12-28T17:00:55.813924+00:00",
+          "closed_at": "2026-12-31T01:27:34.937539+00:00",
+          "pnl": 3698.44,
+          "reason": "1차 목표 부분매도"
+        },
+        {
+          "market": "KRW-ETH",
+          "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
+          "opened_at": "2026-12-28T20:05:38.189345+00:00",
+          "closed_at": "2026-12-31T01:27:34.937543+00:00",
+          "pnl": 5590.3,
+          "reason": "1차 목표 부분매도"
+        },
+        {
+          "market": "KRW-BTC",
+          "trade_id": "KRW-BTC|2026-12-30T10:57:09.368495+00:00",
+          "opened_at": "2026-12-30T10:57:09.368495+00:00",
+          "closed_at": "2026-12-31T01:27:34.937547+00:00",
+          "pnl": 5009.38,
+          "reason": "1차 목표 부분매도"
         }
       ],
       "equity_snapshots": [
@@ -10144,9 +10240,13 @@
         {
           "timestamp": "2026-12-31T00:20:38.545567+00:00",
           "equity": 1018982.2
+        },
+        {
+          "timestamp": "2026-12-31T01:27:47.184463+00:00",
+          "equity": 1039020.54
         }
       ],
-      "peak_equity": 1018982.2,
+      "peak_equity": 1039020.54,
       "max_drawdown_pct": 2.248381,
       "entries_opened": 10,
       "entries_skipped": 0,
