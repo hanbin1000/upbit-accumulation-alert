@@ -1776,9 +1776,9 @@
   },
   "telegram_update_offset": 0,
   "realized_pnl": 15047.565786463892,
-  "daily_pnl_date": "2026-12-31",
-  "daily_realized_pnl": 17603.13,
-  "daily_start_equity": 1003893.0,
+  "daily_pnl_date": "2027-01-01",
+  "daily_realized_pnl": 0.0,
+  "daily_start_equity": 1022799.03,
   "starting_equity": 1000000,
   "peak_equity": 1030034.67,
   "max_drawdown_pct": 1.699763,
@@ -4992,6 +4992,11 @@
       "timestamp": "2026-12-31T23:37:13.919863+09:00",
       "equity": 1026317.58,
       "unrealized_pnl": 11270.01
+    },
+    {
+      "timestamp": "2027-01-01T00:28:00.237564+09:00",
+      "equity": 1022799.03,
+      "unrealized_pnl": 7751.46
     }
   ],
   "shadow_accounts": {
@@ -7722,6 +7727,10 @@
         {
           "timestamp": "2026-12-31T14:37:13.920023+00:00",
           "equity": 1026317.57
+        },
+        {
+          "timestamp": "2026-12-31T15:28:00.237743+00:00",
+          "equity": 1022799.02
         }
       ],
       "peak_equity": 1030034.67,
@@ -10468,6 +10477,10 @@
         {
           "timestamp": "2026-12-31T14:37:13.920023+00:00",
           "equity": 1035693.5
+        },
+        {
+          "timestamp": "2026-12-31T15:28:00.237743+00:00",
+          "equity": 1031067.27
         }
       ],
       "peak_equity": 1039020.54,
@@ -10490,7 +10503,7 @@
   },
   "report_periods": {
     "week_start": "2026-12-28",
-    "month": "2026-12"
+    "month": "2027-01"
   },
   "paper_auto_decisions": [
     {
