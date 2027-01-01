@@ -179,6 +179,21 @@ class HistoricalBacktestTests(unittest.TestCase):
                     btc[int(len(btc) * 0.7)]["timestamp"]
                 )
 
+    def test_repeated_shared_capital_walk_forward_rejects_non_finite_or_boolean_fractions(self):
+        candles = {"KRW-BTC": make_candles(1000), "KRW-ETH": make_candles(1000)}
+        invalid_values = (float("nan"), float("inf"), True, False)
+        for value in invalid_values:
+            with self.subTest(initial_train_fraction=value):
+                with self.assertRaisesRegex(ValueError, "fractions"):
+                    run_repeated_shared_capital_walk_forward(
+                        candles, initial_train_fraction=value
+                    )
+            with self.subTest(test_fraction=value):
+                with self.assertRaisesRegex(ValueError, "fractions"):
+                    run_repeated_shared_capital_walk_forward(
+                        candles, test_fraction=value
+                    )
+
     def test_repeated_shared_capital_walk_forward_uses_sequential_untouched_folds(self):
         btc = make_candles(1000)
         eth = make_candles(1000)

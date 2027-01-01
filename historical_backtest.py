@@ -536,11 +536,20 @@ def run_repeated_shared_capital_walk_forward(
         raise ValueError("at least two markets are required for repeated shared-capital walk-forward")
     if isinstance(fold_count, bool) or not isinstance(fold_count, int) or fold_count < 2:
         raise ValueError("fold_count must be an integer of at least 2")
-    if not 0.2 <= float(initial_train_fraction) < 0.8:
+    if isinstance(initial_train_fraction, bool) or isinstance(test_fraction, bool):
+        raise ValueError("walk-forward fractions must be finite numeric values, not booleans")
+    try:
+        initial_train_fraction = float(initial_train_fraction)
+        test_fraction = float(test_fraction)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("walk-forward fractions must be finite numeric values") from exc
+    if not math.isfinite(initial_train_fraction) or not math.isfinite(test_fraction):
+        raise ValueError("walk-forward fractions must be finite numeric values")
+    if not 0.2 <= initial_train_fraction < 0.8:
         raise ValueError("initial_train_fraction must be between 0.2 and 0.8")
-    if not 0.05 <= float(test_fraction) <= 0.4:
+    if not 0.05 <= test_fraction <= 0.4:
         raise ValueError("test_fraction must be between 0.05 and 0.4")
-    if float(initial_train_fraction) + float(test_fraction) * fold_count > 1.0:
+    if initial_train_fraction + test_fraction * fold_count > 1.0:
         raise ValueError("initial training and test folds exceed available history")
     if configurations is None:
         configurations = [
