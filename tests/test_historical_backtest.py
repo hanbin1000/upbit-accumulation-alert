@@ -273,6 +273,20 @@ class HistoricalBacktestTests(unittest.TestCase):
             calculate_buy_and_hold_benchmark([], 1_000_000)
         with self.assertRaises(ValueError):
             calculate_buy_and_hold_benchmark(make_candles(), 0)
+
+    def test_buy_and_hold_benchmark_rejects_non_finite_cost_assumptions(self):
+        for fee_rate, slippage_rate in (
+            (float("nan"), 0.001),
+            (float("inf"), 0.001),
+            (0.0005, float("nan")),
+            (0.0005, float("inf")),
+        ):
+            with self.subTest(fee_rate=fee_rate, slippage_rate=slippage_rate):
+                with self.assertRaisesRegex(ValueError, "finite"):
+                    calculate_buy_and_hold_benchmark(
+                        make_candles(), 1_000_000,
+                        fee_rate=fee_rate, slippage_rate=slippage_rate,
+                    )
     def test_historical_replay_uses_shared_costed_staged_exit_engine(self):
         rows = make_candles()
         result = run_historical_replay(rows)
