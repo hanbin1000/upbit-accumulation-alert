@@ -41,6 +41,15 @@ class BacktestTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             run_backtest([candle(100, 90, 95, 98)], [False])
 
+    def test_boolean_numeric_inputs_are_rejected(self):
+        rows = [candle(100, 101, 99, 100)]
+        with self.assertRaisesRegex(ValueError, "starting_cash"):
+            run_backtest(rows, [False], starting_cash=True)
+        with self.assertRaisesRegex(ValueError, "open"):
+            run_backtest([candle(True, 101, 99, 100)], [False])
+        with self.assertRaisesRegex(ValueError, "fee_rate"):
+            run_backtest(rows, [False], fee_rate=True)
+
     def test_signal_length_must_match_candles(self):
         with self.assertRaises(ValueError):
             run_backtest([candle(100, 101, 99, 100)], [])
