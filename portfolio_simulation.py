@@ -29,6 +29,9 @@ def run_shared_capital_portfolio(
     markets = sorted(candles_by_market)
     if set(markets) != set(signals_by_market):
         raise ValueError("signals must be supplied for every market")
+    raw_numeric_inputs = (starting_cash, position_fraction, stop_pct, target1_pct, target_pct, target1_fraction, fee_rate, slippage_rate)
+    if any(isinstance(value, bool) for value in raw_numeric_inputs):
+        raise ValueError("numeric inputs must not be booleans")
     cash = float(starting_cash)
     fraction = float(position_fraction)
     stop_pct, target1_pct, target_pct = map(float, (stop_pct, target1_pct, target_pct))
@@ -51,6 +54,8 @@ def run_shared_capital_portfolio(
             raise ValueError(f"invalid market: {market!r}")
         if len(candles) < 2 or len(signals) != len(candles):
             raise ValueError(f"invalid candle/signal length for {market}")
+        if any(type(signal) is not bool for signal in signals):
+            raise ValueError(f"signals must contain only booleans for {market}")
         current_times = [row.get("timestamp") for row in candles]
         if any(not isinstance(t, str) for t in current_times):
             raise ValueError(f"missing timestamp for {market}")
@@ -61,6 +66,8 @@ def run_shared_capital_portfolio(
         previous = None
         for i, row in enumerate(candles):
             try:
+                if any(isinstance(row.get(key), bool) for key in ("open", "high", "low", "close")):
+                    raise ValueError("boolean OHLC value")
                 stamp = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
                 op, high, low, close = (float(row[k]) for k in ("open", "high", "low", "close"))
             except (KeyError, TypeError, ValueError, OverflowError) as exc:
