@@ -1,5 +1,5 @@
 {
-  "cash": 560538.6,
+  "cash": 638911.893985003,
   "positions": {
     "KRW-SOL": {
       "entry": 79879.79999999999,
@@ -88,13 +88,13 @@
     "KRW-PENGU": {
       "entry": 4.78478,
       "requested_entry": 4.78,
-      "quantity": 31333.729032473806,
-      "cost_remaining": 150000,
+      "quantity": 15666.864516236903,
+      "cost_remaining": 75000.0,
       "entry_fee": 75.0,
       "stop": 4.6890844,
       "target1": 4.9283234,
       "target2": 5.0718668,
-      "target1_done": false,
+      "target1_done": true,
       "opened_at": "2026-12-31T19:58:47.476939+00:00",
       "trade_id": "KRW-PENGU|2026-12-31T19:58:47.476939+00:00",
       "pattern": 77,
@@ -263,6 +263,19 @@
       "closed_at": "2026-12-31T19:58:35.720116+00:00",
       "risk_multiplier": 1.0,
       "risk_profile": "기본"
+    },
+    {
+      "market": "KRW-PENGU",
+      "entry": 4.78478,
+      "exit": 5.01,
+      "pnl": 3373.29,
+      "reason": "1차 목표 부분매도",
+      "strategy": "강한 매집 후보",
+      "trade_id": "KRW-PENGU|2026-12-31T19:58:47.476939+00:00",
+      "opened_at": "2026-12-31T19:58:47.476939+00:00",
+      "closed_at": "2027-01-01T15:08:03.736404+00:00",
+      "risk_multiplier": 0.75,
+      "risk_profile": "보수"
     }
   ],
   "cooldowns": {
@@ -1789,10 +1802,10 @@
     }
   },
   "telegram_update_offset": 0,
-  "realized_pnl": 10538.594316757153,
-  "daily_pnl_date": "2027-01-01",
-  "daily_realized_pnl": -4508.97,
-  "daily_start_equity": 1022799.03,
+  "realized_pnl": 13911.888301760133,
+  "daily_pnl_date": "2027-01-02",
+  "daily_realized_pnl": 3373.29,
+  "daily_start_equity": 1023854.2,
   "starting_equity": 1000000,
   "peak_equity": 1030034.67,
   "max_drawdown_pct": 1.699763,
@@ -5151,11 +5164,16 @@
       "timestamp": "2027-01-01T23:18:57.450300+09:00",
       "equity": 1020960.6,
       "unrealized_pnl": 10422.0
+    },
+    {
+      "timestamp": "2027-01-02T00:08:14.587371+09:00",
+      "equity": 1023854.2,
+      "unrealized_pnl": 9942.31
     }
   ],
   "shadow_accounts": {
     "dynamic": {
-      "cash": 560538.594316757,
+      "cash": 638911.8883017601,
       "starting_cash": 1000000,
       "positions": {
         "KRW-SOL": {
@@ -5208,12 +5226,12 @@
         },
         "KRW-PENGU": {
           "entry": 4.78478,
-          "quantity": 31333.729032473806,
-          "cost_remaining": 150000,
+          "quantity": 15666.864516236903,
+          "cost_remaining": 75000.0,
           "stop": 4.6890844,
           "target1": 4.9283234,
           "target2": 5.0718668,
-          "target1_done": false,
+          "target1_done": true,
           "opened_at": "2026-12-31T19:58:47.476939+00:00",
           "trade_id": "KRW-PENGU|2026-12-31T19:58:47.476939+00:00",
           "risk_multiplier": 0.75
@@ -5315,6 +5333,14 @@
           "closed_at": "2026-12-31T19:58:35.720082+00:00",
           "pnl": -4508.97,
           "reason": "손절"
+        },
+        {
+          "market": "KRW-PENGU",
+          "trade_id": "KRW-PENGU|2026-12-31T19:58:47.476939+00:00",
+          "opened_at": "2026-12-31T19:58:47.476939+00:00",
+          "closed_at": "2027-01-01T15:08:03.736376+00:00",
+          "pnl": 3373.29,
+          "reason": "1차 목표 부분매도"
         }
       ],
       "equity_snapshots": [
@@ -8005,6 +8031,10 @@
         {
           "timestamp": "2027-01-01T14:18:57.450400+00:00",
           "equity": 1020960.59
+        },
+        {
+          "timestamp": "2027-01-01T15:08:14.587500+00:00",
+          "equity": 1023854.2
         }
       ],
       "peak_equity": 1030034.67,
@@ -8026,7 +8056,7 @@
       ]
     },
     "fixed": {
-      "cash": 415697.4839425549,
+      "cash": 520195.2092558922,
       "starting_cash": 1000000,
       "positions": {
         "KRW-SOL": {
@@ -8079,12 +8109,12 @@
         },
         "KRW-PENGU": {
           "entry": 4.78478,
-          "quantity": 41778.30537663174,
-          "cost_remaining": 200000,
+          "quantity": 20889.15268831587,
+          "cost_remaining": 100000.0,
           "stop": 4.6890844,
           "target1": 4.9283234,
           "target2": 5.0718668,
-          "target1_done": false,
+          "target1_done": true,
           "opened_at": "2026-12-31T19:58:47.476939+00:00",
           "trade_id": "KRW-PENGU|2026-12-31T19:58:47.476939+00:00",
           "risk_multiplier": 0.75
@@ -8186,6 +8216,14 @@
           "closed_at": "2026-12-31T19:58:35.720097+00:00",
           "pnl": -4508.97,
           "reason": "손절"
+        },
+        {
+          "market": "KRW-PENGU",
+          "trade_id": "KRW-PENGU|2026-12-31T19:58:47.476939+00:00",
+          "opened_at": "2026-12-31T19:58:47.476939+00:00",
+          "closed_at": "2027-01-01T15:08:03.736389+00:00",
+          "pnl": 4497.73,
+          "reason": "1차 목표 부분매도"
         }
       ],
       "equity_snapshots": [
@@ -10876,6 +10914,10 @@
         {
           "timestamp": "2027-01-01T14:18:57.450400+00:00",
           "equity": 1029593.48
+        },
+        {
+          "timestamp": "2027-01-01T15:08:14.587500+00:00",
+          "equity": 1033451.62
         }
       ],
       "peak_equity": 1039020.54,
