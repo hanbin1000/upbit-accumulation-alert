@@ -26,6 +26,8 @@ def run_shared_capital_portfolio(
     """
     if not isinstance(candles_by_market, dict) or not candles_by_market:
         raise ValueError("candles_by_market must be a non-empty mapping")
+    if not isinstance(signals_by_market, dict):
+        raise ValueError("signals_by_market must be a mapping")
     markets = sorted(candles_by_market)
     if set(markets) != set(signals_by_market):
         raise ValueError("signals must be supplied for every market")
@@ -51,6 +53,8 @@ def run_shared_capital_portfolio(
             raise ValueError(f"invalid market: {market!r}")
         if len(candles) < 2 or len(signals) != len(candles):
             raise ValueError(f"invalid candle/signal length for {market}")
+        if any(not isinstance(signal, bool) for signal in signals):
+            raise ValueError(f"signals must contain only booleans for {market}")
         current_times = [row.get("timestamp") for row in candles]
         if any(not isinstance(t, str) for t in current_times):
             raise ValueError(f"missing timestamp for {market}")
