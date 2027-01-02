@@ -1,27 +1,6 @@
 {
-  "cash": 864893.301632257,
+  "cash": 938075.6621340436,
   "positions": {
-    "KRW-SOL": {
-      "entry": 79879.79999999999,
-      "requested_entry": 79800.0,
-      "quantity": 0.9384412579901303,
-      "cost_remaining": 75000.0,
-      "entry_fee": 75.0,
-      "stop": 78282.20399999998,
-      "target1": 82276.19399999999,
-      "target2": 84672.58799999999,
-      "target1_done": true,
-      "opened_at": "2026-12-28T17:00:55.813924+00:00",
-      "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
-      "pattern": 70,
-      "entry_score": 80,
-      "strategy": "강한 매집 후보",
-      "risk_profile": "보수",
-      "risk_multiplier": 0.75,
-      "base_budget": 200000,
-      "initial_budget": 150000,
-      "entry_mode": "paper_auto"
-    },
     "KRW-ETH": {
       "entry": 2101099.0,
       "requested_entry": 2099000.0,
@@ -252,6 +231,19 @@
       "closed_at": "2027-01-02T05:01:56.669511+00:00",
       "risk_multiplier": 0.75,
       "risk_profile": "보수"
+    },
+    {
+      "market": "KRW-SOL",
+      "entry": 79879.79999999999,
+      "exit": 78100.0,
+      "pnl": -1817.64,
+      "reason": "손절",
+      "strategy": "강한 매집 후보",
+      "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
+      "opened_at": "2026-12-28T17:00:55.813924+00:00",
+      "closed_at": "2027-01-02T05:42:35.954132+00:00",
+      "risk_multiplier": 0.75,
+      "risk_profile": "보수"
     }
   ],
   "cooldowns": {
@@ -263,7 +255,8 @@
     "KRW-XRP": "2026-12-31T19:58:35.720119+00:00",
     "KRW-PENGU": "2027-01-01T17:21:53.694308+00:00",
     "KRW-BTC": "2027-01-01T23:35:24.720063+00:00",
-    "KRW-POWR": "2027-01-02T05:01:56.669515+00:00"
+    "KRW-POWR": "2027-01-02T05:01:56.669515+00:00",
+    "KRW-SOL": "2027-01-02T05:42:35.954136+00:00"
   },
   "pending_notifications": [],
   "pending_approvals": {
@@ -1781,13 +1774,13 @@
     }
   },
   "telegram_update_offset": 0,
-  "realized_pnl": 14893.295949013991,
+  "realized_pnl": 13075.656450800743,
   "daily_pnl_date": "2027-01-02",
-  "daily_realized_pnl": 4354.69,
+  "daily_realized_pnl": 2537.05,
   "daily_start_equity": 1023854.2,
   "starting_equity": 1000000,
   "peak_equity": 1030034.67,
-  "max_drawdown_pct": 1.721608,
+  "max_drawdown_pct": 1.751268,
   "equity_snapshots": [
     {
       "timestamp": "2026-12-08T08:17:00+09:00",
@@ -5248,25 +5241,18 @@
       "timestamp": "2027-01-02T14:02:07.977779+09:00",
       "equity": 1012301.51,
       "unrealized_pnl": -2591.8
+    },
+    {
+      "timestamp": "2027-01-02T14:42:48.838469+09:00",
+      "equity": 1011996.0,
+      "unrealized_pnl": -1079.66
     }
   ],
   "shadow_accounts": {
     "dynamic": {
-      "cash": 864893.295949014,
+      "cash": 938075.6564508008,
       "starting_cash": 1000000,
       "positions": {
-        "KRW-SOL": {
-          "entry": 79879.79999999999,
-          "quantity": 0.9384412579901303,
-          "cost_remaining": 75000.0,
-          "stop": 78282.20399999998,
-          "target1": 82276.19399999999,
-          "target2": 84672.58799999999,
-          "target1_done": true,
-          "opened_at": "2026-12-28T17:00:55.813924+00:00",
-          "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
-          "risk_multiplier": 0.75
-        },
         "KRW-ETH": {
           "entry": 2101099.0,
           "quantity": 0.03567775721182105,
@@ -5407,6 +5393,14 @@
           "opened_at": "2026-12-30T16:00:01.523793+00:00",
           "closed_at": "2027-01-02T05:01:56.669455+00:00",
           "pnl": -1767.89,
+          "reason": "손절"
+        },
+        {
+          "market": "KRW-SOL",
+          "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
+          "opened_at": "2026-12-28T17:00:55.813924+00:00",
+          "closed_at": "2027-01-02T05:42:35.954095+00:00",
+          "pnl": -1817.64,
           "reason": "손절"
         }
       ],
@@ -8182,10 +8176,14 @@
         {
           "timestamp": "2027-01-02T05:02:07.977896+00:00",
           "equity": 1012301.5
+        },
+        {
+          "timestamp": "2027-01-02T05:42:48.838598+00:00",
+          "equity": 1011995.99
         }
       ],
       "peak_equity": 1030034.67,
-      "max_drawdown_pct": 1.721609,
+      "max_drawdown_pct": 1.751269,
       "entries_opened": 11,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
@@ -8203,21 +8201,9 @@
       ]
     },
     "fixed": {
-      "cash": 821503.7527855639,
+      "cash": 919080.2334546129,
       "starting_cash": 1000000,
       "positions": {
-        "KRW-SOL": {
-          "entry": 79879.79999999999,
-          "quantity": 1.251255010653507,
-          "cost_remaining": 100000.0,
-          "stop": 78282.20399999998,
-          "target1": 82276.19399999999,
-          "target2": 84672.58799999999,
-          "target1_done": true,
-          "opened_at": "2026-12-28T17:00:55.813924+00:00",
-          "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
-          "risk_multiplier": 0.75
-        },
         "KRW-ETH": {
           "entry": 2101099.0,
           "quantity": 0.047570342949094735,
@@ -8358,6 +8344,14 @@
           "opened_at": "2026-12-30T16:00:01.523793+00:00",
           "closed_at": "2027-01-02T05:01:56.669489+00:00",
           "pnl": -2357.18,
+          "reason": "손절"
+        },
+        {
+          "market": "KRW-SOL",
+          "trade_id": "KRW-SOL|2026-12-28T17:00:55.813924+00:00",
+          "opened_at": "2026-12-28T17:00:55.813924+00:00",
+          "closed_at": "2027-01-02T05:42:35.954111+00:00",
+          "pnl": -2423.52,
           "reason": "손절"
         }
       ],
@@ -11133,6 +11127,10 @@
         {
           "timestamp": "2027-01-02T05:02:07.977896+00:00",
           "equity": 1018048.02
+        },
+        {
+          "timestamp": "2027-01-02T05:42:48.838598+00:00",
+          "equity": 1017640.68
         }
       ],
       "peak_equity": 1039020.54,
