@@ -1,28 +1,6 @@
 {
-  "cash": 938075.6621340436,
-  "positions": {
-    "KRW-ETH": {
-      "entry": 2101099.0,
-      "requested_entry": 2099000.0,
-      "quantity": 0.03567775721182105,
-      "cost_remaining": 75000.0,
-      "entry_fee": 75.0,
-      "stop": 2059077.02,
-      "target1": 2164131.97,
-      "target2": 2227164.94,
-      "target1_done": true,
-      "opened_at": "2026-12-28T20:05:38.189345+00:00",
-      "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
-      "pattern": 85,
-      "entry_score": 80,
-      "strategy": "강한 매집 후보",
-      "risk_profile": "보수",
-      "risk_multiplier": 0.75,
-      "base_budget": 200000,
-      "initial_budget": 150000,
-      "entry_mode": "paper_auto"
-    }
-  },
+  "cash": 1011141.0161429665,
+  "positions": {},
   "closed_trades": [
     {
       "market": "KRW-PIEVERSE",
@@ -244,6 +222,19 @@
       "closed_at": "2027-01-02T05:42:35.954132+00:00",
       "risk_multiplier": 0.75,
       "risk_profile": "보수"
+    },
+    {
+      "market": "KRW-ETH",
+      "entry": 2101099.0,
+      "exit": 2051000.0,
+      "pnl": -1934.65,
+      "reason": "손절",
+      "strategy": "강한 매집 후보",
+      "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
+      "opened_at": "2026-12-28T20:05:38.189345+00:00",
+      "closed_at": "2027-01-02T14:44:34.226019+00:00",
+      "risk_multiplier": 0.75,
+      "risk_profile": "보수"
     }
   ],
   "cooldowns": {
@@ -256,7 +247,8 @@
     "KRW-PENGU": "2027-01-01T17:21:53.694308+00:00",
     "KRW-BTC": "2027-01-01T23:35:24.720063+00:00",
     "KRW-POWR": "2027-01-02T05:01:56.669515+00:00",
-    "KRW-SOL": "2027-01-02T05:42:35.954136+00:00"
+    "KRW-SOL": "2027-01-02T05:42:35.954136+00:00",
+    "KRW-ETH": "2027-01-02T14:44:34.226023+00:00"
   },
   "pending_notifications": [],
   "pending_approvals": {
@@ -1774,13 +1766,13 @@
     }
   },
   "telegram_update_offset": 0,
-  "realized_pnl": 13075.656450800743,
+  "realized_pnl": 11141.010459723577,
   "daily_pnl_date": "2027-01-02",
-  "daily_realized_pnl": 2537.05,
+  "daily_realized_pnl": 602.4,
   "daily_start_equity": 1023854.2,
   "starting_equity": 1000000,
   "peak_equity": 1030034.67,
-  "max_drawdown_pct": 1.751268,
+  "max_drawdown_pct": 1.834273,
   "equity_snapshots": [
     {
       "timestamp": "2026-12-08T08:17:00+09:00",
@@ -5256,26 +5248,18 @@
       "timestamp": "2027-01-02T16:26:16.965609+09:00",
       "equity": 1012245.37,
       "unrealized_pnl": -830.29
+    },
+    {
+      "timestamp": "2027-01-02T23:44:44.912226+09:00",
+      "equity": 1011141.02,
+      "unrealized_pnl": 0.0
     }
   ],
   "shadow_accounts": {
     "dynamic": {
-      "cash": 938075.6564508008,
+      "cash": 1011141.0104597236,
       "starting_cash": 1000000,
-      "positions": {
-        "KRW-ETH": {
-          "entry": 2101099.0,
-          "quantity": 0.03567775721182105,
-          "cost_remaining": 75000.0,
-          "stop": 2059077.02,
-          "target1": 2164131.97,
-          "target2": 2227164.94,
-          "target1_done": true,
-          "opened_at": "2026-12-28T20:05:38.189345+00:00",
-          "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
-          "risk_multiplier": 0.75
-        }
-      },
+      "positions": {},
       "closed_trades": [
         {
           "market": "KRW-PIEVERSE",
@@ -5411,6 +5395,14 @@
           "opened_at": "2026-12-28T17:00:55.813924+00:00",
           "closed_at": "2027-01-02T05:42:35.954095+00:00",
           "pnl": -1817.64,
+          "reason": "손절"
+        },
+        {
+          "market": "KRW-ETH",
+          "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
+          "opened_at": "2026-12-28T20:05:38.189345+00:00",
+          "closed_at": "2027-01-02T14:44:34.225986+00:00",
+          "pnl": -1934.65,
           "reason": "손절"
         }
       ],
@@ -8198,10 +8190,14 @@
         {
           "timestamp": "2027-01-02T07:26:16.965785+00:00",
           "equity": 1012245.36
+        },
+        {
+          "timestamp": "2027-01-02T14:44:44.912361+00:00",
+          "equity": 1011141.01
         }
       ],
       "peak_equity": 1030034.67,
-      "max_drawdown_pct": 1.751269,
+      "max_drawdown_pct": 1.834274,
       "entries_opened": 11,
       "entries_skipped": 0,
       "seeded_primary_trade_ids": [
@@ -8219,22 +8215,9 @@
       ]
     },
     "fixed": {
-      "cash": 919080.2334546129,
+      "cash": 1016500.70546651,
       "starting_cash": 1000000,
-      "positions": {
-        "KRW-ETH": {
-          "entry": 2101099.0,
-          "quantity": 0.047570342949094735,
-          "cost_remaining": 100000.0,
-          "stop": 2059077.02,
-          "target1": 2164131.97,
-          "target2": 2227164.94,
-          "target1_done": true,
-          "opened_at": "2026-12-28T20:05:38.189345+00:00",
-          "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
-          "risk_multiplier": 0.75
-        }
-      },
+      "positions": {},
       "closed_trades": [
         {
           "market": "KRW-PIEVERSE",
@@ -8370,6 +8353,14 @@
           "opened_at": "2026-12-28T17:00:55.813924+00:00",
           "closed_at": "2027-01-02T05:42:35.954111+00:00",
           "pnl": -2423.52,
+          "reason": "손절"
+        },
+        {
+          "market": "KRW-ETH",
+          "trade_id": "KRW-ETH|2026-12-28T20:05:38.189345+00:00",
+          "opened_at": "2026-12-28T20:05:38.189345+00:00",
+          "closed_at": "2027-01-02T14:44:34.225999+00:00",
+          "pnl": -2579.53,
           "reason": "손절"
         }
       ],
@@ -11157,6 +11148,10 @@
         {
           "timestamp": "2027-01-02T07:26:16.965785+00:00",
           "equity": 1017973.17
+        },
+        {
+          "timestamp": "2027-01-02T14:44:44.912361+00:00",
+          "equity": 1016500.71
         }
       ],
       "peak_equity": 1039020.54,
